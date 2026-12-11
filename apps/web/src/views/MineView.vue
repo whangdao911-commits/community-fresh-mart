@@ -1,16 +1,16 @@
 <template>
   <div class="page-body">
     <div class="mine-hero">
-      <div class="avatar">🥬</div>
+      <BrandMark :size="48" />
       <div class="mine-info">
-        <div class="mine-name">{{ guestStore.profile?.nickname || '免注冊社區訪客' }}</div>
+        <div class="mine-name brand-serif">{{ guestStore.profile?.nickname || '金铲铲社區鄰居' }}</div>
         <div class="mine-phone">
           <template v-if="guestStore.profile?.phone">已關聯手機：{{ guestStore.profile.phone }}</template>
-          <template v-else>免注冊即可購買 · 可綁定手機號跨設備同步訂單與積分</template>
+          <template v-else>免註冊即可下單，綁定手機號可跨設備同步訂單與積分</template>
         </div>
       </div>
-      <van-button size="mini" round plain color="#ffffff" @click="recoverVisible = true">
-        {{ guestStore.profile?.phone ? '切換手機' : '找回/綁定' }}
+      <van-button size="mini" round plain color="#f3cf78" @click="recoverVisible = true">
+        {{ guestStore.profile?.phone ? '切換手機' : '綁定找回' }}
       </van-button>
     </div>
 
@@ -111,6 +111,7 @@ import { useRouter } from 'vue-router';
 import { showFailToast, showSuccessToast } from 'vant';
 import { apiRequest } from '../api/client';
 import { useGuestStore } from '../stores/guest';
+import BrandMark from '../components/BrandMark.vue';
 
 const router = useRouter();
 const guestStore = useGuestStore();
@@ -159,12 +160,13 @@ onMounted(async () => {
 
 <style scoped>
 .mine-hero {
-  background: linear-gradient(135deg, #15803d 0%, #22c55e 100%);
+  background: var(--jcc-green);
   color: #ffffff;
-  padding: 24px 16px 28px;
+  padding: 22px 16px 24px;
   display: flex;
   align-items: center;
   gap: 12px;
+  border-bottom: 3px solid var(--jcc-gold);
 }
 
 .avatar {

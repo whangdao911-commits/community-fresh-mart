@@ -9,7 +9,7 @@ INSERT OR IGNORE INTO store_settings (
   delivery_scope_desc, points_per_yuan, updated_at
 ) VALUES (
   1,
-  '鄰里鮮生社區店',
+  '金铲铲雜貨鋪',
   '陽光花園社區東門 1 號商鋪（物業中心旁）',
   '138-0013-8000',
   '08:00',
@@ -83,7 +83,7 @@ INSERT OR IGNORE INTO product_skus (
 INSERT OR IGNORE INTO banners (id, title, image_url, link_type, link_target_id, sort_order, is_active, created_at, updated_at) VALUES
   (1, '今晨鮮蔬直達 · 滿 39 元免運費', '/images/banner-veg.svg', 'CATEGORY', 1, 1, 1, '2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z'),
   (2, '丹東紅顏草莓季 · 鮮甜上市', '/images/banner-fruit.svg', 'PRODUCT', 5, 2, 1, '2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z'),
-  (3, '鄰里福利 · 領券最高立減 10 元', '/images/banner-coupon.svg', 'COUPON', NULL, 3, 1, '2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z');
+  (3, '金铲铲福利 · 領券最高立減 10 元', '/images/banner-coupon.svg', 'COUPON', NULL, 3, 1, '2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z');
 
 -- 2 條首頁滾動公告
 INSERT OR IGNORE INTO announcements (id, content, sort_order, is_active, created_at, updated_at) VALUES
@@ -96,5 +96,5 @@ INSERT OR IGNORE INTO coupons (
   total_quantity, claimed_quantity, per_user_limit, start_at, end_at, is_active, created_at, updated_at
 ) VALUES
   (1, '新鮮滿減券 · 滿30減5', 'FULL_REDUCTION', 3000, 500, NULL, NULL, 500, 0, 2, '2026-01-01T00:00:00.000Z', '2027-12-31T23:59:59.000Z', 1, '2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z'),
-  (2, '鄰里見面禮 · 無門檻減3元', 'DIRECT', 0, 300, NULL, NULL, 200, 0, 1, '2026-01-01T00:00:00.000Z', '2027-12-31T23:59:59.000Z', 1, '2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z'),
+  (2, '金铲铲見面禮 · 無門檻減3元', 'DIRECT', 0, 300, NULL, NULL, 200, 0, 1, '2026-01-01T00:00:00.000Z', '2027-12-31T23:59:59.000Z', 1, '2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z'),
   (3, '週末囤菜券 · 滿60享9折', 'DISCOUNT', 6000, NULL, 90, 1500, 300, 0, 1, '2026-01-01T00:00:00.000Z', '2027-12-31T23:59:59.000Z', 1, '2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z');

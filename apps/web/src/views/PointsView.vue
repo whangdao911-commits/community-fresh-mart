@@ -66,10 +66,11 @@ onMounted(async () => {
 
 <style scoped>
 .points-hero {
-  background: linear-gradient(135deg, #15803d 0%, #10b981 100%);
+  background: var(--jcc-green);
   color: #ffffff;
   padding: 24px 16px;
   text-align: center;
+  border-bottom: 3px solid var(--jcc-gold);
 }
 
 .hero-label {

@@ -173,8 +173,8 @@ onMounted(async () => {
 
 .ticket-left {
   width: 108px;
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-  color: #ffffff;
+  background: var(--jcc-green);
+  color: #f7dc96;
   padding: 16px 8px;
   display: flex;
   flex-direction: column;
@@ -182,6 +182,7 @@ onMounted(async () => {
   justify-content: center;
   text-align: center;
   flex-shrink: 0;
+  border-right: 2px dashed var(--jcc-gold-bright);
 }
 
 .ticket-val {

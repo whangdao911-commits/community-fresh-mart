@@ -316,9 +316,10 @@ onMounted(loadDetail);
 }
 
 .status-hero {
-  background: linear-gradient(135deg, #15803d 0%, #22c55e 100%);
+  background: var(--jcc-green);
   color: #ffffff;
   padding: 20px 16px;
+  border-bottom: 3px solid var(--jcc-gold);
 }
 
 .hero-status {
@@ -347,25 +348,25 @@ onMounted(loadDetail);
 }
 
 .pickup-code-card {
-  padding: 16px;
+  padding: 18px 16px;
   text-align: center;
-  border: 1.5px dashed #16a34a;
-  background: #f0fdf4;
+  border: 1.5px dashed var(--jcc-gold);
+  background: var(--jcc-gold-soft);
 }
 
 .pickup-label {
   font-size: 12px;
-  color: #166534;
+  color: #7d560b;
   font-weight: 700;
 }
 
 .pickup-code {
-  font-size: 34px;
+  font-size: 36px;
   font-weight: 900;
   letter-spacing: 6px;
-  color: #15803d;
-  margin: 6px 0;
-  font-family: ui-monospace, SFMono-Regular, monospace;
+  color: var(--jcc-green);
+  margin: 8px 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .pickup-hint {

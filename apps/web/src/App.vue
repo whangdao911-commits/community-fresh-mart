@@ -10,8 +10,8 @@
       fixed
       safe-area-inset-bottom
       class="buyer-tabbar"
-      active-color="#16a34a"
-      inactive-color="#64748b"
+      active-color="#134e36"
+      inactive-color="#7c877f"
     >
       <van-tabbar-item replace to="/" icon="wap-home-o">首頁</van-tabbar-item>
       <van-tabbar-item replace to="/categories" icon="apps-o">分類</van-tabbar-item>
@@ -52,6 +52,8 @@ onMounted(() => {
   max-width: 480px;
   left: 50%;
   transform: translateX(-50%);
-  border-top: 1px solid #e5ece6;
+  border-top: 1px solid var(--jcc-line);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
 }
 </style>

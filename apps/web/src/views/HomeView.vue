@@ -1,120 +1,111 @@
 <template>
   <div class="page-body">
-    <!-- 頂部社區店招牌與營業狀態 -->
-    <header class="home-header">
-      <div class="store-top-row">
-        <div>
-          <div class="store-title">
-            <van-icon name="shop-o" />
-            <span>{{ home?.store.storeName || '鄰里鮮生社區店' }}</span>
-          </div>
-          <div class="store-hours">
-            營業時間 {{ home?.store.openTime || '08:00' }}–{{ home?.store.closeTime || '20:00' }}
-            ·
-            <span v-if="home?.store.isWithinBusinessHours" class="status-open">營業中</span>
-            <span v-else class="status-closed">非營業時間（下單次日處理）</span>
+    <!-- 金铲铲雜貨鋪 — 琺瑯深綠 × 黃銅金邊招牌頂欄 -->
+    <header class="shop-signboard">
+      <div class="signboard-row">
+        <div class="brand-lockup">
+          <BrandMark :size="38" />
+          <div>
+            <h1 class="shop-name brand-serif">{{ home?.store.storeName || '金铲铲雜貨鋪' }}</h1>
+            <div class="shop-meta tabular-num">
+              <span>營業 {{ home?.store.openTime || '08:00' }}–{{ home?.store.closeTime || '20:00' }}</span>
+              <span v-if="home?.store.isWithinBusinessHours" class="hours-pill open">營業中</span>
+              <span v-else class="hours-pill closed">次日處理時段</span>
+            </div>
           </div>
         </div>
-        <van-button size="mini" round plain color="#ffffff" @click="router.push('/coupons')">
+        <button type="button" class="coupon-pill-btn" @click="router.push('/coupons')">
           領優惠券
-        </van-button>
+        </button>
       </div>
 
-      <van-search
-        shape="round"
-        readonly
-        background="transparent"
-        placeholder="搜新鮮蔬菜、草莓、土雞蛋、鮮牛奶..."
-        @click="router.push('/search')"
-      />
+      <div class="search-trigger" role="button" tabindex="0" @click="router.push('/search')">
+        <van-icon name="search" size="16" color="#5e6b62" />
+        <span>搜尋今日鮮蔬、時令水果、雞蛋鮮奶…</span>
+      </div>
     </header>
 
     <!-- 非營業時間提醒條 -->
     <div v-if="home && !home.store.isWithinBusinessHours" class="closed-alert">
       <van-icon name="clock-o" />
-      <span>當前時間 {{ home.store.currentLocalTime }} 不在營業時間內，現在下單將自動標記為「次日處理」</span>
+      <span>目前時間 {{ home.store.currentLocalTime }} 為非營業時間，現在下單將標記為「次日處理」，明早優先備貨。</span>
     </div>
 
-    <!-- 首頁公告滾動欄 -->
+    <!-- 門市公告 -->
     <van-notice-bar
       v-if="announcementText"
       left-icon="volume-o"
-      color="#15803d"
-      background="#ecfdf5"
+      color="#134e36"
+      background="#f1efe6"
+      class="jcc-notice"
       :text="announcementText"
     />
 
-    <!-- 輪播 Banner -->
-    <div class="section-pad">
+    <!-- 首頁主推輪播 -->
+    <section class="section-pad">
       <van-swipe
         v-if="home?.banners.length"
         class="home-swipe"
-        :autoplay="4000"
-        indicator-color="#ffffff"
+        :autoplay="4500"
+        indicator-color="#e0b24c"
       >
         <van-swipe-item v-for="b in home.banners" :key="b.id" @click="handleBannerClick(b)">
           <img :src="b.imageUrl" :alt="b.title" class="banner-img" />
         </van-swipe-item>
       </van-swipe>
+    </section>
+
+    <!-- 履約承諾條（極簡直述，無多餘裝飾） -->
+    <div class="promise-row section-pad">
+      <span>免註冊下單</span>
+      <span class="sep" aria-hidden="true">/</span>
+      <span>到店自提免運費</span>
+      <span class="sep" aria-hidden="true">/</span>
+      <span v-if="home?.store.freeDeliveryEnabled" class="tabular-num">
+        滿 ¥{{ formatYuan(home.store.freeDeliveryThresholdCents) }} 免運配送
+      </span>
+      <span v-else>本地社區配送</span>
     </div>
 
-    <!-- 快捷服務條 -->
-    <div class="service-strip section-pad">
-      <div class="strip-item">
-        <van-icon name="passed" color="#16a34a" />
-        <span>免注冊直接下單</span>
-      </div>
-      <div class="strip-item">
-        <van-icon name="shop-collect-o" color="#16a34a" />
-        <span>到店自提 0 運費</span>
-      </div>
-      <div class="strip-item">
-        <van-icon name="logistics" color="#16a34a" />
-        <span v-if="home?.store.freeDeliveryEnabled">
-          滿 ¥{{ formatYuan(home.store.freeDeliveryThresholdCents) }} 免運
-        </span>
-        <span v-else>社區極速配送</span>
-      </div>
-    </div>
-
-    <!-- 商品分類導航 -->
-    <div class="section-pad">
-      <div class="fresh-card cat-grid">
-        <div
+    <!-- 分類陳列架 -->
+    <section class="section-pad">
+      <div class="fresh-card cat-shelf">
+        <button
           v-for="cat in home?.categories || []"
           :key="cat.id"
-          class="cat-item"
+          type="button"
+          class="cat-tile"
           @click="router.push({ path: '/categories', query: { categoryId: String(cat.id) } })"
         >
           <img :src="cat.iconUrl || '/images/cat-veg.svg'" :alt="cat.name" class="cat-icon" />
           <span class="cat-name">{{ cat.name }}</span>
-        </div>
+        </button>
       </div>
-    </div>
+    </section>
 
-    <!-- 優惠券與積分快捷入口 -->
-    <div class="section-pad promo-row">
-      <div class="promo-card coupon-card" @click="router.push('/coupons')">
-        <div>
-          <div class="promo-title">鄰里領券中心</div>
-          <div class="promo-sub">滿減券、立減券免費領</div>
+    <!-- 禮券與積分雙欄條 -->
+    <section class="section-pad promo-grid">
+      <button type="button" class="promo-tile gold-tile" @click="router.push('/coupons')">
+        <div class="promo-copy">
+          <div class="promo-title">門市優惠券</div>
+          <div class="promo-sub">滿減券與立減券免費領</div>
         </div>
-        <van-icon name="coupon-o" size="28" color="#d97706" />
-      </div>
-      <div class="promo-card points-card" @click="router.push('/mine/points')">
-        <div>
-          <div class="promo-title">我的積分</div>
-          <div class="promo-sub">目前 {{ guestStore.profile?.pointsBalance ?? 0 }} 分</div>
+        <van-icon name="coupon-o" size="24" color="#9a6b12" />
+      </button>
+      <button type="button" class="promo-tile green-tile" @click="router.push('/mine/points')">
+        <div class="promo-copy">
+          <div class="promo-title">我的消費積分</div>
+          <div class="promo-sub tabular-num">目前餘額 {{ guestStore.profile?.pointsBalance ?? 0 }} 分</div>
         </div>
-        <van-icon name="gold-coin-o" size="28" color="#16a34a" />
-      </div>
-    </div>
+        <van-icon name="gold-coin-o" size="24" color="#134e36" />
+      </button>
+    </section>
 
-    <!-- 今日新鮮推薦 -->
-    <div class="section-pad">
-      <div class="section-head">
-        <h3>今日社區鮮選</h3>
-        <span class="more-link" @click="router.push('/categories')">全部商品 →</span>
+    <!-- 今日貨架 -->
+    <section class="section-pad">
+      <div class="shelf-head">
+        <h2 class="brand-serif">今日貨架鮮選</h2>
+        <button type="button" class="all-link" @click="router.push('/categories')">查看全部分類</button>
       </div>
 
       <van-skeleton v-if="loading" title :row="6" />
@@ -126,7 +117,7 @@
           @quick-add="openQuickAdd"
         />
       </div>
-    </div>
+    </section>
 
     <SkuPickerPopup
       v-model:show="pickerVisible"
@@ -148,6 +139,7 @@ import {
 } from '@fresh/shared';
 import { apiRequest } from '../api/client';
 import { useGuestStore } from '../stores/guest';
+import BrandMark from '../components/BrandMark.vue';
 import ProductCard from '../components/ProductCard.vue';
 import SkuPickerPopup from '../components/SkuPickerPopup.vue';
 
@@ -160,7 +152,7 @@ const pickerVisible = ref(false);
 const activeProduct = ref<ProductListItemDto | null>(null);
 
 const announcementText = computed(() =>
-  (home.value?.announcements ?? []).map((a) => a.content).join('   |   '),
+  (home.value?.announcements ?? []).map((a) => a.content).join('    ｜    '),
 );
 
 async function loadHome() {
@@ -195,171 +187,224 @@ onMounted(loadHome);
 </script>
 
 <style scoped>
-.home-header {
-  background: linear-gradient(135deg, #15803d 0%, #22c55e 100%);
-  padding: 14px 12px 6px;
+.shop-signboard {
+  background: var(--jcc-green);
   color: #ffffff;
+  padding: 16px 14px 14px;
+  border-bottom: 3px solid var(--jcc-gold);
 }
 
-.store-top-row {
+.signboard-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 4px 6px;
+  gap: 10px;
 }
 
-.store-title {
+.brand-lockup {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 17px;
-  font-weight: 800;
+  gap: 10px;
+  min-width: 0;
 }
 
-.store-hours {
+.shop-name {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.2;
+  color: #faf8f2;
+}
+
+.shop-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 11px;
-  opacity: 0.92;
+  color: #cde0d5;
   margin-top: 3px;
 }
 
-.status-open {
-  background: rgba(255, 255, 255, 0.25);
+.hours-pill {
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: 3px;
+  font-size: 10px;
   font-weight: 700;
 }
 
-.status-closed {
-  background: #fef3c7;
-  color: #92400e;
-  padding: 1px 6px;
-  border-radius: 999px;
-  font-weight: 700;
+.hours-pill.open {
+  background: rgba(224, 178, 76, 0.22);
+  color: #f3cf78;
+  border: 1px solid rgba(224, 178, 76, 0.45);
+}
+
+.hours-pill.closed {
+  background: #faf3e0;
+  color: #8a5e0b;
+}
+
+.coupon-pill-btn {
+  border: 1px solid var(--jcc-gold-bright);
+  background: rgba(224, 178, 76, 0.14);
+  color: #f7dc96;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 11px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.search-trigger {
+  margin-top: 12px;
+  background: #ffffff;
+  color: var(--jcc-muted);
+  border-radius: 8px;
+  height: 38px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
 }
 
 .closed-alert {
-  background: #fffbeb;
-  color: #92400e;
+  background: var(--jcc-gold-soft);
+  color: #7c5308;
   font-size: 12px;
-  padding: 8px 12px;
+  padding: 8px 14px;
   display: flex;
   align-items: center;
   gap: 6px;
-  border-bottom: 1px solid #fde68a;
+  border-bottom: 1px solid var(--jcc-gold-line);
+}
+
+.jcc-notice {
+  border-bottom: 1px solid var(--jcc-line);
 }
 
 .section-pad {
-  padding: 10px 12px 0;
+  padding: 12px 14px 0;
 }
 
 .home-swipe {
-  border-radius: 14px;
+  border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0 4px 16px rgba(22, 101, 52, 0.12);
+  border: 1px solid var(--jcc-line);
 }
 
 .banner-img {
   width: 100%;
   display: block;
-  aspect-ratio: 800 / 340;
+  aspect-ratio: 800 / 320;
   object-fit: cover;
 }
 
-.service-strip {
+.promise-row {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   font-size: 11px;
-  color: #475569;
+  color: var(--jcc-muted);
   padding-top: 10px;
 }
 
-.strip-item {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+.promise-row .sep {
+  color: #c8c4b7;
 }
 
-.cat-grid {
+.cat-shelf {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   padding: 12px 6px;
   gap: 4px;
 }
 
-.cat-item {
+.cat-tile {
+  border: none;
+  background: transparent;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
   cursor: pointer;
+  padding: 2px;
 }
 
 .cat-icon {
   width: 44px;
   height: 44px;
-  border-radius: 12px;
 }
 
 .cat-name {
   font-size: 11px;
-  color: #1e293b;
+  color: var(--jcc-ink);
   font-weight: 600;
 }
 
-.promo-row {
+.promo-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
 
-.promo-card {
+.promo-tile {
+  border-radius: 10px;
+  padding: 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px;
-  border-radius: 14px;
+  text-align: left;
   cursor: pointer;
 }
 
-.coupon-card {
-  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
-  border: 1px solid #fde68a;
+.gold-tile {
+  background: var(--jcc-gold-soft);
+  border: 1px solid var(--jcc-gold-line);
 }
 
-.points-card {
-  background: linear-gradient(135deg, #ecfdf5 0%, #dcfce7 100%);
-  border: 1px solid #bbf7d0;
+.green-tile {
+  background: var(--jcc-green-soft);
+  border: 1px solid #c5dccb;
 }
 
 .promo-title {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
-  color: #18221b;
+  color: var(--jcc-ink);
 }
 
 .promo-sub {
   font-size: 11px;
-  color: #64748b;
-  margin-top: 3px;
+  color: var(--jcc-muted);
+  margin-top: 2px;
 }
 
-.section-head {
+.shelf-head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   margin: 4px 0 10px;
 }
 
-.section-head h3 {
+.shelf-head h2 {
   margin: 0;
-  font-size: 16px;
-  font-weight: 800;
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--jcc-ink);
 }
 
-.more-link {
+.all-link {
+  border: none;
+  background: transparent;
   font-size: 12px;
-  color: #16a34a;
+  font-weight: 600;
+  color: var(--jcc-green);
+  padding: 2px 0;
   cursor: pointer;
+  border-bottom: 1px solid rgba(19, 78, 54, 0.35);
 }
 
 .prod-grid {

@@ -1,14 +1,15 @@
 <template>
   <div class="login-shell">
-    <div class="login-card fresh-card">
+    <div class="login-plaque fresh-card">
+      <div class="plaque-top-bar" />
       <div class="login-head">
-        <div class="logo">🥬</div>
-        <h1>鄰里鮮生 · 賣家後台</h1>
-        <p>社區蔬菜水果與日常食品單店管理系統</p>
+        <BrandMark :size="52" />
+        <h1 class="brand-serif">金铲铲雜貨鋪</h1>
+        <p>社區生鮮與日常好物 · 掌櫃管理後台</p>
       </div>
 
       <van-form @submit="onSubmit">
-        <van-cell-group inset>
+        <van-cell-group inset class="form-group">
           <van-field
             v-model="username"
             label="賬號"
@@ -25,26 +26,26 @@
         </van-cell-group>
 
         <div style="margin: 18px 16px 8px">
-          <van-button round block type="primary" native-type="submit" :loading="loading">
+          <van-button block type="primary" native-type="submit" :loading="loading" class="submit-btn">
             登入管理後台
           </van-button>
         </div>
       </van-form>
 
       <div class="demo-box">
-        <div class="demo-title">演示快捷填入：</div>
+        <div class="demo-title">演示快捷登入賬號</div>
         <div class="demo-btns">
-          <van-button size="mini" plain type="warning" @click="fillDemo('owner', 'owner123')">
-            老闆賬號 (owner / owner123)
-          </van-button>
-          <van-button size="mini" plain type="primary" @click="fillDemo('staff', 'staff123')">
-            店員賬號 (staff / staff123)
-          </van-button>
+          <button type="button" class="demo-chip owner" @click="fillDemo('owner', 'owner123')">
+            老闆：owner / owner123
+          </button>
+          <button type="button" class="demo-chip staff" @click="fillDemo('staff', 'staff123')">
+            店員：staff / staff123
+          </button>
         </div>
       </div>
 
       <div class="back-link">
-        <span @click="router.push('/')">← 返回買家端商城</span>
+        <button type="button" class="text-btn" @click="router.push('/')">返回買家端商城</button>
       </div>
     </div>
   </div>
@@ -55,6 +56,7 @@ import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { showFailToast, showSuccessToast } from 'vant';
 import { useAdminStore } from '../../stores/admin';
+import BrandMark from '../../components/BrandMark.vue';
 
 const router = useRouter();
 const adminStore = useAdminStore();
@@ -85,49 +87,61 @@ async function onSubmit() {
 <style scoped>
 .login-shell {
   min-height: 100vh;
-  background: linear-gradient(135deg, #dcfce7 0%, #f1f5f2 100%);
+  background: var(--jcc-canvas);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
 }
 
-.login-card {
+.login-plaque {
   width: 100%;
   max-width: 420px;
-  padding: 24px 12px 20px;
+  padding-bottom: 22px;
+}
+
+.plaque-top-bar {
+  height: 5px;
+  background: linear-gradient(90deg, var(--jcc-green) 0%, var(--jcc-gold) 100%);
 }
 
 .login-head {
   text-align: center;
-  margin-bottom: 18px;
-}
-
-.logo {
-  font-size: 42px;
+  padding: 26px 16px 18px;
 }
 
 .login-head h1 {
-  margin: 6px 0 4px;
-  font-size: 20px;
+  margin: 12px 0 4px;
+  font-size: 24px;
+  color: var(--jcc-green);
 }
 
 .login-head p {
   margin: 0;
-  font-size: 12px;
-  color: #64748b;
+  font-size: 13px;
+  color: var(--jcc-muted);
+}
+
+.form-group {
+  border: 1px solid var(--jcc-line);
+}
+
+.submit-btn {
+  border-radius: 8px;
+  font-weight: 700;
 }
 
 .demo-box {
-  margin: 14px 16px 0;
+  margin: 16px 16px 0;
   padding: 12px;
-  background: #f8faf8;
-  border-radius: 10px;
+  background: var(--jcc-canvas);
+  border: 1px solid var(--jcc-line);
+  border-radius: 8px;
 }
 
 .demo-title {
   font-size: 12px;
-  color: #64748b;
+  color: var(--jcc-muted);
   margin-bottom: 8px;
 }
 
@@ -137,11 +151,38 @@ async function onSubmit() {
   gap: 8px;
 }
 
+.demo-chip {
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.demo-chip.owner {
+  background: var(--jcc-gold-soft);
+  border: 1px solid var(--jcc-gold-line);
+  color: #7d560b;
+}
+
+.demo-chip.staff {
+  background: var(--jcc-green-soft);
+  border: 1px solid #c3dccb;
+  color: var(--jcc-green);
+}
+
 .back-link {
   text-align: center;
   margin-top: 16px;
+}
+
+.text-btn {
+  border: none;
+  background: transparent;
   font-size: 13px;
-  color: #16a34a;
+  color: var(--jcc-green);
+  font-weight: 600;
   cursor: pointer;
+  border-bottom: 1px solid rgba(19, 78, 54, 0.35);
 }
 </style>

@@ -1,5 +1,5 @@
 <template>
-  <div class="product-card fresh-card" @click="goDetail">
+  <article class="product-card fresh-card" @click="goDetail">
     <div class="thumb-wrap">
       <img :src="product.coverImage" :alt="product.name" class="thumb-img" />
       <span v-if="product.stockBadge === 'OUT_OF_STOCK'" class="sold-out-mask">已售罄</span>
@@ -8,28 +8,29 @@
     <div class="card-body">
       <div class="prod-name">{{ product.name }}</div>
       <div class="prod-sub">{{ product.subtitle || product.defaultSpecName }}</div>
-      <div class="prod-meta">
+      <div class="prod-meta tabular-num">
         <span>已售 {{ product.salesCount }}</span>
         <span v-if="product.defaultSpecName">{{ product.defaultSpecName }}</span>
       </div>
       <div class="card-footer">
-        <div>
+        <div class="price-wrap">
           <span class="price-text"><span class="price-yuan">¥</span>{{ formatYuan(product.minPriceCents) }}</span>
           <span v-if="product.minOriginalPriceCents" class="orig-price">
             ¥{{ formatYuan(product.minOriginalPriceCents) }}
           </span>
         </div>
-        <van-button
-          round
-          size="mini"
-          type="primary"
-          icon="plus"
+        <button
+          type="button"
+          class="add-btn"
           :disabled="product.totalStock <= 0"
+          :aria-label="`加入 ${product.name} 到購物車`"
           @click.stop="emit('quick-add', product)"
-        />
+        >
+          <van-icon name="plus" size="14" />
+        </button>
       </div>
     </div>
-  </div>
+  </article>
 </template>
 
 <script setup lang="ts">
@@ -55,18 +56,18 @@ function goDetail() {
   display: flex;
   flex-direction: column;
   cursor: pointer;
-  transition: transform 0.12s ease;
 }
 
 .product-card:active {
-  transform: scale(0.985);
+  border-color: var(--jcc-gold);
 }
 
 .thumb-wrap {
   position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
-  background: #f8faf8;
+  background: #f5f4ee;
+  border-bottom: 1px solid #efede5;
   overflow: hidden;
 }
 
@@ -80,25 +81,26 @@ function goDetail() {
 .sold-out-mask {
   position: absolute;
   inset: 0;
-  background: rgba(15, 23, 42, 0.5);
-  color: #fff;
+  background: rgba(27, 36, 30, 0.56);
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
+  letter-spacing: 0.08em;
 }
 
 .low-tag {
   position: absolute;
   top: 8px;
   left: 8px;
-  background: #f59e0b;
-  color: #fff;
+  background: var(--jcc-gold);
+  color: #ffffff;
   font-size: 10px;
   font-weight: 700;
   padding: 2px 7px;
-  border-radius: 999px;
+  border-radius: 3px;
 }
 
 .card-body {
@@ -111,7 +113,7 @@ function goDetail() {
 .prod-name {
   font-size: 14px;
   font-weight: 700;
-  color: #18221b;
+  color: var(--jcc-ink);
   line-height: 1.3;
   display: -webkit-box;
   -webkit-line-clamp: 1;
@@ -121,7 +123,7 @@ function goDetail() {
 
 .prod-sub {
   font-size: 11px;
-  color: #64748b;
+  color: var(--jcc-muted);
   margin-top: 3px;
   white-space: nowrap;
   overflow: hidden;
@@ -132,15 +134,44 @@ function goDetail() {
   display: flex;
   justify-content: space-between;
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--jcc-subtle);
   margin-top: 6px;
 }
 
 .card-footer {
   margin-top: auto;
-  padding-top: 8px;
+  padding-top: 9px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.price-wrap {
+  font-size: 16px;
+}
+
+.add-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid var(--jcc-green);
+  background: var(--jcc-green);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.add-btn:active {
+  background: var(--jcc-green-deep);
+}
+
+.add-btn:disabled {
+  background: #e5e2d8;
+  border-color: #d6d3c7;
+  color: #9ca39e;
+  cursor: not-allowed;
 }
 </style>
