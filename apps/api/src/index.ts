@@ -1,0 +1,90 @@
+import { Hono } from 'hono';
+import { AppError } from './lib/errors';
+import type { AppEnv } from './middleware/guest-auth';
+import { adminRoutes } from './routes/admin.routes';
+import { cartRoutes } from './routes/cart.routes';
+import { catalogRoutes } from './routes/catalog.routes';
+import { couponRoutes } from './routes/coupon.routes';
+import { guestRoutes } from './routes/guest.routes';
+import { orderRoutes } from './routes/order.routes';
+import { storeRoutes } from './routes/store.routes';
+
+export const app = new Hono<AppEnv>();
+
+// 結構化請求日誌（適配 Cloudflare Workers Logs）
+app.use('/api/*', async (c, next) => {
+  const startedAt = Date.now();
+  await next();
+  console.log(
+    JSON.stringify({
+      event: 'http_request',
+      method: c.req.method,
+      path: c.req.path,
+      status: c.res.status,
+      durationMs: Date.now() - startedAt,
+    }),
+  );
+});
+
+app.get('/api/v1/health', (c) => {
+  return c.json({
+    code: 'OK',
+    message: 'healthy',
+    data: { service: 'community-fresh-mart-api', timestamp: new Date().toISOString() },
+  });
+});
+
+app.route('/api/v1/store', storeRoutes);
+app.route('/api/v1', catalogRoutes);
+app.route('/api/v1/guest', guestRoutes);
+app.route('/api/v1/cart', cartRoutes);
+app.route('/api/v1/coupons', couponRoutes);
+app.route('/api/v1', orderRoutes);
+app.route('/api/v1/admin', adminRoutes);
+
+// 兼容 GET /api/v1/guest/coupons 路由別名
+app.get('/api/v1/guest/coupons', async (c) => {
+  const url = new URL(c.req.url);
+  url.pathname = '/api/v1/coupons/mine';
+  const nextReq = new Request(url.toString(), c.req.raw);
+  return app.fetch(nextReq, c.env, c.executionCtx);
+});
+
+app.notFound((c) => {
+  if (c.req.path.startsWith('/api/')) {
+    return c.json({ code: 'NOT_FOUND', message: '接口路徑不存在', data: null }, 404);
+  }
+  return c.text('Not Found', 404);
+});
+
+app.onError((err, c) => {
+  if (err instanceof AppError) {
+    return c.json(
+      {
+        code: err.code,
+        message: err.message,
+        data: err.data,
+      },
+      err.status,
+    );
+  }
+  console.error(
+    JSON.stringify({
+      event: 'unhandled_error',
+      path: c.req.path,
+      error: err instanceof Error ? err.message : String(err),
+    }),
+  );
+  return c.json(
+    {
+      code: 'INTERNAL_ERROR',
+      message: '伺服器開小差了，請稍後再試',
+      data: null,
+    },
+    500,
+  );
+});
+
+export default {
+  fetch: app.fetch,
+} satisfies ExportedHandler<Env>;

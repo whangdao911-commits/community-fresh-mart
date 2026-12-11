@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "community-fresh-mart",
+  "pages_build_output_dir": "apps/web/dist",
+  "compatibility_date": "2025-05-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "STORE_TIMEZONE_OFFSET_MINUTES": "480",
+    "APP_ENV": "production"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "fresh_mart_db",
+      "database_id": "1fa131fa-576c-4203-8cc8-79b8c5953d03",
+      "migrations_dir": "apps/api/migrations"
+    }
+  ]
+}

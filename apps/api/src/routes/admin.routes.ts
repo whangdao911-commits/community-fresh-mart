@@ -1,0 +1,510 @@
+import { Hono } from 'hono';
+import { z } from 'zod';
+import { AppError } from '../lib/errors';
+import { created, ok } from '../lib/response';
+import { adminAuthMiddleware, requireRole } from '../middleware/admin-auth';
+import type { AppEnv } from '../middleware/guest-auth';
+import { AdminService } from '../services/admin.service';
+
+export const adminRoutes = new Hono<AppEnv>();
+
+function getTzOffset(env: Env): number {
+  const parsed = Number(env.STORE_TIMEZONE_OFFSET_MINUTES ?? 480);
+  return Number.isFinite(parsed) ? parsed : 480;
+}
+
+// 登入（無需 Token）
+const loginSchema = z.object({
+  username: z.string().trim().min(1, '請輸入用戶名'),
+  password: z.string().min(1, '請輸入密碼'),
+});
+
+adminRoutes.post('/auth/login', async (c) => {
+  const parsed = loginSchema.safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) {
+    throw new AppError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? '請填寫用戶名與密碼');
+  }
+  const secret = c.env.JWT_SECRET;
+  if (!secret) throw new AppError(500, 'INTERNAL_ERROR', '伺服器未配置 JWT_SECRET');
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  const data = await service.login(parsed.data.username, parsed.data.password, secret);
+  return ok(c, data);
+});
+
+// 以下所有路由必須登入賣家後台
+adminRoutes.use('*', adminAuthMiddleware);
+
+adminRoutes.get('/auth/me', async (c) => {
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  const user = await service.getMe(c.get('admin').id);
+  return ok(c, user);
+});
+
+// ====== 員工與權限管理（僅老闆） ======
+const createStaffSchema = z.object({
+  username: z.string().trim().min(3, '用戶名至少 3 字元').max(50),
+  password: z.string().min(6, '密碼至少 6 位').max(64),
+  displayName: z.string().trim().min(1, '請填寫姓名').max(50),
+  phone: z.string().trim().max(30).nullable().optional(),
+  role: z.enum(['OWNER', 'STAFF']).default('STAFF'),
+});
+
+const updateStaffSchema = z.object({
+  displayName: z.string().trim().min(1).max(50).optional(),
+  phone: z.string().trim().max(30).nullable().optional(),
+  role: z.enum(['OWNER', 'STAFF']).optional(),
+  isActive: z.boolean().optional(),
+  newPassword: z.string().min(6).max(64).optional(),
+});
+
+adminRoutes.get('/staff', requireRole('OWNER'), async (c) => {
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.listStaff());
+});
+
+adminRoutes.post('/staff', requireRole('OWNER'), async (c) => {
+  const parsed = createStaffSchema.safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) {
+    throw new AppError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? '員工資料格式無效');
+  }
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return created(c, await service.createStaff(parsed.data));
+});
+
+adminRoutes.patch('/staff/:id', requireRole('OWNER'), async (c) => {
+  const id = Number(c.req.param('id'));
+  if (!Number.isInteger(id) || id <= 0) throw new AppError(400, 'VALIDATION_ERROR', 'ID 無效');
+  const parsed = updateStaffSchema.safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) {
+    throw new AppError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? '更新參數無效');
+  }
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.updateStaff(c.get('admin'), id, parsed.data));
+});
+
+// ====== 商品分類管理 ======
+const categorySchema = z.object({
+  name: z.string().trim().min(1, '請輸入分類名稱').max(50),
+  iconUrl: z.string().trim().max(500).nullable().optional(),
+  sortOrder: z.coerce.number().int().min(0).default(10),
+  isActive: z.boolean().default(true),
+});
+
+adminRoutes.get('/categories', async (c) => {
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.listCategories());
+});
+
+adminRoutes.post('/categories', async (c) => {
+  const parsed = categorySchema.safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) {
+    throw new AppError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? '分類參數無效');
+  }
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return created(c, await service.createCategory(parsed.data));
+});
+
+adminRoutes.patch('/categories/:id', async (c) => {
+  const id = Number(c.req.param('id'));
+  if (!Number.isInteger(id) || id <= 0) throw new AppError(400, 'VALIDATION_ERROR', '分類 ID 無效');
+  const parsed = categorySchema.partial().safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) throw new AppError(400, 'VALIDATION_ERROR', '分類更新參數無效');
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.updateCategory(id, parsed.data));
+});
+
+adminRoutes.delete('/categories/:id', requireRole('OWNER'), async (c) => {
+  const id = Number(c.req.param('id'));
+  if (!Number.isInteger(id) || id <= 0) throw new AppError(400, 'VALIDATION_ERROR', '分類 ID 無效');
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  await service.deleteCategory(id);
+  return ok(c, { deleted: true });
+});
+
+// ====== 商品、SKU 與庫存預警管理 ======
+const skuInputSchema = z.object({
+  id: z.coerce.number().int().positive().optional(),
+  skuCode: z.string().trim().max(64).nullable().optional(),
+  specName: z.string().trim().min(1, '請填寫規格名稱').max(80),
+  priceCents: z.coerce.number().int().min(0),
+  originalPriceCents: z.coerce.number().int().min(0).nullable().optional(),
+  stock: z.coerce.number().int().min(0),
+  lowStockThreshold: z.coerce.number().int().min(0).default(10),
+  isActive: z.boolean().default(true),
+});
+
+const productUpsertSchema = z.object({
+  categoryId: z.coerce.number().int().positive(),
+  name: z.string().trim().min(1, '請填寫商品名稱').max(120),
+  subtitle: z.string().trim().max(255).nullable().optional(),
+  coverImage: z.string().trim().min(1).max(500).default('/images/prod-bokchoy.svg'),
+  galleryImages: z.array(z.string().trim().min(1)).optional(),
+  description: z.string().trim().max(2000).nullable().optional(),
+  status: z.enum(['ON_SALE', 'OFF_SALE']).default('ON_SALE'),
+  sortOrder: z.coerce.number().int().min(0).default(10),
+  skus: z.array(skuInputSchema).min(1, '商品至少需要 1 個規格 SKU'),
+});
+
+adminRoutes.get('/products', async (c) => {
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  const res = await service.listProducts({
+    categoryId: c.req.query('categoryId') ? Number(c.req.query('categoryId')) : undefined,
+    status: (c.req.query('status') as 'ON_SALE' | 'OFF_SALE' | undefined) || undefined,
+    keyword: c.req.query('keyword') || undefined,
+    lowStockOnly: c.req.query('lowStockOnly') === 'true',
+    page: Number(c.req.query('page') || 1),
+    pageSize: Number(c.req.query('pageSize') || 30),
+  });
+  return ok(c, res.items, { page: res.page, pageSize: res.pageSize, total: res.total });
+});
+
+adminRoutes.get('/products/:id', async (c) => {
+  const id = Number(c.req.param('id'));
+  if (!Number.isInteger(id) || id <= 0) throw new AppError(400, 'VALIDATION_ERROR', '商品 ID 無效');
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.getProduct(id));
+});
+
+adminRoutes.post('/products', async (c) => {
+  const parsed = productUpsertSchema.safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) {
+    throw new AppError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? '商品參數無效');
+  }
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return created(c, await service.createProduct(parsed.data));
+});
+
+adminRoutes.put('/products/:id', async (c) => {
+  const id = Number(c.req.param('id'));
+  if (!Number.isInteger(id) || id <= 0) throw new AppError(400, 'VALIDATION_ERROR', '商品 ID 無效');
+  const parsed = productUpsertSchema.safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) {
+    throw new AppError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? '商品更新參數無效');
+  }
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.updateProduct(id, c.get('admin'), parsed.data));
+});
+
+adminRoutes.patch('/products/:id/status', async (c) => {
+  const id = Number(c.req.param('id'));
+  const parsed = z.object({ status: z.enum(['ON_SALE', 'OFF_SALE']) }).safeParse(await c.req.json().catch(() => ({})));
+  if (!Number.isInteger(id) || id <= 0 || !parsed.success) {
+    throw new AppError(400, 'VALIDATION_ERROR', '上下架參數無效');
+  }
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  await service.toggleProductStatus(id, parsed.data.status);
+  return ok(c, { updated: true });
+});
+
+adminRoutes.delete('/products/:id', requireRole('OWNER'), async (c) => {
+  const id = Number(c.req.param('id'));
+  if (!Number.isInteger(id) || id <= 0) throw new AppError(400, 'VALIDATION_ERROR', '商品 ID 無效');
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  await service.deleteProduct(id);
+  return ok(c, { deleted: true });
+});
+
+adminRoutes.patch('/skus/:skuId/stock', async (c) => {
+  const skuId = Number(c.req.param('skuId'));
+  const parsed = z
+    .object({
+      stock: z.coerce.number().int().min(0),
+      lowStockThreshold: z.coerce.number().int().min(0).optional(),
+      remark: z.string().trim().max(200).optional(),
+    })
+    .safeParse(await c.req.json().catch(() => ({})));
+  if (!Number.isInteger(skuId) || skuId <= 0 || !parsed.success) {
+    throw new AppError(400, 'VALIDATION_ERROR', '庫存調整參數無效');
+  }
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  await service.adjustSkuStock(skuId, c.get('admin'), parsed.data);
+  return ok(c, { updated: true });
+});
+
+adminRoutes.get('/inventory/low-stock', async (c) => {
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.listLowStockSkus());
+});
+
+adminRoutes.get('/inventory/logs', async (c) => {
+  const page = Number(c.req.query('page') || 1);
+  const pageSize = Number(c.req.query('pageSize') || 30);
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  const res = await service.listInventoryLogs(page, pageSize);
+  return ok(c, res.items, { page, pageSize, total: res.total });
+});
+
+// ====== 訂單管理 ======
+adminRoutes.get('/orders', async (c) => {
+  const isNextDayParam = c.req.query('isNextDay');
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  const res = await service.listOrders({
+    orderNo: c.req.query('orderNo') || undefined,
+    phone: c.req.query('phone') || undefined,
+    status: c.req.query('status') || undefined,
+    fulfillmentType: c.req.query('fulfillmentType') || undefined,
+    isNextDay: isNextDayParam === 'true' ? true : isNextDayParam === 'false' ? false : undefined,
+    dateFrom: c.req.query('dateFrom') || undefined,
+    dateTo: c.req.query('dateTo') || undefined,
+    page: Number(c.req.query('page') || 1),
+    pageSize: Number(c.req.query('pageSize') || 30),
+  });
+  return ok(c, res.items, { page: res.page, pageSize: res.pageSize, total: res.total });
+});
+
+adminRoutes.get('/orders/:id', async (c) => {
+  const id = Number(c.req.param('id'));
+  if (!Number.isInteger(id) || id <= 0) throw new AppError(400, 'VALIDATION_ERROR', '訂單 ID 無效');
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.getOrderDetail(id));
+});
+
+adminRoutes.patch('/orders/:id/status', async (c) => {
+  const id = Number(c.req.param('id'));
+  const parsed = z
+    .object({
+      action: z.enum(['CONFIRM', 'READY_FOR_PICKUP', 'COMPLETE']),
+      remark: z.string().trim().max(200).optional(),
+    })
+    .safeParse(await c.req.json().catch(() => ({})));
+  if (!Number.isInteger(id) || id <= 0 || !parsed.success) {
+    throw new AppError(400, 'VALIDATION_ERROR', '狀態操作參數無效');
+  }
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.advanceOrderStatus(id, c.get('admin'), parsed.data.action, parsed.data.remark));
+});
+
+adminRoutes.patch('/orders/:id/remark', async (c) => {
+  const id = Number(c.req.param('id'));
+  const parsed = z.object({ sellerRemark: z.string().trim().max(300) }).safeParse(await c.req.json().catch(() => ({})));
+  if (!Number.isInteger(id) || id <= 0 || !parsed.success) {
+    throw new AppError(400, 'VALIDATION_ERROR', '備註格式無效');
+  }
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.updateSellerRemark(id, c.get('admin'), parsed.data.sellerRemark));
+});
+
+// ====== 配送與自提核銷 ======
+adminRoutes.get('/deliveries', async (c) => {
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.listDeliveries(c.req.query('status') || undefined, c.req.query('keyword') || undefined));
+});
+
+adminRoutes.patch('/orders/:id/delivery', async (c) => {
+  const id = Number(c.req.param('id'));
+  const parsed = z
+    .object({
+      courierName: z.string().trim().min(1, '請填寫配送員姓名').max(50),
+      courierPhone: z.string().trim().min(6, '請填寫配送員電話').max(30),
+      status: z.enum(['UNASSIGNED', 'DELIVERING', 'DELIVERED']),
+      signRemark: z.string().trim().max(255).nullable().optional(),
+    })
+    .safeParse(await c.req.json().catch(() => ({})));
+  if (!Number.isInteger(id) || id <= 0 || !parsed.success) {
+    throw new AppError(400, 'VALIDATION_ERROR', parsed.success ? '訂單 ID 無效' : parsed.error.issues[0]?.message ?? '配送參數無效');
+  }
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.updateDelivery(id, c.get('admin'), parsed.data));
+});
+
+adminRoutes.post('/pickup/verify', async (c) => {
+  const parsed = z.object({ pickupCode: z.string().trim().min(4, '請輸入 6 位自提碼').max(12) }).safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) {
+    throw new AppError(400, 'VALIDATION_ERROR', '請輸入有效的自提碼');
+  }
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.verifyPickupCode(parsed.data.pickupCode, c.get('admin')));
+});
+
+// ====== 退款管理（僅老闆） ======
+adminRoutes.get('/refunds', requireRole('OWNER'), async (c) => {
+  const page = Number(c.req.query('page') || 1);
+  const pageSize = Number(c.req.query('pageSize') || 30);
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  const res = await service.listRefunds(c.req.query('status') || undefined, page, pageSize);
+  return ok(c, res.items, { page, pageSize, total: res.total });
+});
+
+adminRoutes.post('/orders/:id/refund', requireRole('OWNER'), async (c) => {
+  const id = Number(c.req.param('id'));
+  const parsed = z.object({ reason: z.string().trim().min(2, '請填寫退款原因').max(255) }).safeParse(await c.req.json().catch(() => ({})));
+  if (!Number.isInteger(id) || id <= 0 || !parsed.success) {
+    throw new AppError(400, 'VALIDATION_ERROR', '請填寫退款原因');
+  }
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.directRefundOrder(id, c.get('admin'), parsed.data.reason));
+});
+
+adminRoutes.post('/refunds/:refundId/approve', requireRole('OWNER'), async (c) => {
+  const refundId = Number(c.req.param('refundId'));
+  const parsed = z.object({ handleRemark: z.string().trim().max(255).optional() }).safeParse(await c.req.json().catch(() => ({})));
+  if (!Number.isInteger(refundId) || refundId <= 0) {
+    throw new AppError(400, 'VALIDATION_ERROR', '退款單 ID 無效');
+  }
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.approveRefund(refundId, c.get('admin'), parsed.success ? parsed.data.handleRemark : undefined));
+});
+
+adminRoutes.post('/refunds/:refundId/reject', requireRole('OWNER'), async (c) => {
+  const refundId = Number(c.req.param('refundId'));
+  const parsed = z.object({ handleRemark: z.string().trim().min(2, '請填寫駁回說明').max(255) }).safeParse(await c.req.json().catch(() => ({})));
+  if (!Number.isInteger(refundId) || refundId <= 0 || !parsed.success) {
+    throw new AppError(400, 'VALIDATION_ERROR', '請填寫駁回原因');
+  }
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.rejectRefund(refundId, c.get('admin'), parsed.data.handleRemark));
+});
+
+// ====== 營銷與門店配置（僅老闆修改） ======
+const createCouponSchema = z.object({
+  name: z.string().trim().min(1, '請輸入優惠券名稱').max(80),
+  type: z.enum(['FULL_REDUCTION', 'DIRECT', 'DISCOUNT']),
+  minOrderCents: z.coerce.number().int().min(0).default(0),
+  discountCents: z.coerce.number().int().min(0).nullable().optional(),
+  discountRate: z.coerce.number().int().min(1).max(99).nullable().optional(),
+  maxDiscountCents: z.coerce.number().int().min(0).nullable().optional(),
+  totalQuantity: z.coerce.number().int().min(-1).default(100),
+  perUserLimit: z.coerce.number().int().min(1).default(1),
+  startAt: z.string().min(10),
+  endAt: z.string().min(10),
+  isActive: z.boolean().default(true),
+});
+
+adminRoutes.get('/coupons', requireRole('OWNER'), async (c) => {
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.listCoupons());
+});
+
+adminRoutes.post('/coupons', requireRole('OWNER'), async (c) => {
+  const parsed = createCouponSchema.safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) {
+    throw new AppError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? '優惠券參數無效');
+  }
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return created(c, await service.createCoupon(parsed.data));
+});
+
+adminRoutes.patch('/coupons/:id', requireRole('OWNER'), async (c) => {
+  const id = Number(c.req.param('id'));
+  if (!Number.isInteger(id) || id <= 0) throw new AppError(400, 'VALIDATION_ERROR', '優惠券 ID 無效');
+  const parsed = createCouponSchema.partial().safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) throw new AppError(400, 'VALIDATION_ERROR', '優惠券更新參數無效');
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.updateCoupon(id, parsed.data));
+});
+
+const bannerSchema = z.object({
+  title: z.string().trim().min(1, '請填寫 Banner 標題').max(100),
+  imageUrl: z.string().trim().min(1, '請填寫圖片路徑').max(500),
+  linkType: z.enum(['NONE', 'PRODUCT', 'CATEGORY', 'COUPON']).default('NONE'),
+  linkTargetId: z.coerce.number().int().positive().nullable().optional(),
+  sortOrder: z.coerce.number().int().min(0).default(10),
+  isActive: z.boolean().default(true),
+});
+
+adminRoutes.get('/banners', requireRole('OWNER'), async (c) => {
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.listBanners());
+});
+
+adminRoutes.post('/banners', requireRole('OWNER'), async (c) => {
+  const parsed = bannerSchema.safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) throw new AppError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Banner 參數無效');
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return created(c, await service.createBanner(parsed.data));
+});
+
+adminRoutes.patch('/banners/:id', requireRole('OWNER'), async (c) => {
+  const id = Number(c.req.param('id'));
+  if (!Number.isInteger(id) || id <= 0) throw new AppError(400, 'VALIDATION_ERROR', 'Banner ID 無效');
+  const parsed = bannerSchema.partial().safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) throw new AppError(400, 'VALIDATION_ERROR', 'Banner 更新參數無效');
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.updateBanner(id, parsed.data));
+});
+
+adminRoutes.delete('/banners/:id', requireRole('OWNER'), async (c) => {
+  const id = Number(c.req.param('id'));
+  if (!Number.isInteger(id) || id <= 0) throw new AppError(400, 'VALIDATION_ERROR', 'Banner ID 無效');
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  await service.deleteBanner(id);
+  return ok(c, { deleted: true });
+});
+
+const announcementSchema = z.object({
+  content: z.string().trim().min(1, '請輸入公告內容').max(255),
+  sortOrder: z.coerce.number().int().min(0).default(10),
+  isActive: z.boolean().default(true),
+});
+
+adminRoutes.get('/announcements', requireRole('OWNER'), async (c) => {
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.listAnnouncements());
+});
+
+adminRoutes.post('/announcements', requireRole('OWNER'), async (c) => {
+  const parsed = announcementSchema.safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) throw new AppError(400, 'VALIDATION_ERROR', '請填寫公告內容');
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return created(c, await service.createAnnouncement(parsed.data));
+});
+
+adminRoutes.patch('/announcements/:id', requireRole('OWNER'), async (c) => {
+  const id = Number(c.req.param('id'));
+  if (!Number.isInteger(id) || id <= 0) throw new AppError(400, 'VALIDATION_ERROR', '公告 ID 無效');
+  const parsed = announcementSchema.partial().safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) throw new AppError(400, 'VALIDATION_ERROR', '公告參數無效');
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.updateAnnouncement(id, parsed.data));
+});
+
+adminRoutes.delete('/announcements/:id', requireRole('OWNER'), async (c) => {
+  const id = Number(c.req.param('id'));
+  if (!Number.isInteger(id) || id <= 0) throw new AppError(400, 'VALIDATION_ERROR', '公告 ID 無效');
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  await service.deleteAnnouncement(id);
+  return ok(c, { deleted: true });
+});
+
+const storeSettingsSchema = z.object({
+  storeName: z.string().trim().min(1).max(100),
+  storeAddress: z.string().trim().min(1).max(255),
+  storePhone: z.string().trim().min(4).max(30),
+  openTime: z.string().regex(/^\d{2}:\d{2}$/, '開始營業時間格式為 HH:mm'),
+  closeTime: z.string().regex(/^\d{2}:\d{2}$/, '結束營業時間格式為 HH:mm'),
+  baseDeliveryFeeCents: z.coerce.number().int().min(0),
+  freeDeliveryEnabled: z.boolean(),
+  freeDeliveryThresholdCents: z.coerce.number().int().min(0),
+  deliveryScopeDesc: z.string().trim().max(255).nullable().optional(),
+  pointsPerYuan: z.coerce.number().int().min(0).max(100),
+});
+
+adminRoutes.get('/settings', async (c) => {
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.getStoreSettings());
+});
+
+adminRoutes.put('/settings', requireRole('OWNER'), async (c) => {
+  const parsed = storeSettingsSchema.safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) {
+    throw new AppError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? '門店配置格式無效');
+  }
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.updateStoreSettings(parsed.data));
+});
+
+// ====== 數據看板 ======
+adminRoutes.get('/dashboard/summary', async (c) => {
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.getDashboardSummary(c.get('admin')));
+});
+
+adminRoutes.get('/dashboard/top-products', requireRole('OWNER'), async (c) => {
+  const rangeParam = c.req.query('range');
+  const range =
+    rangeParam === 'today' || rangeParam === '7d' || rangeParam === '30d' || rangeParam === 'all'
+      ? rangeParam
+      : 'all';
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.getTopProducts(range));
+});

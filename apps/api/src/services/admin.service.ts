@@ -1,0 +1,1118 @@
+import {
+  computeStockBadge,
+  type AdminCouponStatsDto,
+  type AdminDeliveryItemDto,
+  type AdminLoginResponse,
+  type AdminProductDto,
+  type AdminRefundItemDto,
+  type AdminRole,
+  type AdminUserDto,
+  type AnnouncementDto,
+  type BannerDto,
+  type BannerLinkType,
+  type CategoryDto,
+  type CouponType,
+  type DashboardSummaryDto,
+  type DeliveryStatus,
+  type InventoryLogDto,
+  type LowStockSkuDto,
+  type OrderDetailDto,
+  type OrderListItemDto,
+  type OrderStatus,
+  type ProductStatus,
+  type TopProductItemDto,
+} from '@fresh/shared';
+import { generateRefundNo, hashPassword, verifyPassword } from '../lib/crypto';
+import { AppError } from '../lib/errors';
+import { signAdminJwt } from '../lib/jwt';
+import { getStoreTimeStatus, nowIso } from '../lib/time';
+import type { AuthenticatedAdmin } from '../middleware/admin-auth';
+import { paymentProvider } from '../providers/payment.provider';
+import { AdminRepository, type AdminUserRow } from '../repositories/admin.repo';
+import { OrderRepository } from '../repositories/order.repo';
+import { StoreService } from './store.service';
+
+function mapAdminUser(r: AdminUserRow): AdminUserDto {
+  return {
+    id: r.id,
+    username: r.username,
+    displayName: r.display_name,
+    phone: r.phone,
+    role: r.role,
+    isActive: r.is_active === 1,
+    lastLoginAt: r.last_login_at,
+    createdAt: r.created_at,
+  };
+}
+
+function parseGallery(raw: string, fallback: string): string[] {
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return parsed.filter((x): x is string => typeof x === 'string' && x.trim().length > 0);
+    }
+  } catch {
+    // ignore
+  }
+  return [fallback];
+}
+
+export class AdminService {
+  private readonly adminRepo: AdminRepository;
+  private readonly orderRepo: OrderRepository;
+  private readonly storeService: StoreService;
+
+  constructor(
+    db: D1Database,
+    private readonly timezoneOffsetMinutes: number,
+  ) {
+    this.adminRepo = new AdminRepository(db);
+    this.orderRepo = new OrderRepository(db);
+    this.storeService = new StoreService(db, timezoneOffsetMinutes);
+  }
+
+  // ====== 認證與賬號權限 ======
+  async login(username: string, password: string, jwtSecret: string): Promise<AdminLoginResponse> {
+    const user = await this.adminRepo.findAdminByUsername(username.trim());
+    if (!user || user.is_active !== 1) {
+      throw new AppError(401, 'UNAUTHORIZED', '用戶名或密碼錯誤，或賬號已停用');
+    }
+    const valid = await verifyPassword(password, user.password_hash);
+    if (!valid) {
+      throw new AppError(401, 'UNAUTHORIZED', '用戶名或密碼錯誤');
+    }
+
+    const now = nowIso();
+    await this.adminRepo.updateLastLogin(user.id, now);
+    const token = await signAdminJwt(
+      {
+        sub: user.id,
+        username: user.username,
+        displayName: user.display_name,
+        role: user.role,
+      },
+      jwtSecret,
+    );
+
+    return {
+      token,
+      user: mapAdminUser({ ...user, last_login_at: now }),
+    };
+  }
+
+  async getMe(adminId: number): Promise<AdminUserDto> {
+    const user = await this.adminRepo.findAdminById(adminId);
+    if (!user) throw new AppError(401, 'UNAUTHORIZED', '賬號不存在');
+    return mapAdminUser(user);
+  }
+
+  async listStaff(): Promise<AdminUserDto[]> {
+    const rows = await this.adminRepo.listStaff();
+    return rows.map(mapAdminUser);
+  }
+
+  async createStaff(input: {
+    username: string;
+    password: string;
+    displayName: string;
+    phone?: string | null;
+    role: AdminRole;
+  }): Promise<AdminUserDto> {
+    const existing = await this.adminRepo.findAdminByUsername(input.username.trim());
+    if (existing) {
+      throw new AppError(409, 'CONFLICT', '該用戶名已存在');
+    }
+    const passwordHash = await hashPassword(input.password);
+    const created = await this.adminRepo.createStaff({
+      username: input.username.trim(),
+      passwordHash,
+      displayName: input.displayName.trim(),
+      phone: input.phone?.trim() || null,
+      role: input.role,
+      now: nowIso(),
+    });
+    return mapAdminUser(created);
+  }
+
+  async updateStaff(
+    currentAdmin: AuthenticatedAdmin,
+    staffId: number,
+    input: {
+      displayName?: string;
+      phone?: string | null;
+      role?: AdminRole;
+      isActive?: boolean;
+      newPassword?: string;
+    },
+  ): Promise<AdminUserDto> {
+    if (currentAdmin.id === staffId && input.isActive === false) {
+      throw new AppError(400, 'VALIDATION_ERROR', '不能停用當前登入的老闆賬號');
+    }
+    const passwordHash = input.newPassword ? await hashPassword(input.newPassword) : undefined;
+    const updated = await this.adminRepo.updateStaff(staffId, {
+      displayName: input.displayName?.trim(),
+      phone: input.phone === undefined ? undefined : input.phone?.trim() || null,
+      role: input.role,
+      isActive: input.isActive,
+      passwordHash,
+      now: nowIso(),
+    });
+    if (!updated) throw new AppError(404, 'NOT_FOUND', '員工賬號不存在');
+    return mapAdminUser(updated);
+  }
+
+  // ====== 分類管理 ======
+  async listCategories(): Promise<CategoryDto[]> {
+    const rows = await this.adminRepo.listAllCategories();
+    return rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      iconUrl: r.icon_url,
+      sortOrder: r.sort_order,
+      isActive: r.is_active === 1,
+      productCount: r.product_count,
+    }));
+  }
+
+  async createCategory(input: { name: string; iconUrl?: string | null; sortOrder?: number; isActive?: boolean }) {
+    const row = await this.adminRepo.createCategory({
+      name: input.name.trim(),
+      iconUrl: input.iconUrl?.trim() || '/images/cat-veg.svg',
+      sortOrder: input.sortOrder ?? 10,
+      isActive: input.isActive ?? true,
+      now: nowIso(),
+    });
+    if (!row) throw new AppError(500, 'INTERNAL_ERROR', '新增分類失敗');
+    return {
+      id: row.id,
+      name: row.name,
+      iconUrl: row.icon_url,
+      sortOrder: row.sort_order,
+      isActive: row.is_active === 1,
+    };
+  }
+
+  async updateCategory(
+    id: number,
+    input: { name?: string; iconUrl?: string | null; sortOrder?: number; isActive?: boolean },
+  ) {
+    const row = await this.adminRepo.updateCategory(id, { ...input, now: nowIso() });
+    if (!row) throw new AppError(404, 'NOT_FOUND', '分類不存在');
+    return {
+      id: row.id,
+      name: row.name,
+      iconUrl: row.icon_url,
+      sortOrder: row.sort_order,
+      isActive: row.is_active === 1,
+    };
+  }
+
+  async deleteCategory(id: number): Promise<void> {
+    const cnt = await this.adminRepo.countProductsInCategory(id);
+    if (cnt > 0) {
+      throw new AppError(409, 'CONFLICT', `該分類下還有 ${cnt} 款商品，請先調整商品分類再刪除`);
+    }
+    const ok = await this.adminRepo.deleteCategory(id);
+    if (!ok) throw new AppError(404, 'NOT_FOUND', '分類不存在');
+  }
+
+  // ====== 商品與庫存管理 ======
+  async listProducts(query: {
+    categoryId?: number;
+    status?: ProductStatus;
+    keyword?: string;
+    lowStockOnly?: boolean;
+    page: number;
+    pageSize: number;
+  }): Promise<{ items: AdminProductDto[]; total: number; page: number; pageSize: number }> {
+    const page = Math.max(1, query.page);
+    const pageSize = Math.min(50, Math.max(1, query.pageSize));
+    const { products, skus, total } = await this.adminRepo.listAdminProducts({
+      ...query,
+      limit: pageSize,
+      offset: (page - 1) * pageSize,
+    });
+
+    const skusByProd = new Map<number, AdminProductDto['skus']>();
+    for (const s of skus) {
+      const list = skusByProd.get(s.product_id) ?? [];
+      list.push({
+        id: s.id,
+        productId: s.product_id,
+        skuCode: s.sku_code,
+        specName: s.spec_name,
+        priceCents: s.price_cents,
+        originalPriceCents: s.original_price_cents,
+        stock: s.stock,
+        lowStockThreshold: s.low_stock_threshold,
+        stockBadge: computeStockBadge(s.stock, s.low_stock_threshold),
+        isActive: s.is_active === 1,
+      });
+      skusByProd.set(s.product_id, list);
+    }
+
+    const items: AdminProductDto[] = products.map((p) => {
+      const pSkus = skusByProd.get(p.id) ?? [];
+      const activeSkus = pSkus.filter((s) => s.isActive);
+      return {
+        id: p.id,
+        categoryId: p.category_id,
+        categoryName: p.category_name,
+        name: p.name,
+        subtitle: p.subtitle,
+        coverImage: p.cover_image,
+        galleryImages: parseGallery(p.gallery_images, p.cover_image),
+        description: p.description,
+        status: p.status,
+        salesCount: p.sales_count,
+        sortOrder: p.sort_order,
+        hasLowStock: activeSkus.some((s) => s.stock <= s.lowStockThreshold),
+        totalStock: activeSkus.reduce((acc, s) => acc + s.stock, 0),
+        skus: pSkus,
+      };
+    });
+
+    return { items, total, page, pageSize };
+  }
+
+  async getProduct(id: number): Promise<AdminProductDto> {
+    const found = await this.adminRepo.findAdminProduct(id);
+    if (!found) throw new AppError(404, 'NOT_FOUND', '商品不存在');
+    const mappedSkus = found.skus.map((s) => ({
+      id: s.id,
+      productId: s.product_id,
+      skuCode: s.sku_code,
+      specName: s.spec_name,
+      priceCents: s.price_cents,
+      originalPriceCents: s.original_price_cents,
+      stock: s.stock,
+      lowStockThreshold: s.low_stock_threshold,
+      stockBadge: computeStockBadge(s.stock, s.low_stock_threshold),
+      isActive: s.is_active === 1,
+    }));
+    const activeSkus = mappedSkus.filter((s) => s.isActive);
+    return {
+      id: found.product.id,
+      categoryId: found.product.category_id,
+      categoryName: found.product.category_name,
+      name: found.product.name,
+      subtitle: found.product.subtitle,
+      coverImage: found.product.cover_image,
+      galleryImages: parseGallery(found.product.gallery_images, found.product.cover_image),
+      description: found.product.description,
+      status: found.product.status,
+      salesCount: found.product.sales_count,
+      sortOrder: found.product.sort_order,
+      hasLowStock: activeSkus.some((s) => s.stock <= s.lowStockThreshold),
+      totalStock: activeSkus.reduce((acc, s) => acc + s.stock, 0),
+      skus: mappedSkus,
+    };
+  }
+
+  async createProduct(input: {
+    categoryId: number;
+    name: string;
+    subtitle?: string | null;
+    coverImage: string;
+    galleryImages?: string[];
+    description?: string | null;
+    status?: ProductStatus;
+    sortOrder?: number;
+    skus: Array<{
+      skuCode?: string | null;
+      specName: string;
+      priceCents: number;
+      originalPriceCents?: number | null;
+      stock: number;
+      lowStockThreshold?: number;
+      isActive?: boolean;
+    }>;
+  }): Promise<AdminProductDto> {
+    const gallery = input.galleryImages?.length ? input.galleryImages : [input.coverImage];
+    const id = await this.adminRepo.createProductWithSkus({
+      categoryId: input.categoryId,
+      name: input.name.trim(),
+      subtitle: input.subtitle?.trim() || null,
+      coverImage: input.coverImage.trim(),
+      galleryImages: gallery,
+      description: input.description?.trim() || null,
+      status: input.status ?? 'ON_SALE',
+      sortOrder: input.sortOrder ?? 10,
+      skus: input.skus.map((s) => ({
+        skuCode: s.skuCode?.trim() || null,
+        specName: s.specName.trim(),
+        priceCents: s.priceCents,
+        originalPriceCents: s.originalPriceCents ?? null,
+        stock: s.stock,
+        lowStockThreshold: s.lowStockThreshold ?? 10,
+        isActive: s.isActive ?? true,
+      })),
+      now: nowIso(),
+    });
+    return this.getProduct(id);
+  }
+
+  async updateProduct(
+    id: number,
+    admin: AuthenticatedAdmin,
+    input: {
+      categoryId: number;
+      name: string;
+      subtitle?: string | null;
+      coverImage: string;
+      galleryImages?: string[];
+      description?: string | null;
+      status: ProductStatus;
+      sortOrder?: number;
+      skus: Array<{
+        id?: number;
+        skuCode?: string | null;
+        specName: string;
+        priceCents: number;
+        originalPriceCents?: number | null;
+        stock: number;
+        lowStockThreshold?: number;
+        isActive?: boolean;
+      }>;
+    },
+  ): Promise<AdminProductDto> {
+    const existing = await this.adminRepo.findAdminProduct(id);
+    if (!existing) throw new AppError(404, 'NOT_FOUND', '商品不存在');
+
+    const gallery = input.galleryImages?.length ? input.galleryImages : [input.coverImage];
+    await this.adminRepo.updateProductWithSkus(id, {
+      categoryId: input.categoryId,
+      name: input.name.trim(),
+      subtitle: input.subtitle?.trim() || null,
+      coverImage: input.coverImage.trim(),
+      galleryImages: gallery,
+      description: input.description?.trim() || null,
+      status: input.status,
+      sortOrder: input.sortOrder ?? existing.product.sort_order,
+      skus: input.skus.map((s) => ({
+        id: s.id,
+        skuCode: s.skuCode?.trim() || null,
+        specName: s.specName.trim(),
+        priceCents: s.priceCents,
+        originalPriceCents: s.originalPriceCents ?? null,
+        stock: s.stock,
+        lowStockThreshold: s.lowStockThreshold ?? 10,
+        isActive: s.isActive ?? true,
+      })),
+      adminId: admin.id,
+      now: nowIso(),
+    });
+    return this.getProduct(id);
+  }
+
+  async toggleProductStatus(id: number, status: ProductStatus): Promise<void> {
+    const ok = await this.adminRepo.updateProductStatus(id, status, nowIso());
+    if (!ok) throw new AppError(404, 'NOT_FOUND', '商品不存在');
+  }
+
+  async deleteProduct(id: number): Promise<void> {
+    const ok = await this.adminRepo.softDeleteProduct(id, nowIso());
+    if (!ok) throw new AppError(404, 'NOT_FOUND', '商品不存在');
+  }
+
+  async adjustSkuStock(
+    skuId: number,
+    admin: AuthenticatedAdmin,
+    input: { stock: number; lowStockThreshold?: number; remark?: string },
+  ): Promise<void> {
+    const ok = await this.adminRepo.adjustSkuStock(
+      skuId,
+      input.stock,
+      input.lowStockThreshold,
+      admin.id,
+      input.remark?.trim() || '後台人工調整庫存',
+      nowIso(),
+    );
+    if (!ok) throw new AppError(404, 'NOT_FOUND', 'SKU 規格不存在');
+  }
+
+  async listLowStockSkus(): Promise<LowStockSkuDto[]> {
+    const rows = await this.adminRepo.listLowStockSkus();
+    return rows.map((r) => ({
+      skuId: r.sku_id,
+      productId: r.product_id,
+      productName: r.product_name,
+      coverImage: r.cover_image,
+      specName: r.spec_name,
+      skuCode: r.sku_code,
+      stock: r.stock,
+      lowStockThreshold: r.low_stock_threshold,
+      priceCents: r.price_cents,
+    }));
+  }
+
+  async listInventoryLogs(page: number, pageSize: number): Promise<{ items: InventoryLogDto[]; total: number }> {
+    const safePage = Math.max(1, page);
+    const safeSize = Math.min(50, Math.max(1, pageSize));
+    const { items, total } = await this.adminRepo.listInventoryLogs(safeSize, (safePage - 1) * safeSize);
+    return {
+      total,
+      items: items.map((r) => ({
+        id: r.id,
+        skuId: r.sku_id,
+        productName: r.product_name,
+        specName: r.spec_name,
+        changeType: r.change_type,
+        delta: r.delta,
+        stockAfter: r.stock_after,
+        orderId: r.order_id,
+        operatorName: r.operator_name,
+        remark: r.remark,
+        createdAt: r.created_at,
+      })),
+    };
+  }
+
+  // ====== 訂單管理 ======
+  async listOrders(query: {
+    orderNo?: string;
+    phone?: string;
+    status?: string;
+    fulfillmentType?: string;
+    isNextDay?: boolean;
+    dateFrom?: string;
+    dateTo?: string;
+    page: number;
+    pageSize: number;
+  }): Promise<{ items: OrderListItemDto[]; total: number; page: number; pageSize: number }> {
+    const page = Math.max(1, query.page);
+    const pageSize = Math.min(50, Math.max(1, query.pageSize));
+    const { orders, items, total } = await this.adminRepo.listAdminOrders({
+      ...query,
+      limit: pageSize,
+      offset: (page - 1) * pageSize,
+    });
+
+    const itemsByOrder = new Map<number, typeof items>();
+    for (const i of items) {
+      const list = itemsByOrder.get(i.order_id) ?? [];
+      list.push(i);
+      itemsByOrder.set(i.order_id, list);
+    }
+
+    return {
+      total,
+      page,
+      pageSize,
+      items: orders.map((o) => {
+        const ordItems = itemsByOrder.get(o.id) ?? [];
+        return {
+          id: o.id,
+          orderNo: o.order_no,
+          fulfillmentType: o.fulfillment_type,
+          status: o.status,
+          isNextDay: o.is_next_day === 1,
+          scheduledDate: o.scheduled_date,
+          itemsTotalCents: o.items_total_cents,
+          deliveryFeeCents: o.delivery_fee_cents,
+          discountCents: o.discount_cents,
+          payableCents: o.payable_cents,
+          pickupCode: o.pickup_code,
+          contactName: o.contact_name,
+          contactPhone: o.contact_phone,
+          createdAt: o.created_at,
+          itemCount: ordItems.reduce((sum, x) => sum + x.quantity, 0),
+          itemsPreview: ordItems.slice(0, 3).map((i) => ({
+            id: i.id,
+            productId: i.product_id,
+            skuId: i.sku_id,
+            productName: i.product_name,
+            specName: i.spec_name,
+            coverImage: i.cover_image,
+            unitPriceCents: i.unit_price_cents,
+            quantity: i.quantity,
+            subtotalCents: i.subtotal_cents,
+          })),
+        };
+      }),
+    };
+  }
+
+  async getOrderDetail(orderId: number): Promise<OrderDetailDto> {
+    const detail = await this.orderRepo.findOrderWithDetails(orderId);
+    if (!detail) throw new AppError(404, 'NOT_FOUND', '訂單不存在');
+    const { order, items, delivery, refunds, logs } = detail;
+    return {
+      id: order.id,
+      orderNo: order.order_no,
+      fulfillmentType: order.fulfillment_type,
+      status: order.status,
+      previousStatus: order.previous_status,
+      isNextDay: order.is_next_day === 1,
+      scheduledDate: order.scheduled_date,
+      itemsTotalCents: order.items_total_cents,
+      deliveryFeeCents: order.delivery_fee_cents,
+      discountCents: order.discount_cents,
+      payableCents: order.payable_cents,
+      earnedPoints: order.earned_points,
+      pickupCode: order.pickup_code,
+      pickupVerifiedAt: order.pickup_verified_at,
+      contactName: order.contact_name,
+      contactPhone: order.contact_phone,
+      deliveryAddress: order.delivery_address,
+      buyerRemark: order.buyer_remark,
+      sellerRemark: order.seller_remark,
+      paymentStatus: order.payment_status,
+      mockPaymentRef: order.mock_payment_ref,
+      paidAt: order.paid_at,
+      confirmedAt: order.confirmed_at,
+      completedAt: order.completed_at,
+      cancelledAt: order.cancelled_at,
+      createdAt: order.created_at,
+      items: items.map((i) => ({
+        id: i.id,
+        productId: i.product_id,
+        skuId: i.sku_id,
+        productName: i.product_name,
+        specName: i.spec_name,
+        coverImage: i.cover_image,
+        unitPriceCents: i.unit_price_cents,
+        quantity: i.quantity,
+        subtotalCents: i.subtotal_cents,
+      })),
+      delivery: delivery
+        ? {
+            id: delivery.id,
+            courierName: delivery.courier_name,
+            courierPhone: delivery.courier_phone,
+            status: delivery.status,
+            assignedAt: delivery.assigned_at,
+            dispatchedAt: delivery.dispatched_at,
+            deliveredAt: delivery.delivered_at,
+            signRemark: delivery.sign_remark,
+          }
+        : null,
+      refunds: refunds.map((r) => ({
+        id: r.id,
+        refundNo: r.refund_no,
+        amountCents: r.amount_cents,
+        reason: r.reason,
+        status: r.status,
+        stockRestored: r.stock_restored === 1,
+        handleRemark: r.handle_remark,
+        requestedAt: r.requested_at,
+        handledAt: r.handled_at,
+      })),
+      logs: logs.map((l) => ({
+        id: l.id,
+        operatorRole: l.operator_role,
+        operatorName: l.operator_name,
+        action: l.action,
+        fromStatus: l.from_status,
+        toStatus: l.to_status,
+        remark: l.remark,
+        createdAt: l.created_at,
+      })),
+    };
+  }
+
+  async advanceOrderStatus(
+    orderId: number,
+    admin: AuthenticatedAdmin,
+    action: 'CONFIRM' | 'READY_FOR_PICKUP' | 'COMPLETE',
+    remark?: string,
+  ): Promise<OrderDetailDto> {
+    const detail = await this.orderRepo.findOrderWithDetails(orderId);
+    if (!detail) throw new AppError(404, 'NOT_FOUND', '訂單不存在');
+    const order = detail.order;
+
+    let toStatus: OrderStatus;
+    let extraCol: 'confirmed_at' | 'completed_at' | undefined;
+    let defaultRemark = '';
+
+    if (action === 'CONFIRM') {
+      if (order.status !== 'PENDING_CONFIRM') {
+        throw new AppError(409, 'INVALID_ORDER_STATE', '僅「待確認」訂單可確認接單並開始備貨');
+      }
+      toStatus = 'PREPARING';
+      extraCol = 'confirmed_at';
+      defaultRemark = '門店確認接單，開始備貨';
+    } else if (action === 'READY_FOR_PICKUP') {
+      if (order.fulfillment_type !== 'PICKUP') {
+        throw new AppError(409, 'INVALID_ORDER_STATE', '僅到店自提訂單可標記為「待自提」');
+      }
+      if (order.status !== 'PREPARING') {
+        throw new AppError(409, 'INVALID_ORDER_STATE', '僅「備貨中」的自提訂單可標記為待自提');
+      }
+      toStatus = 'READY_FOR_PICKUP';
+      defaultRemark = `備貨完成，等待顧客憑自提碼 ${order.pickup_code} 到店自提`;
+    } else {
+      if (order.status !== 'DELIVERING' && order.status !== 'READY_FOR_PICKUP') {
+        throw new AppError(409, 'INVALID_ORDER_STATE', '僅「配送中」或「待自提」訂單可直接標記完成');
+      }
+      toStatus = 'COMPLETED';
+      extraCol = 'completed_at';
+      defaultRemark = '門店確認訂單完成';
+    }
+
+    await this.adminRepo.transitionOrderStatus({
+      orderId: order.id,
+      fromStatus: order.status,
+      toStatus,
+      action,
+      adminId: admin.id,
+      adminRole: admin.role,
+      adminName: admin.displayName,
+      remark: remark?.trim() || defaultRemark,
+      extraTimestampCol: extraCol,
+      now: nowIso(),
+    });
+    return this.getOrderDetail(order.id);
+  }
+
+  async updateSellerRemark(orderId: number, admin: AuthenticatedAdmin, sellerRemark: string): Promise<OrderDetailDto> {
+    const detail = await this.orderRepo.findOrderWithDetails(orderId);
+    if (!detail) throw new AppError(404, 'NOT_FOUND', '訂單不存在');
+    await this.adminRepo.updateSellerRemark({
+      orderId,
+      currentStatus: detail.order.status,
+      sellerRemark: sellerRemark.trim(),
+      adminId: admin.id,
+      adminRole: admin.role,
+      adminName: admin.displayName,
+      now: nowIso(),
+    });
+    return this.getOrderDetail(orderId);
+  }
+
+  // ====== 配送與自提核銷 ======
+  async listDeliveries(status?: string, keyword?: string): Promise<AdminDeliveryItemDto[]> {
+    const rows = await this.adminRepo.listDeliveries(status, keyword);
+    return rows.map((r) => ({
+      deliveryId: r.delivery_id,
+      orderId: r.order_id,
+      orderNo: r.order_no,
+      orderStatus: r.order_status,
+      isNextDay: r.is_next_day === 1,
+      scheduledDate: r.scheduled_date,
+      contactName: r.contact_name,
+      contactPhone: r.contact_phone,
+      deliveryAddress: r.delivery_address,
+      payableCents: r.payable_cents,
+      courierName: r.courier_name,
+      courierPhone: r.courier_phone,
+      status: r.status,
+      assignedAt: r.assigned_at,
+      dispatchedAt: r.dispatched_at,
+      deliveredAt: r.delivered_at,
+      signRemark: r.sign_remark,
+      createdAt: r.created_at,
+    }));
+  }
+
+  async updateDelivery(
+    orderId: number,
+    admin: AuthenticatedAdmin,
+    input: {
+      courierName: string;
+      courierPhone: string;
+      status: DeliveryStatus;
+      signRemark?: string | null;
+    },
+  ): Promise<OrderDetailDto> {
+    const detail = await this.orderRepo.findOrderWithDetails(orderId);
+    if (!detail) throw new AppError(404, 'NOT_FOUND', '訂單不存在');
+    const order = detail.order;
+    if (order.fulfillment_type !== 'DELIVERY') {
+      throw new AppError(409, 'INVALID_ORDER_STATE', '該訂單為到店自提，無需配送單');
+    }
+    if (['CANCELLED', 'REFUNDED', 'REFUND_REQUESTED'].includes(order.status)) {
+      throw new AppError(409, 'INVALID_ORDER_STATE', '已取消或退款中的訂單不可變更配送狀態');
+    }
+
+    await this.adminRepo.updateDeliveryAtomically({
+      order,
+      courierName: input.courierName.trim(),
+      courierPhone: input.courierPhone.trim(),
+      deliveryStatus: input.status,
+      signRemark: input.signRemark?.trim() || null,
+      adminId: admin.id,
+      adminRole: admin.role,
+      adminName: admin.displayName,
+      now: nowIso(),
+    });
+    return this.getOrderDetail(orderId);
+  }
+
+  async verifyPickupCode(pickupCode: string, admin: AuthenticatedAdmin): Promise<OrderDetailDto> {
+    const order = await this.adminRepo.findOrderByPickupCode(pickupCode.trim());
+    if (!order) {
+      throw new AppError(400, 'INVALID_PICKUP_CODE', '自提碼不存在，請核對後重新輸入');
+    }
+    if (order.status === 'COMPLETED') {
+      throw new AppError(400, 'INVALID_PICKUP_CODE', '該自提碼已核銷取貨完成');
+    }
+    if (order.status !== 'READY_FOR_PICKUP' && order.status !== 'PREPARING') {
+      throw new AppError(400, 'INVALID_PICKUP_CODE', `該訂單當前狀態為【${order.status}】，不可核銷自提`);
+    }
+
+    const now = nowIso();
+    await this.adminRepo.transitionOrderStatus({
+      orderId: order.id,
+      fromStatus: order.status,
+      toStatus: 'COMPLETED',
+      action: 'VERIFY_PICKUP',
+      adminId: admin.id,
+      adminRole: admin.role,
+      adminName: admin.displayName,
+      remark: `核銷自提碼 ${pickupCode.trim()} 成功，顧客已取貨`,
+      extraTimestampCol: 'pickup_verified_at',
+      now,
+    });
+    // 同步記錄 completed_at
+    await this.adminRepo.transitionOrderStatus({
+      orderId: order.id,
+      fromStatus: 'COMPLETED',
+      toStatus: 'COMPLETED',
+      action: 'COMPLETE',
+      adminId: admin.id,
+      adminRole: admin.role,
+      adminName: admin.displayName,
+      remark: '自提訂單自動結單',
+      extraTimestampCol: 'completed_at',
+      now,
+    });
+
+    return this.getOrderDetail(order.id);
+  }
+
+  // ====== 退款審批與主動退款 ======
+  async listRefunds(status?: string, page = 1, pageSize = 30): Promise<{ items: AdminRefundItemDto[]; total: number }> {
+    const safePage = Math.max(1, page);
+    const safeSize = Math.min(50, Math.max(1, pageSize));
+    const { items, total } = await this.adminRepo.listRefunds(status, safeSize, (safePage - 1) * safeSize);
+    return {
+      total,
+      items: items.map((r) => ({
+        id: r.id,
+        refundNo: r.refund_no,
+        orderId: r.order_id,
+        orderNo: r.order_no,
+        contactName: r.contact_name,
+        contactPhone: r.contact_phone,
+        amountCents: r.amount_cents,
+        reason: r.reason,
+        status: r.status,
+        stockRestored: r.stock_restored === 1,
+        handledByName: r.handled_by_name,
+        handleRemark: r.handle_remark,
+        requestedAt: r.requested_at,
+        handledAt: r.handled_at,
+      })),
+    };
+  }
+
+  async approveRefund(refundId: number, admin: AuthenticatedAdmin, handleRemark?: string): Promise<OrderDetailDto> {
+    const refund = await this.adminRepo.findRefundById(refundId);
+    if (!refund) throw new AppError(404, 'NOT_FOUND', '退款申請單不存在');
+    if (refund.status !== 'PENDING') {
+      throw new AppError(409, 'INVALID_ORDER_STATE', '該退款申請已處理完成');
+    }
+    const detail = await this.orderRepo.findOrderWithDetails(refund.order_id);
+    if (!detail) throw new AppError(404, 'NOT_FOUND', '關聯訂單不存在');
+
+    await paymentProvider.createMockRefund({
+      orderNo: detail.order.order_no,
+      refundNo: refund.refund_no,
+      amountCents: refund.amount_cents,
+    });
+
+    await this.adminRepo.approveRefundAtomically({
+      refund,
+      order: detail.order,
+      items: detail.items,
+      adminId: admin.id,
+      adminRole: admin.role,
+      adminName: admin.displayName,
+      handleRemark: handleRemark?.trim() || '同意退款，原路模擬退回並已恢復庫存',
+      now: nowIso(),
+    });
+    return this.getOrderDetail(detail.order.id);
+  }
+
+  async rejectRefund(refundId: number, admin: AuthenticatedAdmin, handleRemark: string): Promise<OrderDetailDto> {
+    const refund = await this.adminRepo.findRefundById(refundId);
+    if (!refund) throw new AppError(404, 'NOT_FOUND', '退款申請單不存在');
+    if (refund.status !== 'PENDING') {
+      throw new AppError(409, 'INVALID_ORDER_STATE', '該退款申請已處理完成');
+    }
+    const detail = await this.orderRepo.findOrderWithDetails(refund.order_id);
+    if (!detail) throw new AppError(404, 'NOT_FOUND', '關聯訂單不存在');
+
+    const restoreStatus: OrderStatus = detail.order.previous_status ?? 'PREPARING';
+    await this.adminRepo.rejectRefundAtomically({
+      refund,
+      order: detail.order,
+      restoreStatus,
+      adminId: admin.id,
+      adminRole: admin.role,
+      adminName: admin.displayName,
+      handleRemark: handleRemark.trim(),
+      now: nowIso(),
+    });
+    return this.getOrderDetail(detail.order.id);
+  }
+
+  async directRefundOrder(orderId: number, admin: AuthenticatedAdmin, reason: string): Promise<OrderDetailDto> {
+    const detail = await this.orderRepo.findOrderWithDetails(orderId);
+    if (!detail) throw new AppError(404, 'NOT_FOUND', '訂單不存在');
+    if (['CANCELLED', 'REFUNDED'].includes(detail.order.status)) {
+      throw new AppError(409, 'INVALID_ORDER_STATE', '該訂單已取消或已退款');
+    }
+
+    const refundNo = generateRefundNo();
+    await paymentProvider.createMockRefund({
+      orderNo: detail.order.order_no,
+      refundNo,
+      amountCents: detail.order.payable_cents,
+    });
+
+    await this.adminRepo.directRefundOrderAtomically({
+      refundNo,
+      order: detail.order,
+      items: detail.items,
+      reason: reason.trim(),
+      adminId: admin.id,
+      adminRole: admin.role,
+      adminName: admin.displayName,
+      now: nowIso(),
+    });
+    return this.getOrderDetail(orderId);
+  }
+
+  // ====== 營銷與門店設置 ======
+  async listCoupons(): Promise<AdminCouponStatsDto[]> {
+    const rows = await this.adminRepo.listAdminCoupons();
+    return rows.map((c) => ({
+      id: c.id,
+      name: c.name,
+      type: c.type,
+      minOrderCents: c.min_order_cents,
+      discountCents: c.discount_cents,
+      discountRate: c.discount_rate,
+      maxDiscountCents: c.max_discount_cents,
+      totalQuantity: c.total_quantity,
+      claimedQuantity: c.claimed_quantity,
+      usedQuantity: c.used_quantity,
+      perUserLimit: c.per_user_limit,
+      startAt: c.start_at,
+      endAt: c.end_at,
+      isActive: c.is_active === 1,
+    }));
+  }
+
+  async createCoupon(input: {
+    name: string;
+    type: CouponType;
+    minOrderCents: number;
+    discountCents?: number | null;
+    discountRate?: number | null;
+    maxDiscountCents?: number | null;
+    totalQuantity: number;
+    perUserLimit: number;
+    startAt: string;
+    endAt: string;
+    isActive?: boolean;
+  }) {
+    return this.adminRepo.createCoupon({
+      name: input.name.trim(),
+      type: input.type,
+      minOrderCents: input.minOrderCents,
+      discountCents: input.type === 'DISCOUNT' ? null : (input.discountCents ?? 0),
+      discountRate: input.type === 'DISCOUNT' ? (input.discountRate ?? 90) : null,
+      maxDiscountCents: input.type === 'DISCOUNT' ? (input.maxDiscountCents ?? null) : null,
+      totalQuantity: input.totalQuantity,
+      perUserLimit: input.perUserLimit,
+      startAt: input.startAt,
+      endAt: input.endAt,
+      isActive: input.isActive ?? true,
+      now: nowIso(),
+    });
+  }
+
+  async updateCoupon(
+    id: number,
+    input: Partial<{
+      name: string;
+      minOrderCents: number;
+      discountCents: number | null;
+      discountRate: number | null;
+      maxDiscountCents: number | null;
+      totalQuantity: number;
+      perUserLimit: number;
+      endAt: string;
+      isActive: boolean;
+    }>,
+  ) {
+    const updated = await this.adminRepo.updateCoupon(id, input, nowIso());
+    if (!updated) throw new AppError(404, 'NOT_FOUND', '優惠券不存在');
+    return updated;
+  }
+
+  async listBanners(): Promise<BannerDto[]> {
+    const rows = await this.adminRepo.listAllBanners();
+    return rows.map((b) => ({
+      id: b.id,
+      title: b.title,
+      imageUrl: b.image_url,
+      linkType: b.link_type,
+      linkTargetId: b.link_target_id,
+      sortOrder: b.sort_order,
+      isActive: b.is_active === 1,
+    }));
+  }
+
+  async createBanner(input: {
+    title: string;
+    imageUrl: string;
+    linkType: BannerLinkType;
+    linkTargetId?: number | null;
+    sortOrder?: number;
+    isActive?: boolean;
+  }) {
+    return this.adminRepo.createBanner({
+      title: input.title.trim(),
+      imageUrl: input.imageUrl.trim(),
+      linkType: input.linkType,
+      linkTargetId: input.linkTargetId ?? null,
+      sortOrder: input.sortOrder ?? 10,
+      isActive: input.isActive ?? true,
+      now: nowIso(),
+    });
+  }
+
+  async updateBanner(
+    id: number,
+    input: Partial<{
+      title: string;
+      imageUrl: string;
+      linkType: BannerLinkType;
+      linkTargetId: number | null;
+      sortOrder: number;
+      isActive: boolean;
+    }>,
+  ) {
+    const updated = await this.adminRepo.updateBanner(id, input, nowIso());
+    if (!updated) throw new AppError(404, 'NOT_FOUND', 'Banner 不存在');
+    return updated;
+  }
+
+  async deleteBanner(id: number): Promise<void> {
+    const ok = await this.adminRepo.deleteBanner(id);
+    if (!ok) throw new AppError(404, 'NOT_FOUND', 'Banner 不存在');
+  }
+
+  async listAnnouncements(): Promise<AnnouncementDto[]> {
+    const rows = await this.adminRepo.listAllAnnouncements();
+    return rows.map((a) => ({
+      id: a.id,
+      content: a.content,
+      sortOrder: a.sort_order,
+      isActive: a.is_active === 1,
+    }));
+  }
+
+  async createAnnouncement(input: { content: string; sortOrder?: number; isActive?: boolean }) {
+    return this.adminRepo.createAnnouncement({
+      content: input.content.trim(),
+      sortOrder: input.sortOrder ?? 10,
+      isActive: input.isActive ?? true,
+      now: nowIso(),
+    });
+  }
+
+  async updateAnnouncement(
+    id: number,
+    input: Partial<{ content: string; sortOrder: number; isActive: boolean }>,
+  ) {
+    const updated = await this.adminRepo.updateAnnouncement(id, input, nowIso());
+    if (!updated) throw new AppError(404, 'NOT_FOUND', '公告不存在');
+    return updated;
+  }
+
+  async deleteAnnouncement(id: number): Promise<void> {
+    const ok = await this.adminRepo.deleteAnnouncement(id);
+    if (!ok) throw new AppError(404, 'NOT_FOUND', '公告不存在');
+  }
+
+  async getStoreSettings() {
+    return this.storeService.getPublicSettings();
+  }
+
+  async updateStoreSettings(input: {
+    storeName: string;
+    storeAddress: string;
+    storePhone: string;
+    openTime: string;
+    closeTime: string;
+    baseDeliveryFeeCents: number;
+    freeDeliveryEnabled: boolean;
+    freeDeliveryThresholdCents: number;
+    deliveryScopeDesc?: string | null;
+    pointsPerYuan: number;
+  }) {
+    await this.adminRepo.updateStoreSettings({
+      ...input,
+      storeName: input.storeName.trim(),
+      storeAddress: input.storeAddress.trim(),
+      storePhone: input.storePhone.trim(),
+      deliveryScopeDesc: input.deliveryScopeDesc?.trim() || null,
+      now: nowIso(),
+    });
+    return this.storeService.getPublicSettings();
+  }
+
+  // ====== 數據看板 ======
+  async getDashboardSummary(admin: AuthenticatedAdmin): Promise<DashboardSummaryDto> {
+    const timeStatus = getStoreTimeStatus('08:00', '20:00', this.timezoneOffsetMinutes);
+    const localDayStartMs =
+      Date.parse(`${timeStatus.todayLocalDate}T00:00:00.000Z`) - this.timezoneOffsetMinutes * 60_000;
+    const todayUtcStart = new Date(localDayStartMs).toISOString();
+    const todayUtcEnd = new Date(localDayStartMs + 86_400_000).toISOString();
+
+    const m = await this.adminRepo.getDashboardMetrics(todayUtcStart, todayUtcEnd);
+    const isOwner = admin.role === 'OWNER';
+    const avg = m.todayOrderCount > 0 ? Math.round(m.todayRevenueCents / m.todayOrderCount) : 0;
+
+    return {
+      todayDate: timeStatus.todayLocalDate,
+      todayRevenueCents: isOwner ? m.todayRevenueCents : null,
+      todayOrderCount: m.todayOrderCount,
+      todayAvgOrderCents: isOwner ? avg : null,
+      pendingConfirmCount: m.pendingConfirmCount,
+      preparingCount: m.preparingCount,
+      deliveringCount: m.deliveringCount,
+      readyForPickupCount: m.readyForPickupCount,
+      pendingRefundCount: m.pendingRefundCount,
+      lowStockSkuCount: m.lowStockSkuCount,
+    };
+  }
+
+  async getTopProducts(range: 'today' | '7d' | '30d' | 'all'): Promise<TopProductItemDto[]> {
+    let sinceIso: string | null = null;
+    if (range === 'today') {
+      const timeStatus = getStoreTimeStatus('08:00', '20:00', this.timezoneOffsetMinutes);
+      const localDayStartMs =
+        Date.parse(`${timeStatus.todayLocalDate}T00:00:00.000Z`) - this.timezoneOffsetMinutes * 60_000;
+      sinceIso = new Date(localDayStartMs).toISOString();
+    } else if (range === '7d') {
+      sinceIso = new Date(Date.now() - 7 * 86_400_000).toISOString();
+    } else if (range === '30d') {
+      sinceIso = new Date(Date.now() - 30 * 86_400_000).toISOString();
+    }
+
+    const rows = await this.adminRepo.getTopProducts(sinceIso);
+    return rows.map((r) => ({
+      productId: r.product_id,
+      productName: r.product_name,
+      coverImage: r.cover_image,
+      totalQuantity: r.total_quantity,
+      totalRevenueCents: r.total_revenue_cents,
+    }));
+  }
+}

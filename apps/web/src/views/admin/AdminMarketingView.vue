@@ -1,0 +1,438 @@
+<template>
+  <AdminLayout>
+    <van-tabs v-model:active="activeTab" color="#16a34a" @change="loadCurrent">
+      <van-tab title="優惠券管理" name="coupons" />
+      <van-tab title="運費與門店規則" name="settings" />
+      <van-tab title="Banner 與公告" name="content" />
+    </van-tabs>
+
+    <!-- Tab 1: 優惠券管理 -->
+    <div v-if="activeTab === 'coupons'" class="tab-body">
+      <div style="display: flex; justify-content: flex-end">
+        <van-button size="small" type="primary" @click="couponPopupVisible = true">+ 新增優惠券</van-button>
+      </div>
+
+      <div v-for="c in coupons" :key="c.id" class="fresh-card item-card">
+        <div class="row-top">
+          <strong>{{ c.name }}</strong>
+          <van-tag :type="c.isActive ? 'success' : 'default'">{{ c.isActive ? '發放中' : '已停用' }}</van-tag>
+        </div>
+        <div class="row-meta">
+          類型：{{ c.type }} · 門檻 ¥{{ formatYuan(c.minOrderCents) }} ·
+          <template v-if="c.type === 'DISCOUNT'">{{ ((c.discountRate ?? 90) / 10).toFixed(1) }}折</template>
+          <template v-else>減 ¥{{ formatYuan(c.discountCents ?? 0) }}</template>
+        </div>
+        <div class="row-meta">
+          已領取 {{ c.claimedQuantity }} / {{ c.totalQuantity === -1 ? '不限量' : c.totalQuantity }} · 已核銷 {{ c.usedQuantity }} · 每人限領 {{ c.perUserLimit }}
+        </div>
+        <div class="row-ops">
+          <van-button size="mini" plain :type="c.isActive ? 'warning' : 'primary'" @click="toggleCoupon(c)">
+            {{ c.isActive ? '停用發放' : '恢復發放' }}
+          </van-button>
+        </div>
+      </div>
+
+      <van-popup
+        v-model:show="couponPopupVisible"
+        position="bottom"
+        round
+        closeable
+        :style="{ maxWidth: '520px', margin: '0 auto', left: 0, right: 0 }"
+      >
+        <div class="drawer">
+          <h3 style="margin: 0 0 12px">新增優惠券</h3>
+          <van-field v-model="couponForm.name" label="名稱" placeholder="如：滿 50 減 8 社區券" required />
+          <van-cell title="類型">
+            <template #value>
+              <select v-model="couponForm.type" class="select-box">
+                <option value="FULL_REDUCTION">滿減券</option>
+                <option value="DIRECT">無門檻立減券</option>
+                <option value="DISCOUNT">折扣券</option>
+              </select>
+            </template>
+          </van-cell>
+          <van-field v-model.number="couponForm.minOrderYuan" type="number" label="滿額門檻(元)" />
+          <van-field
+            v-if="couponForm.type !== 'DISCOUNT'"
+            v-model.number="couponForm.discountYuan"
+            type="number"
+            label="減免金額(元)"
+          />
+          <van-field
+            v-else
+            v-model.number="couponForm.discountRate"
+            type="digit"
+            label="折扣(如85=85折)"
+          />
+          <van-field v-model.number="couponForm.totalQuantity" type="digit" label="總發放張數" />
+          <van-field v-model.number="couponForm.perUserLimit" type="digit" label="每人限領" />
+          <van-button block round type="primary" style="margin-top: 14px" @click="createCoupon">
+            保存並上架發放
+          </van-button>
+        </div>
+      </van-popup>
+    </div>
+
+    <!-- Tab 2: 運費、滿額免運與門店營業時間配置 -->
+    <div v-else-if="activeTab === 'settings'" class="tab-body">
+      <div class="fresh-card" style="padding: 12px">
+        <van-field v-model="settingsForm.storeName" label="門店名稱" />
+        <van-field v-model="settingsForm.storeAddress" label="自提地址" />
+        <van-field v-model="settingsForm.storePhone" label="客服電話" />
+        <van-field v-model="settingsForm.openTime" label="開始營業" placeholder="08:00" />
+        <van-field v-model="settingsForm.closeTime" label="結束營業" placeholder="20:00" />
+        <van-field v-model.number="settingsForm.baseDeliveryFeeYuan" type="number" step="0.5" label="基礎運費(元)" />
+        <van-cell title="開啟滿額免運">
+          <template #right-icon>
+            <van-switch v-model="settingsForm.freeDeliveryEnabled" size="20px" />
+          </template>
+        </van-cell>
+        <van-field
+          v-model.number="settingsForm.freeDeliveryThresholdYuan"
+          type="number"
+          step="1"
+          label="免運門檻(元)"
+        />
+        <van-field v-model="settingsForm.deliveryScopeDesc" label="配送說明" type="textarea" rows="2" />
+        <van-field v-model.number="settingsForm.pointsPerYuan" type="digit" label="每元贈送積分" />
+        <div style="padding: 12px 16px 4px">
+          <van-button block round type="primary" :loading="savingSettings" @click="saveSettings">
+            保存運費與門店配置
+          </van-button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: 首頁 Banner 與公告設置 -->
+    <div v-else class="tab-body">
+      <div class="fresh-card item-card">
+        <div class="row-top">
+          <strong>首頁輪播 Banner</strong>
+          <van-button size="mini" type="primary" @click="bannerPopupVisible = true">+ 新增 Banner</van-button>
+        </div>
+        <div v-for="b in banners" :key="b.id" class="sub-row">
+          <img :src="b.imageUrl" :alt="b.title" class="b-thumb" />
+          <div style="flex: 1; min-width: 0">
+            <div style="font-size: 13px; font-weight: 700">{{ b.title }}</div>
+            <div style="font-size: 11px; color: #64748b">排序 {{ b.sortOrder }} · 跳轉 {{ b.linkType }}</div>
+          </div>
+          <van-button size="mini" plain @click="toggleBanner(b)">{{ b.isActive ? '隱藏' : '啟用' }}</van-button>
+          <van-button size="mini" plain type="danger" @click="deleteBanner(b.id)">刪除</van-button>
+        </div>
+      </div>
+
+      <div class="fresh-card item-card">
+        <div class="row-top">
+          <strong>首頁滾動公告</strong>
+        </div>
+        <div style="display: flex; gap: 8px; margin: 10px 0">
+          <van-field
+            v-model="newAnnouncement"
+            placeholder="輸入新公告內容..."
+            style="border: 1px solid #dbe5dd; border-radius: 8px"
+          />
+          <van-button type="primary" size="small" @click="addAnnouncement">發佈</van-button>
+        </div>
+        <div v-for="a in announcements" :key="a.id" class="sub-row">
+          <div style="flex: 1; font-size: 13px">{{ a.content }}</div>
+          <van-button size="mini" plain @click="toggleAnnouncement(a)">{{ a.isActive ? '停用' : '啟用' }}</van-button>
+          <van-button size="mini" plain type="danger" @click="deleteAnnouncement(a.id)">刪除</van-button>
+        </div>
+      </div>
+
+      <van-popup
+        v-model:show="bannerPopupVisible"
+        position="bottom"
+        round
+        closeable
+        :style="{ maxWidth: '520px', margin: '0 auto', left: 0, right: 0 }"
+      >
+        <div class="drawer">
+          <h3 style="margin: 0 0 12px">新增首頁 Banner</h3>
+          <van-field v-model="bannerForm.title" label="標題" placeholder="活動標題" required />
+          <van-field v-model="bannerForm.imageUrl" label="圖片 URL" placeholder="/images/banner-veg.svg" required />
+          <van-cell title="跳轉類型">
+            <template #value>
+              <select v-model="bannerForm.linkType" class="select-box">
+                <option value="NONE">不跳轉</option>
+                <option value="COUPON">領券中心</option>
+                <option value="CATEGORY">商品分類</option>
+                <option value="PRODUCT">指定商品</option>
+              </select>
+            </template>
+          </van-cell>
+          <van-field v-model.number="bannerForm.sortOrder" type="digit" label="排序值" />
+          <van-button block round type="primary" style="margin-top: 14px" @click="createBanner">保存 Banner</van-button>
+        </div>
+      </van-popup>
+    </div>
+  </AdminLayout>
+</template>
+
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue';
+import { showFailToast, showSuccessToast } from 'vant';
+import {
+  formatYuan,
+  type AdminCouponStatsDto,
+  type AnnouncementDto,
+  type BannerDto,
+  type BannerLinkType,
+  type CouponType,
+  type StoreSettingsDto,
+} from '@fresh/shared';
+import AdminLayout from '../../components/AdminLayout.vue';
+import { adminRequest } from '../../stores/admin';
+
+const activeTab = ref<'coupons' | 'settings' | 'content'>('coupons');
+
+const coupons = ref<AdminCouponStatsDto[]>([]);
+const couponPopupVisible = ref(false);
+const couponForm = reactive<{
+  name: string;
+  type: CouponType;
+  minOrderYuan: number;
+  discountYuan: number;
+  discountRate: number;
+  totalQuantity: number;
+  perUserLimit: number;
+}>({
+  name: '',
+  type: 'FULL_REDUCTION',
+  minOrderYuan: 30,
+  discountYuan: 5,
+  discountRate: 85,
+  totalQuantity: 200,
+  perUserLimit: 1,
+});
+
+const savingSettings = ref(false);
+const settingsForm = reactive({
+  storeName: '',
+  storeAddress: '',
+  storePhone: '',
+  openTime: '08:00',
+  closeTime: '20:00',
+  baseDeliveryFeeYuan: 5,
+  freeDeliveryEnabled: true,
+  freeDeliveryThresholdYuan: 39,
+  deliveryScopeDesc: '',
+  pointsPerYuan: 1,
+});
+
+const banners = ref<BannerDto[]>([]);
+const announcements = ref<AnnouncementDto[]>([]);
+const bannerPopupVisible = ref(false);
+const bannerForm = reactive<{ title: string; imageUrl: string; linkType: BannerLinkType; sortOrder: number }>({
+  title: '',
+  imageUrl: '/images/banner-veg.svg',
+  linkType: 'COUPON',
+  sortOrder: 10,
+});
+const newAnnouncement = ref('');
+
+async function loadCoupons() {
+  const { data } = await adminRequest<AdminCouponStatsDto[]>('/api/v1/admin/coupons');
+  coupons.value = data;
+}
+
+async function loadSettings() {
+  const { data } = await adminRequest<StoreSettingsDto>('/api/v1/admin/settings');
+  settingsForm.storeName = data.storeName;
+  settingsForm.storeAddress = data.storeAddress;
+  settingsForm.storePhone = data.storePhone;
+  settingsForm.openTime = data.openTime;
+  settingsForm.closeTime = data.closeTime;
+  settingsForm.baseDeliveryFeeYuan = Number((data.baseDeliveryFeeCents / 100).toFixed(2));
+  settingsForm.freeDeliveryEnabled = data.freeDeliveryEnabled;
+  settingsForm.freeDeliveryThresholdYuan = Number((data.freeDeliveryThresholdCents / 100).toFixed(2));
+  settingsForm.deliveryScopeDesc = data.deliveryScopeDesc ?? '';
+  settingsForm.pointsPerYuan = data.pointsPerYuan;
+}
+
+async function loadContent() {
+  const [bRes, aRes] = await Promise.all([
+    adminRequest<BannerDto[]>('/api/v1/admin/banners'),
+    adminRequest<AnnouncementDto[]>('/api/v1/admin/announcements'),
+  ]);
+  banners.value = bRes.data;
+  announcements.value = aRes.data;
+}
+
+async function loadCurrent() {
+  try {
+    if (activeTab.value === 'coupons') await loadCoupons();
+    else if (activeTab.value === 'settings') await loadSettings();
+    else await loadContent();
+  } catch (err) {
+    showFailToast(err instanceof Error ? err.message : '載入失敗');
+  }
+}
+
+async function createCoupon() {
+  try {
+    await adminRequest('/api/v1/admin/coupons', {
+      method: 'POST',
+      body: {
+        name: couponForm.name,
+        type: couponForm.type,
+        minOrderCents: couponForm.type === 'DIRECT' ? 0 : Math.round(couponForm.minOrderYuan * 100),
+        discountCents: couponForm.type === 'DISCOUNT' ? null : Math.round(couponForm.discountYuan * 100),
+        discountRate: couponForm.type === 'DISCOUNT' ? couponForm.discountRate : null,
+        totalQuantity: couponForm.totalQuantity,
+        perUserLimit: couponForm.perUserLimit,
+        startAt: new Date(Date.now() - 3600_000).toISOString(),
+        endAt: '2027-12-31T23:59:59.000Z',
+        isActive: true,
+      },
+    });
+    couponPopupVisible.value = false;
+    couponForm.name = '';
+    showSuccessToast('優惠券已創建');
+    await loadCoupons();
+  } catch (err) {
+    showFailToast(err instanceof Error ? err.message : '創建失敗');
+  }
+}
+
+async function toggleCoupon(c: AdminCouponStatsDto) {
+  await adminRequest(`/api/v1/admin/coupons/${c.id}`, {
+    method: 'PATCH',
+    body: { isActive: !c.isActive },
+  });
+  showSuccessToast('狀態已更新');
+  await loadCoupons();
+}
+
+async function saveSettings() {
+  savingSettings.value = true;
+  try {
+    await adminRequest('/api/v1/admin/settings', {
+      method: 'PUT',
+      body: {
+        storeName: settingsForm.storeName,
+        storeAddress: settingsForm.storeAddress,
+        storePhone: settingsForm.storePhone,
+        openTime: settingsForm.openTime,
+        closeTime: settingsForm.closeTime,
+        baseDeliveryFeeCents: Math.round(settingsForm.baseDeliveryFeeYuan * 100),
+        freeDeliveryEnabled: settingsForm.freeDeliveryEnabled,
+        freeDeliveryThresholdCents: Math.round(settingsForm.freeDeliveryThresholdYuan * 100),
+        deliveryScopeDesc: settingsForm.deliveryScopeDesc,
+        pointsPerYuan: settingsForm.pointsPerYuan,
+      },
+    });
+    showSuccessToast('門店與運費配置已即時生效');
+  } catch (err) {
+    showFailToast(err instanceof Error ? err.message : '保存失敗');
+  } finally {
+    savingSettings.value = false;
+  }
+}
+
+async function createBanner() {
+  try {
+    await adminRequest('/api/v1/admin/banners', { method: 'POST', body: { ...bannerForm } });
+    bannerPopupVisible.value = false;
+    bannerForm.title = '';
+    showSuccessToast('Banner 已新增');
+    await loadContent();
+  } catch (err) {
+    showFailToast(err instanceof Error ? err.message : '新增失敗');
+  }
+}
+
+async function toggleBanner(b: BannerDto) {
+  await adminRequest(`/api/v1/admin/banners/${b.id}`, { method: 'PATCH', body: { isActive: !b.isActive } });
+  await loadContent();
+}
+
+async function deleteBanner(id: number) {
+  await adminRequest(`/api/v1/admin/banners/${id}`, { method: 'DELETE' });
+  await loadContent();
+}
+
+async function addAnnouncement() {
+  if (!newAnnouncement.value.trim()) return;
+  await adminRequest('/api/v1/admin/announcements', {
+    method: 'POST',
+    body: { content: newAnnouncement.value.trim() },
+  });
+  newAnnouncement.value = '';
+  showSuccessToast('公告已發佈');
+  await loadContent();
+}
+
+async function toggleAnnouncement(a: AnnouncementDto) {
+  await adminRequest(`/api/v1/admin/announcements/${a.id}`, {
+    method: 'PATCH',
+    body: { isActive: !a.isActive },
+  });
+  await loadContent();
+}
+
+async function deleteAnnouncement(id: number) {
+  await adminRequest(`/api/v1/admin/announcements/${id}`, { method: 'DELETE' });
+  await loadContent();
+}
+
+onMounted(loadCurrent);
+</script>
+
+<style scoped>
+.tab-body {
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.item-card {
+  padding: 14px;
+}
+
+.row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.row-meta {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 3px;
+}
+
+.row-ops {
+  margin-top: 8px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.sub-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid #f1f5f9;
+}
+
+.b-thumb {
+  width: 68px;
+  height: 32px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.drawer {
+  padding: 18px 16px 26px;
+}
+
+.select-box {
+  height: 30px;
+  border: 1px solid #dbe5dd;
+  border-radius: 6px;
+  padding: 0 8px;
+}
+</style>

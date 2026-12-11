@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 340">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="340" rx="24" fill="url(#g)"/>
+  <circle cx="700" cy="70" r="150" fill="rgba(255,255,255,0.12)"/>
+  <circle cx="630" cy="290" r="110" fill="rgba(255,255,255,0.10)"/>
+  <rect x="48" y="48" width="172" height="38" rx="19" fill="rgba(255,255,255,0.22)"/>
+  <text x="134" y="74" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#fff">鄰里專享</text>
+  <text x="48" y="158" font-family="sans-serif" font-size="50" font-weight="800" fill="#fff">領券立減 最高省 10 元</text>
+  <text x="48" y="214" font-family="sans-serif" font-size="24" fill="rgba(255,255,255,0.92)">到店自提 0 運費 · 消費再贈積分</text>
+  <rect x="48" y="246" width="156" height="46" rx="23" fill="#fff"/>
+  <text x="126" y="276" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#d97706">立即逛逛 →</text>
+  <text x="645" y="205" text-anchor="middle" font-size="76">🎟️✨🛒</text>
+</svg>

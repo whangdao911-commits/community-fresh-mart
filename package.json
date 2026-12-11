@@ -1,0 +1,28 @@
+{
+  "name": "community-fresh-mart",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/shared",
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev:web": "npm --workspace=@fresh/web run dev",
+    "dev:api": "wrangler pages dev",
+    "build:web": "npm --workspace=@fresh/web run build",
+    "build": "npm run build:web && npm --workspace=@fresh/api run typecheck",
+    "cf-typegen": "wrangler types",
+    "db:migrate:local": "wrangler d1 migrations apply fresh_mart_db --local",
+    "db:seed:local": "wrangler d1 execute fresh_mart_db --local --file=apps/api/seed/seed.sql",
+    "db:reset:local": "npm run db:migrate:local && npm run db:seed:local",
+    "db:migrate:remote": "wrangler d1 migrations apply fresh_mart_db --remote",
+    "db:seed:remote": "wrangler d1 execute fresh_mart_db --remote --file=apps/api/seed/seed.sql",
+    "test": "node tests/e2e-full-suite.mjs",
+    "deploy": "npm run build:web && wrangler pages deploy"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3",
+    "wrangler": "^4.14.0"
+  }
+}

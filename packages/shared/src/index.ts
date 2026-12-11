@@ -1,0 +1,530 @@
+export type AdminRole = 'OWNER' | 'STAFF';
+export type FulfillmentType = 'PICKUP' | 'DELIVERY';
+
+export type OrderStatus =
+  | 'PENDING_CONFIRM'
+  | 'PREPARING'
+  | 'DELIVERING'
+  | 'READY_FOR_PICKUP'
+  | 'COMPLETED'
+  | 'CANCELLED'
+  | 'REFUND_REQUESTED'
+  | 'REFUNDED';
+
+export type DeliveryStatus = 'UNASSIGNED' | 'DELIVERING' | 'DELIVERED';
+export type RefundStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type CouponType = 'FULL_REDUCTION' | 'DIRECT' | 'DISCOUNT';
+export type CustomerCouponStatus = 'UNUSED' | 'USED' | 'EXPIRED';
+export type StockBadge = 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK';
+export type ProductStatus = 'ON_SALE' | 'OFF_SALE';
+export type BannerLinkType = 'NONE' | 'PRODUCT' | 'CATEGORY' | 'COUPON';
+
+export type ApiErrorCode =
+  | 'OK'
+  | 'VALIDATION_ERROR'
+  | 'UNAUTHORIZED'
+  | 'FORBIDDEN_ROLE'
+  | 'NOT_FOUND'
+  | 'OUT_OF_STOCK'
+  | 'INVALID_ORDER_STATE'
+  | 'COUPON_UNAVAILABLE'
+  | 'INVALID_PICKUP_CODE'
+  | 'CONFLICT'
+  | 'INTERNAL_ERROR';
+
+export interface ApiResponse<T> {
+  code: ApiErrorCode;
+  message: string;
+  data: T;
+  meta?: {
+    page: number;
+    pageSize: number;
+    total: number;
+  };
+}
+
+export interface StoreSettingsDto {
+  storeName: string;
+  storeAddress: string;
+  storePhone: string;
+  openTime: string;
+  closeTime: string;
+  baseDeliveryFeeCents: number;
+  freeDeliveryEnabled: boolean;
+  freeDeliveryThresholdCents: number;
+  deliveryScopeDesc: string | null;
+  pointsPerYuan: number;
+  isWithinBusinessHours: boolean;
+  currentLocalTime: string;
+}
+
+export interface BannerDto {
+  id: number;
+  title: string;
+  imageUrl: string;
+  linkType: BannerLinkType;
+  linkTargetId: number | null;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface AnnouncementDto {
+  id: number;
+  content: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface CategoryDto {
+  id: number;
+  name: string;
+  iconUrl: string | null;
+  sortOrder: number;
+  isActive: boolean;
+  productCount?: number;
+}
+
+export interface ProductSkuDto {
+  id: number;
+  productId: number;
+  skuCode: string | null;
+  specName: string;
+  priceCents: number;
+  originalPriceCents: number | null;
+  stock: number;
+  lowStockThreshold: number;
+  stockBadge: StockBadge;
+  isActive: boolean;
+}
+
+export interface ProductListItemDto {
+  id: number;
+  categoryId: number;
+  categoryName: string;
+  name: string;
+  subtitle: string | null;
+  coverImage: string;
+  status: ProductStatus;
+  salesCount: number;
+  minPriceCents: number;
+  minOriginalPriceCents: number | null;
+  totalStock: number;
+  defaultSkuId: number | null;
+  defaultSpecName: string | null;
+  stockBadge: StockBadge;
+  skus?: ProductSkuDto[];
+}
+
+export interface ProductDetailDto {
+  id: number;
+  categoryId: number;
+  categoryName: string;
+  name: string;
+  subtitle: string | null;
+  coverImage: string;
+  galleryImages: string[];
+  description: string | null;
+  status: ProductStatus;
+  salesCount: number;
+  skus: ProductSkuDto[];
+}
+
+export interface GuestProfileDto {
+  id: number;
+  guestToken: string;
+  phone: string | null;
+  nickname: string | null;
+  pointsBalance: number;
+  unusedCouponCount: number;
+  orderCounts: {
+    pendingConfirm: number;
+    preparing: number;
+    inFulfillment: number;
+    completed: number;
+    refundOrCancelled: number;
+  };
+}
+
+export interface CustomerAddressDto {
+  id: number;
+  contactName: string;
+  contactPhone: string;
+  communityName: string;
+  detailAddress: string;
+  isDefault: boolean;
+}
+
+export interface CartItemDto {
+  id: number;
+  skuId: number;
+  productId: number;
+  productName: string;
+  specName: string;
+  coverImage: string;
+  priceCents: number;
+  originalPriceCents: number | null;
+  quantity: number;
+  isSelected: boolean;
+  availableStock: number;
+  isAvailable: boolean;
+  unavailableReason: string | null;
+  subtotalCents: number;
+}
+
+export interface CartSummaryDto {
+  items: CartItemDto[];
+  selectedCount: number;
+  selectedTotalCents: number;
+  baseDeliveryFeeCents: number;
+  freeDeliveryEnabled: boolean;
+  freeDeliveryThresholdCents: number;
+  freeDeliveryRemainingCents: number;
+}
+
+export interface CouponDto {
+  id: number;
+  name: string;
+  type: CouponType;
+  minOrderCents: number;
+  discountCents: number | null;
+  discountRate: number | null;
+  maxDiscountCents: number | null;
+  totalQuantity: number;
+  claimedQuantity: number;
+  perUserLimit: number;
+  startAt: string;
+  endAt: string;
+  isActive: boolean;
+  userClaimedCount?: number;
+  canClaim?: boolean;
+}
+
+export interface CustomerCouponDto {
+  id: number;
+  couponId: number;
+  name: string;
+  type: CouponType;
+  minOrderCents: number;
+  discountCents: number | null;
+  discountRate: number | null;
+  maxDiscountCents: number | null;
+  status: CustomerCouponStatus;
+  claimedAt: string;
+  expiresAt: string;
+  usedAt: string | null;
+}
+
+export interface PointLogDto {
+  id: number;
+  changeType: 'ORDER_REWARD' | 'REFUND_DEDUCT' | 'SYSTEM_GIFT';
+  delta: number;
+  balanceAfter: number;
+  orderId: number | null;
+  remark: string | null;
+  createdAt: string;
+}
+
+export interface CheckoutPreviewRequest {
+  fulfillmentType: FulfillmentType;
+  items?: Array<{ skuId: number; quantity: number }>;
+  customerCouponId?: number | null;
+}
+
+export interface CheckoutPreviewResponse {
+  items: Array<{
+    skuId: number;
+    productId: number;
+    productName: string;
+    specName: string;
+    coverImage: string;
+    unitPriceCents: number;
+    quantity: number;
+    subtotalCents: number;
+    availableStock: number;
+  }>;
+  itemsTotalCents: number;
+  deliveryFeeCents: number;
+  freeDeliveryEnabled: boolean;
+  freeDeliveryThresholdCents: number;
+  freeDeliveryRemainingCents: number;
+  discountCents: number;
+  payableCents: number;
+  estimatedEarnedPoints: number;
+  isWithinBusinessHours: boolean;
+  isNextDay: boolean;
+  scheduledDate: string;
+  storeAddress: string;
+  storePhone: string;
+  openTime: string;
+  closeTime: string;
+  selectedCustomerCouponId: number | null;
+  availableCoupons: Array<{
+    customerCouponId: number;
+    couponName: string;
+    type: CouponType;
+    minOrderCents: number;
+    discountCents: number;
+    expiresAt: string;
+    usable: boolean;
+    unusableReason?: string;
+  }>;
+}
+
+export interface CreateOrderRequest {
+  fulfillmentType: FulfillmentType;
+  items?: Array<{ skuId: number; quantity: number }>;
+  customerCouponId?: number | null;
+  contactName: string;
+  contactPhone: string;
+  deliveryAddress?: string;
+  buyerRemark?: string;
+}
+
+export interface OrderItemDto {
+  id: number;
+  productId: number;
+  skuId: number;
+  productName: string;
+  specName: string;
+  coverImage: string;
+  unitPriceCents: number;
+  quantity: number;
+  subtotalCents: number;
+}
+
+export interface OrderListItemDto {
+  id: number;
+  orderNo: string;
+  fulfillmentType: FulfillmentType;
+  status: OrderStatus;
+  isNextDay: boolean;
+  scheduledDate: string;
+  itemsTotalCents: number;
+  deliveryFeeCents: number;
+  discountCents: number;
+  payableCents: number;
+  pickupCode: string | null;
+  contactName: string;
+  contactPhone: string;
+  createdAt: string;
+  itemCount: number;
+  itemsPreview: OrderItemDto[];
+}
+
+export interface OrderDetailDto {
+  id: number;
+  orderNo: string;
+  fulfillmentType: FulfillmentType;
+  status: OrderStatus;
+  previousStatus: OrderStatus | null;
+  isNextDay: boolean;
+  scheduledDate: string;
+  itemsTotalCents: number;
+  deliveryFeeCents: number;
+  discountCents: number;
+  payableCents: number;
+  earnedPoints: number;
+  pickupCode: string | null;
+  pickupVerifiedAt: string | null;
+  contactName: string;
+  contactPhone: string;
+  deliveryAddress: string | null;
+  buyerRemark: string | null;
+  sellerRemark: string | null;
+  paymentStatus: 'UNPAID' | 'MOCK_PAID' | 'MOCK_REFUNDED';
+  mockPaymentRef: string | null;
+  paidAt: string | null;
+  confirmedAt: string | null;
+  completedAt: string | null;
+  cancelledAt: string | null;
+  createdAt: string;
+  items: OrderItemDto[];
+  delivery: {
+    id: number;
+    courierName: string | null;
+    courierPhone: string | null;
+    status: DeliveryStatus;
+    assignedAt: string | null;
+    dispatchedAt: string | null;
+    deliveredAt: string | null;
+    signRemark: string | null;
+  } | null;
+  refunds: Array<{
+    id: number;
+    refundNo: string;
+    amountCents: number;
+    reason: string;
+    status: RefundStatus;
+    stockRestored: boolean;
+    handleRemark: string | null;
+    requestedAt: string;
+    handledAt: string | null;
+  }>;
+  logs: Array<{
+    id: number;
+    operatorRole: 'CUSTOMER' | 'OWNER' | 'STAFF' | 'SYSTEM';
+    operatorName: string;
+    action: string;
+    fromStatus: OrderStatus | null;
+    toStatus: OrderStatus;
+    remark: string | null;
+    createdAt: string;
+  }>;
+}
+
+export interface HomePayloadDto {
+  store: StoreSettingsDto;
+  banners: BannerDto[];
+  announcements: AnnouncementDto[];
+  categories: CategoryDto[];
+  featuredProducts: ProductListItemDto[];
+}
+
+// ====== 賣家後台 DTO ======
+export interface AdminUserDto {
+  id: number;
+  username: string;
+  displayName: string;
+  phone: string | null;
+  role: AdminRole;
+  isActive: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
+}
+
+export interface AdminLoginResponse {
+  token: string;
+  user: AdminUserDto;
+}
+
+export interface AdminProductDto {
+  id: number;
+  categoryId: number;
+  categoryName: string;
+  name: string;
+  subtitle: string | null;
+  coverImage: string;
+  galleryImages: string[];
+  description: string | null;
+  status: ProductStatus;
+  salesCount: number;
+  sortOrder: number;
+  hasLowStock: boolean;
+  totalStock: number;
+  skus: ProductSkuDto[];
+}
+
+export interface LowStockSkuDto {
+  skuId: number;
+  productId: number;
+  productName: string;
+  coverImage: string;
+  specName: string;
+  skuCode: string | null;
+  stock: number;
+  lowStockThreshold: number;
+  priceCents: number;
+}
+
+export interface InventoryLogDto {
+  id: number;
+  skuId: number;
+  productName: string;
+  specName: string;
+  changeType: 'ORDER_DEDUCT' | 'ORDER_CANCEL' | 'REFUND_RESTORE' | 'MANUAL_ADJUST';
+  delta: number;
+  stockAfter: number;
+  orderId: number | null;
+  operatorName: string | null;
+  remark: string | null;
+  createdAt: string;
+}
+
+export interface AdminDeliveryItemDto {
+  deliveryId: number;
+  orderId: number;
+  orderNo: string;
+  orderStatus: OrderStatus;
+  isNextDay: boolean;
+  scheduledDate: string;
+  contactName: string;
+  contactPhone: string;
+  deliveryAddress: string | null;
+  payableCents: number;
+  courierName: string | null;
+  courierPhone: string | null;
+  status: DeliveryStatus;
+  assignedAt: string | null;
+  dispatchedAt: string | null;
+  deliveredAt: string | null;
+  signRemark: string | null;
+  createdAt: string;
+}
+
+export interface AdminRefundItemDto {
+  id: number;
+  refundNo: string;
+  orderId: number;
+  orderNo: string;
+  contactName: string;
+  contactPhone: string;
+  amountCents: number;
+  reason: string;
+  status: RefundStatus;
+  stockRestored: boolean;
+  handledByName: string | null;
+  handleRemark: string | null;
+  requestedAt: string;
+  handledAt: string | null;
+}
+
+export interface AdminCouponStatsDto extends CouponDto {
+  usedQuantity: number;
+}
+
+export interface DashboardSummaryDto {
+  todayDate: string;
+  todayRevenueCents: number | null;
+  todayOrderCount: number;
+  todayAvgOrderCents: number | null;
+  pendingConfirmCount: number;
+  preparingCount: number;
+  deliveringCount: number;
+  readyForPickupCount: number;
+  pendingRefundCount: number;
+  lowStockSkuCount: number;
+}
+
+export interface TopProductItemDto {
+  productId: number;
+  productName: string;
+  coverImage: string;
+  totalQuantity: number;
+  totalRevenueCents: number;
+}
+
+export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
+  PENDING_CONFIRM: '待確認',
+  PREPARING: '備貨中',
+  DELIVERING: '配送中',
+  READY_FOR_PICKUP: '待自提',
+  COMPLETED: '已完成',
+  CANCELLED: '已取消',
+  REFUND_REQUESTED: '退款審核中',
+  REFUNDED: '已退款',
+};
+
+export const FULFILLMENT_LABEL: Record<FulfillmentType, string> = {
+  PICKUP: '到店自提',
+  DELIVERY: '本地配送',
+};
+
+export function formatYuan(cents: number): string {
+  return (cents / 100).toFixed(2);
+}
+
+export function computeStockBadge(stock: number, threshold: number): StockBadge {
+  if (stock <= 0) return 'OUT_OF_STOCK';
+  if (stock <= threshold) return 'LOW_STOCK';
+  return 'IN_STOCK';
+}
