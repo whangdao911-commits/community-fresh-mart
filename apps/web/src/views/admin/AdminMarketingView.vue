@@ -107,8 +107,8 @@
     <div v-else class="tab-body">
       <div class="fresh-card item-card">
         <div class="row-top">
-          <strong>首頁輪播 Banner</strong>
-          <van-button size="mini" type="primary" @click="bannerPopupVisible = true">+ 新增 Banner</van-button>
+          <strong>首頁輪播 Banner（支援本地上傳替換）</strong>
+          <van-button size="mini" type="primary" @click="openCreateBanner">+ 新增 Banner</van-button>
         </div>
         <div v-for="b in banners" :key="b.id" class="sub-row">
           <img :src="b.imageUrl" :alt="b.title" class="b-thumb" />
@@ -116,6 +116,17 @@
             <div style="font-size: 13px; font-weight: 700">{{ b.title }}</div>
             <div style="font-size: 11px; color: #64748b">排序 {{ b.sortOrder }} · 跳轉 {{ b.linkType }}</div>
           </div>
+          <label class="replace-upload-btn" :class="{ disabled: replacingBannerId === b.id }">
+            <span>{{ replacingBannerId === b.id ? '上傳中...' : '替換圖片' }}</span>
+            <input
+              type="file"
+              accept="image/*"
+              style="display: none"
+              :disabled="replacingBannerId === b.id"
+              @change="(ev) => replaceBannerImage(b, ev)"
+            />
+          </label>
+          <van-button size="mini" plain type="primary" @click="openEditBanner(b)">編輯</van-button>
           <van-button size="mini" plain @click="toggleBanner(b)">{{ b.isActive ? '隱藏' : '啟用' }}</van-button>
           <van-button size="mini" plain type="danger" @click="deleteBanner(b.id)">刪除</van-button>
         </div>
@@ -148,9 +159,14 @@
         :style="{ maxWidth: '520px', margin: '0 auto', left: 0, right: 0 }"
       >
         <div class="drawer">
-          <h3 style="margin: 0 0 12px">新增首頁 Banner</h3>
-          <van-field v-model="bannerForm.title" label="標題" placeholder="活動標題" required />
-          <van-field v-model="bannerForm.imageUrl" label="圖片 URL" placeholder="/images/banner-veg.svg" required />
+          <h3 style="margin: 0 0 12px">{{ editingBannerId ? '編輯首頁廣告圖' : '新增首頁廣告圖 Banner' }}</h3>
+          <van-field v-model="bannerForm.title" label="廣告標題" placeholder="如：週末新鮮特惠" required />
+          <ImageUploader
+            v-model="bannerForm.imageUrl"
+            aspect="banner"
+            label="廣告圖（本地上傳）"
+            hint="建議橫圖比例 5:2，自動壓縮"
+          />
           <van-cell title="跳轉類型">
             <template #value>
               <select v-model="bannerForm.linkType" class="select-box">
@@ -162,7 +178,9 @@
             </template>
           </van-cell>
           <van-field v-model.number="bannerForm.sortOrder" type="digit" label="排序值" />
-          <van-button block round type="primary" style="margin-top: 14px" @click="createBanner">保存 Banner</van-button>
+          <van-button block round type="primary" style="margin-top: 14px" @click="saveBanner">
+            {{ editingBannerId ? '保存修改' : '保存並上架 Banner' }}
+          </van-button>
         </div>
       </van-popup>
     </div>
@@ -182,7 +200,9 @@ import {
   type StoreSettingsDto,
 } from '@fresh/shared';
 import AdminLayout from '../../components/AdminLayout.vue';
+import ImageUploader from '../../components/ImageUploader.vue';
 import { adminRequest } from '../../stores/admin';
+import { uploadLocalImage } from '../../utils/uploadImage';
 
 const activeTab = ref<'coupons' | 'settings' | 'content'>('coupons');
 
@@ -223,9 +243,11 @@ const settingsForm = reactive({
 const banners = ref<BannerDto[]>([]);
 const announcements = ref<AnnouncementDto[]>([]);
 const bannerPopupVisible = ref(false);
+const editingBannerId = ref<number | null>(null);
+const replacingBannerId = ref<number | null>(null);
 const bannerForm = reactive<{ title: string; imageUrl: string; linkType: BannerLinkType; sortOrder: number }>({
   title: '',
-  imageUrl: '/images/banner-veg.svg',
+  imageUrl: '',
   linkType: 'COUPON',
   sortOrder: 10,
 });
@@ -330,15 +352,70 @@ async function saveSettings() {
   }
 }
 
-async function createBanner() {
+function openCreateBanner() {
+  editingBannerId.value = null;
+  bannerForm.title = '';
+  bannerForm.imageUrl = '';
+  bannerForm.linkType = 'COUPON';
+  bannerForm.sortOrder = 10;
+  bannerPopupVisible.value = true;
+}
+
+function openEditBanner(b: BannerDto) {
+  editingBannerId.value = b.id;
+  bannerForm.title = b.title;
+  bannerForm.imageUrl = b.imageUrl;
+  bannerForm.linkType = b.linkType;
+  bannerForm.sortOrder = b.sortOrder;
+  bannerPopupVisible.value = true;
+}
+
+async function saveBanner() {
+  if (!bannerForm.title.trim()) {
+    showFailToast('請填寫廣告標題');
+    return;
+  }
+  if (!bannerForm.imageUrl.trim()) {
+    showFailToast('請先本地上傳廣告圖');
+    return;
+  }
   try {
-    await adminRequest('/api/v1/admin/banners', { method: 'POST', body: { ...bannerForm } });
+    if (editingBannerId.value) {
+      await adminRequest(`/api/v1/admin/banners/${editingBannerId.value}`, {
+        method: 'PATCH',
+        body: { ...bannerForm },
+      });
+      showSuccessToast('首頁廣告圖已更新');
+    } else {
+      await adminRequest('/api/v1/admin/banners', { method: 'POST', body: { ...bannerForm } });
+      showSuccessToast('首頁廣告圖已新增');
+    }
     bannerPopupVisible.value = false;
-    bannerForm.title = '';
-    showSuccessToast('Banner 已新增');
     await loadContent();
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '新增失敗');
+    showFailToast(err instanceof Error ? err.message : '保存失敗');
+  }
+}
+
+async function replaceBannerImage(b: BannerDto, ev: Event) {
+  const input = ev.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+
+  replacingBannerId.value = b.id;
+  try {
+    const uploaded = await uploadLocalImage(file, { maxWidth: 1200, maxHeight: 600, quality: 0.85 });
+    await adminRequest(`/api/v1/admin/banners/${b.id}`, {
+      method: 'PATCH',
+      body: { imageUrl: uploaded.url },
+    });
+    showSuccessToast('廣告圖已上傳並即時替換');
+    await loadContent();
+  } catch (err) {
+    showFailToast(err instanceof Error ? err.message : '替換廣告圖失敗');
+  } finally {
+    replacingBannerId.value = null;
   }
 }
 
@@ -419,10 +496,31 @@ onMounted(loadCurrent);
 }
 
 .b-thumb {
-  width: 68px;
-  height: 32px;
+  width: 84px;
+  height: 36px;
   border-radius: 6px;
+  border: 1px solid var(--jcc-line);
   object-fit: cover;
+  flex-shrink: 0;
+}
+
+.replace-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--jcc-gold-soft);
+  border: 1px solid var(--jcc-gold-line);
+  color: #7d560b;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.replace-upload-btn.disabled {
+  opacity: 0.6;
+  pointer-events: none;
 }
 
 .drawer {

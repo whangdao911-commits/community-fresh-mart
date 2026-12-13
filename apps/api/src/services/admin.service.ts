@@ -22,7 +22,7 @@ import {
   type ProductStatus,
   type TopProductItemDto,
 } from '@fresh/shared';
-import { generateRefundNo, hashPassword, verifyPassword } from '../lib/crypto';
+import { constantTimeEqual, generateRefundNo, hashPassword, verifyPassword } from '../lib/crypto';
 import { AppError } from '../lib/errors';
 import { signAdminJwt } from '../lib/jwt';
 import { getStoreTimeStatus, nowIso } from '../lib/time';
@@ -678,6 +678,29 @@ export class AdminService {
       now: nowIso(),
     });
     return this.getOrderDetail(orderId);
+  }
+
+  async deleteOrder(orderId: number, verifyCode: string, admin: AuthenticatedAdmin): Promise<{ deletedOrderNo: string }> {
+    const ORDER_DELETE_CODE = '8899';
+    if (!constantTimeEqual(verifyCode.trim(), ORDER_DELETE_CODE)) {
+      throw new AppError(400, 'VALIDATION_ERROR', '刪除驗證碼錯誤，請輸入正確的 4 位驗證碼');
+    }
+    const detail = await this.orderRepo.findOrderWithDetails(orderId);
+    if (!detail) {
+      throw new AppError(404, 'NOT_FOUND', '訂單不存在或已被刪除');
+    }
+    await this.adminRepo.deleteOrderAtomically(orderId);
+    console.log(
+      JSON.stringify({
+        event: 'order_deleted',
+        orderId,
+        orderNo: detail.order.order_no,
+        operatorId: admin.id,
+        operatorRole: admin.role,
+        operatorName: admin.displayName,
+      }),
+    );
+    return { deletedOrderNo: detail.order.order_no };
   }
 
   // ====== 配送與自提核銷 ======

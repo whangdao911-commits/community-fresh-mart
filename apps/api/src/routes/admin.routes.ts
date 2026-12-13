@@ -5,6 +5,7 @@ import { created, ok } from '../lib/response';
 import { adminAuthMiddleware, requireRole } from '../middleware/admin-auth';
 import type { AppEnv } from '../middleware/guest-auth';
 import { AdminService } from '../services/admin.service';
+import { UploadService } from '../services/upload.service';
 
 export const adminRoutes = new Hono<AppEnv>();
 
@@ -38,6 +39,34 @@ adminRoutes.get('/auth/me', async (c) => {
   const service = new AdminService(c.env.DB, getTzOffset(c.env));
   const user = await service.getMe(c.get('admin').id);
   return ok(c, user);
+});
+
+// ====== 圖片本地上傳（支援商品圖與首頁廣告圖） ======
+adminRoutes.post('/uploads/image', async (c) => {
+  const uploadService = new UploadService(c.env.DB);
+  const contentType = c.req.header('Content-Type') ?? '';
+
+  if (contentType.includes('multipart/form-data')) {
+    const form = await c.req.formData();
+    const file = form.get('file');
+    if (!(file instanceof File)) {
+      throw new AppError(400, 'VALIDATION_ERROR', '請選擇要上傳的圖片檔案');
+    }
+    const buf = await file.arrayBuffer();
+    const result = await uploadService.uploadImageBytes(
+      new Uint8Array(buf),
+      file.type || 'image/jpeg',
+      c.get('admin').id,
+    );
+    return created(c, result);
+  }
+
+  const parsed = z.object({ dataUrl: z.string().min(20) }).safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) {
+    throw new AppError(400, 'VALIDATION_ERROR', '請上傳有效的圖片檔案');
+  }
+  const result = await uploadService.uploadImageDataUrl(parsed.data.dataUrl, c.get('admin').id);
+  return created(c, result);
 });
 
 // ====== 員工與權限管理（僅老闆） ======
@@ -282,6 +311,26 @@ adminRoutes.patch('/orders/:id/remark', async (c) => {
   }
   const service = new AdminService(c.env.DB, getTzOffset(c.env));
   return ok(c, await service.updateSellerRemark(id, c.get('admin'), parsed.data.sellerRemark));
+});
+
+adminRoutes.delete('/orders/:id', async (c) => {
+  const id = Number(c.req.param('id'));
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new AppError(400, 'VALIDATION_ERROR', '訂單 ID 無效');
+  }
+  const body = await c.req.json().catch(() => ({}));
+  const parsed = z
+    .object({
+      verifyCode: z.string().trim().min(1, '請輸入刪除驗證碼'),
+    })
+    .safeParse({
+      verifyCode: (body as Record<string, unknown>)?.verifyCode ?? c.req.query('verifyCode') ?? '',
+    });
+  if (!parsed.success) {
+    throw new AppError(400, 'VALIDATION_ERROR', '請輸入刪除驗證碼');
+  }
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.deleteOrder(id, parsed.data.verifyCode, c.get('admin')));
 });
 
 // ====== 配送與自提核銷 ======

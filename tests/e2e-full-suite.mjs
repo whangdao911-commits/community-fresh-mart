@@ -244,6 +244,54 @@ try {
   assert(topProds.status === 200 && topProds.json.data.length >= 1, 'Top products leaderboard populated');
   pass('Dashboard KPIs, Top 10 products, and low-stock alerts verified');
 
+  // 9. Local Image Upload + Serving + Banner Replacement
+  const tinyPngBase64 =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  const uploadRes = await req('/api/v1/admin/uploads/image', {
+    method: 'POST',
+    adminToken: ownerToken,
+    body: { dataUrl: `data:image/png;base64,${tinyPngBase64}` },
+  });
+  assert(uploadRes.status === 201 && uploadRes.json.data.url.startsWith('/api/v1/uploads/img_'), 'Image uploaded');
+  const uploadedUrl = uploadRes.json.data.url;
+  const imgFetch = await fetch(`${baseUrl}${uploadedUrl}`);
+  assert(imgFetch.status === 200 && imgFetch.headers.get('content-type') === 'image/png', 'Uploaded image served');
+  pass('Local image upload to D1 and public binary image serving verified');
+
+  const patchBannerRes = await req('/api/v1/admin/banners/1', {
+    method: 'PATCH',
+    adminToken: ownerToken,
+    body: { imageUrl: uploadedUrl },
+  });
+  assert(patchBannerRes.status === 200, 'Banner image replaced');
+  const homeAfterBanner = await req('/api/v1/store/home');
+  assert(homeAfterBanner.json.data.banners[0].imageUrl === uploadedUrl, 'Homepage banner reflects uploaded image');
+  await req('/api/v1/admin/banners/1', {
+    method: 'PATCH',
+    adminToken: ownerToken,
+    body: { imageUrl: '/images/banner-veg.svg' },
+  });
+  pass('Homepage Banner image upload replacement verified');
+
+  // 10. Order Delete requires exact verifyCode 8899
+  const delWrong = await req(`/api/v1/admin/orders/${deliveryOrder.id}`, {
+    method: 'DELETE',
+    adminToken: ownerToken,
+    body: { verifyCode: '1234' },
+  });
+  assert(delWrong.status === 400, 'Wrong delete code rejected');
+
+  const delOk = await req(`/api/v1/admin/orders/${deliveryOrder.id}`, {
+    method: 'DELETE',
+    adminToken: ownerToken,
+    body: { verifyCode: '8899' },
+  });
+  assert(delOk.status === 200 && delOk.json.data.deletedOrderNo === deliveryOrder.orderNo, 'Order deleted with 8899');
+
+  const afterDel = await req(`/api/v1/admin/orders/${deliveryOrder.id}`, { adminToken: ownerToken });
+  assert(afterDel.status === 404, 'Deleted order no longer exists');
+  pass('Order deletion requires code 8899 and cleans up related records atomically');
+
   console.log(`\nALL ${passed} FULL-STACK TESTS PASSED ✅`);
   spawn('taskkill', ['/pid', String(server.pid), '/f', '/t'], { stdio: 'ignore' });
   process.exit(0);

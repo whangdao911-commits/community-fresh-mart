@@ -8,6 +8,7 @@ import { couponRoutes } from './routes/coupon.routes';
 import { guestRoutes } from './routes/guest.routes';
 import { orderRoutes } from './routes/order.routes';
 import { storeRoutes } from './routes/store.routes';
+import { UploadService } from './services/upload.service';
 
 export const app = new Hono<AppEnv>();
 
@@ -41,6 +42,21 @@ app.route('/api/v1/cart', cartRoutes);
 app.route('/api/v1/coupons', couponRoutes);
 app.route('/api/v1', orderRoutes);
 app.route('/api/v1/admin', adminRoutes);
+
+// 公開讀取已上傳的商品與廣告圖片（含強快取標頭）
+app.get('/api/v1/uploads/:id', async (c) => {
+  const uploadService = new UploadService(c.env.DB);
+  const { bytes, mimeType } = await uploadService.getImageBinary(c.req.param('id'));
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return new Response(copy.buffer, {
+    status: 200,
+    headers: {
+      'Content-Type': mimeType,
+      'Cache-Control': 'public, max-age=31536000, immutable',
+    },
+  });
+});
 
 // 兼容 GET /api/v1/guest/coupons 路由別名
 app.get('/api/v1/guest/coupons', async (c) => {

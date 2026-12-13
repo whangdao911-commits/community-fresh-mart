@@ -90,6 +90,9 @@
             >
               前往指派配送
             </van-button>
+            <van-button size="mini" plain type="danger" @click="openDeleteModal(ord.id, ord.orderNo)">
+              刪除訂單
+            </van-button>
           </div>
         </div>
       </div>
@@ -174,8 +177,42 @@
               <div style="font-size: 11px; color: #94a3b8">{{ formatTime(log.createdAt) }}</div>
             </div>
           </div>
+
+          <div style="margin-top: 14px; display: flex; justify-content: flex-end">
+            <van-button
+              size="small"
+              plain
+              type="danger"
+              @click="openDeleteModal(activeOrder.id, activeOrder.orderNo)"
+            >
+              刪除該筆訂單（需輸入驗證碼）
+            </van-button>
+          </div>
         </div>
       </van-popup>
+
+      <!-- 刪除訂單驗證碼確認彈窗 -->
+      <van-dialog
+        v-model:show="deleteDialogVisible"
+        title="刪除訂單安全驗證"
+        show-cancel-button
+        confirm-button-text="確認刪除"
+        confirm-button-color="#c5362a"
+        :before-close="handleDeleteBeforeClose"
+      >
+        <div style="padding: 12px 16px">
+          <p style="margin: 0 0 10px; font-size: 13px; color: #475569; line-height: 1.5">
+            即將永久刪除訂單 <strong>{{ deleteTargetOrderNo }}</strong>，刪除後無法復原。請輸入 4 位操作驗證碼以繼續：
+          </p>
+          <van-field
+            v-model="deleteVerifyCode"
+            type="digit"
+            maxlength="4"
+            placeholder="請輸入驗證碼"
+            style="border: 1px solid #dbe5dd; border-radius: 8px"
+          />
+        </div>
+      </van-dialog>
     </div>
   </AdminLayout>
 </template>
@@ -209,6 +246,11 @@ const onlyNextDay = ref(false);
 const detailVisible = ref(false);
 const activeOrder = ref<OrderDetailDto | null>(null);
 const sellerRemarkInput = ref('');
+
+const deleteDialogVisible = ref(false);
+const deleteTargetOrderId = ref<number | null>(null);
+const deleteTargetOrderNo = ref('');
+const deleteVerifyCode = ref('');
 
 function statusTagType(s: OrderStatus) {
   if (s === 'COMPLETED') return 'success';
@@ -329,6 +371,39 @@ async function directRefund(orderId: number) {
     await loadOrders();
   } catch (err) {
     showFailToast(err instanceof Error ? err.message : '退款失敗');
+  }
+}
+
+function openDeleteModal(orderId: number, orderNo: string) {
+  deleteTargetOrderId.value = orderId;
+  deleteTargetOrderNo.value = orderNo;
+  deleteVerifyCode.value = '';
+  deleteDialogVisible.value = true;
+}
+
+async function handleDeleteBeforeClose(action: string): Promise<boolean> {
+  if (action !== 'confirm') return true;
+  if (!deleteTargetOrderId.value) return true;
+  const code = deleteVerifyCode.value.trim();
+  if (!code) {
+    showFailToast('請輸入刪除驗證碼');
+    return false;
+  }
+  try {
+    await adminRequest(`/api/v1/admin/orders/${deleteTargetOrderId.value}`, {
+      method: 'DELETE',
+      body: { verifyCode: code },
+    });
+    showSuccessToast(`訂單 ${deleteTargetOrderNo.value} 已刪除`);
+    if (activeOrder.value?.id === deleteTargetOrderId.value) {
+      detailVisible.value = false;
+      activeOrder.value = null;
+    }
+    await loadOrders();
+    return true;
+  } catch (err) {
+    showFailToast(err instanceof Error ? err.message : '刪除失敗');
+    return false;
   }
 }
 

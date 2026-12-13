@@ -909,6 +909,19 @@ export class AdminRepository {
       .first<OrderRow>();
   }
 
+  async deleteOrderAtomically(orderId: number): Promise<void> {
+    await this.db.batch([
+      this.db.prepare('UPDATE customer_coupons SET used_order_id = NULL WHERE used_order_id = ?').bind(orderId),
+      this.db.prepare('UPDATE inventory_logs SET order_id = NULL WHERE order_id = ?').bind(orderId),
+      this.db.prepare('UPDATE point_logs SET order_id = NULL WHERE order_id = ?').bind(orderId),
+      this.db.prepare('DELETE FROM order_logs WHERE order_id = ?').bind(orderId),
+      this.db.prepare('DELETE FROM refunds WHERE order_id = ?').bind(orderId),
+      this.db.prepare('DELETE FROM deliveries WHERE order_id = ?').bind(orderId),
+      this.db.prepare('DELETE FROM order_items WHERE order_id = ?').bind(orderId),
+      this.db.prepare('DELETE FROM orders WHERE id = ?').bind(orderId),
+    ]);
+  }
+
   // ====== 退款管理與原子恢復庫存 ======
   async listRefunds(status?: string, limit = 50, offset = 0) {
     const conditions: string[] = ['1 = 1'];

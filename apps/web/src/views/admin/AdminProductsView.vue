@@ -122,7 +122,18 @@
               </select>
             </template>
           </van-cell>
-          <van-field v-model="prodForm.coverImage" label="封面圖 URL" placeholder="/images/prod-bokchoy.svg" />
+          <ImageUploader
+            v-model="prodForm.coverImage"
+            label="商品封面圖（本地上傳）"
+            hint="支援 JPG / PNG / WebP，自動壓縮"
+          />
+          <ImageUploader
+            v-model="prodForm.galleryImages"
+            multiple
+            :max-count="5"
+            label="詳情頁輪播圖（可選，最多 5 張）"
+            hint="留空則自動使用封面圖"
+          />
           <van-field v-model="prodForm.description" label="商品介紹" type="textarea" rows="2" />
 
           <div class="sku-edit-head">
@@ -192,6 +203,7 @@ import { useRoute } from 'vue-router';
 import { showConfirmDialog, showFailToast, showSuccessToast } from 'vant';
 import { formatYuan, type AdminProductDto, type CategoryDto, type ProductSkuDto } from '@fresh/shared';
 import AdminLayout from '../../components/AdminLayout.vue';
+import ImageUploader from '../../components/ImageUploader.vue';
 import { adminRequest, useAdminStore } from '../../stores/admin';
 
 const route = useRoute();
@@ -217,6 +229,7 @@ const prodForm = reactive<{
   name: string;
   subtitle: string;
   coverImage: string;
+  galleryImages: string[];
   description: string;
   status: 'ON_SALE' | 'OFF_SALE';
   skus: Array<{ id?: number; specName: string; priceYuan: number; stock: number; lowStockThreshold: number }>;
@@ -225,6 +238,7 @@ const prodForm = reactive<{
   name: '',
   subtitle: '',
   coverImage: '/images/prod-bokchoy.svg',
+  galleryImages: [],
   description: '',
   status: 'ON_SALE',
   skus: [{ specName: '500g / 份', priceYuan: 9.9, stock: 30, lowStockThreshold: 10 }],
@@ -285,7 +299,8 @@ function openCreateProduct() {
   prodForm.categoryId = categories.value[0]?.id ?? 1;
   prodForm.name = '';
   prodForm.subtitle = '';
-  prodForm.coverImage = '/images/prod-bokchoy.svg';
+  prodForm.coverImage = '';
+  prodForm.galleryImages = [];
   prodForm.description = '';
   prodForm.status = 'ON_SALE';
   prodForm.skus = [{ specName: '500g / 份', priceYuan: 9.9, stock: 30, lowStockThreshold: 10 }];
@@ -298,6 +313,7 @@ function openEditProduct(p: AdminProductDto) {
   prodForm.name = p.name;
   prodForm.subtitle = p.subtitle ?? '';
   prodForm.coverImage = p.coverImage;
+  prodForm.galleryImages = p.galleryImages.filter((u) => u && u !== p.coverImage);
   prodForm.description = p.description ?? '';
   prodForm.status = p.status;
   prodForm.skus = p.skus
@@ -320,14 +336,20 @@ function addSkuRow() {
 }
 
 async function submitProduct() {
+  if (!prodForm.name.trim()) {
+    showFailToast('請填寫商品名稱');
+    return;
+  }
+  const cover = prodForm.coverImage.trim() || prodForm.galleryImages[0] || '/images/prod-bokchoy.svg';
+  const gallery = [cover, ...prodForm.galleryImages.filter((u) => u && u !== cover)];
   savingProduct.value = true;
   try {
     const payload = {
       categoryId: prodForm.categoryId,
       name: prodForm.name,
       subtitle: prodForm.subtitle || null,
-      coverImage: prodForm.coverImage || '/images/prod-bokchoy.svg',
-      galleryImages: [prodForm.coverImage || '/images/prod-bokchoy.svg'],
+      coverImage: cover,
+      galleryImages: gallery,
       description: prodForm.description || null,
       status: prodForm.status,
       skus: prodForm.skus.map((s) => ({
