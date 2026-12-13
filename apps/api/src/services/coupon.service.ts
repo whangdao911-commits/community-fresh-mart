@@ -12,7 +12,7 @@ export function calculateCouponDiscount(
 ): { usable: boolean; discountCents: number; unusableReason?: string } {
   if (itemsTotalCents < coupon.min_order_cents) {
     const needYuan = ((coupon.min_order_cents - itemsTotalCents) / 100).toFixed(2);
-    return { usable: false, discountCents: 0, unusableReason: `還差 ¥${needYuan} 可用` };
+    return { usable: false, discountCents: 0, unusableReason: `還差 $${needYuan} 可用` };
   }
 
   let discount = 0;

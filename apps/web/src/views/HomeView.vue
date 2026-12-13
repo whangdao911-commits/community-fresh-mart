@@ -62,7 +62,7 @@
       <span>到店自提免運費</span>
       <span class="sep" aria-hidden="true">/</span>
       <span v-if="home?.store.freeDeliveryEnabled" class="tabular-num">
-        滿 ¥{{ formatYuan(home.store.freeDeliveryThresholdCents) }} 免運配送
+        滿 ${{ formatYuan(home.store.freeDeliveryThresholdCents) }} 免運配送
       </span>
       <span v-else>本地社區配送</span>
     </div>

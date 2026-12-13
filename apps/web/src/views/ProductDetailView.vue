@@ -16,10 +16,10 @@
         <div class="price-row">
           <div>
             <span class="price-text" style="font-size: 24px">
-              <span class="price-yuan" style="font-size: 14px">¥</span>{{ formatYuan(activeSku?.priceCents ?? 0) }}
+              <span class="price-yuan" style="font-size: 14px">$</span>{{ formatYuan(activeSku?.priceCents ?? 0) }}
             </span>
             <span v-if="activeSku?.originalPriceCents" class="orig-price" style="font-size: 13px">
-              ¥{{ formatYuan(activeSku.originalPriceCents) }}
+              ${{ formatYuan(activeSku.originalPriceCents) }}
             </span>
           </div>
           <span
@@ -60,7 +60,7 @@
             @click="selectedSkuId = sku.id"
           >
             <span>{{ sku.specName }}</span>
-            <span class="spec-price">¥{{ formatYuan(sku.priceCents) }}</span>
+            <span class="spec-price">${{ formatYuan(sku.priceCents) }}</span>
             <small v-if="sku.stock <= 0">售罄</small>
           </button>
         </div>

@@ -18,7 +18,7 @@
           <div class="ticket-left">
             <div class="ticket-val">{{ formatCouponValue(c) }}</div>
             <div class="ticket-cond">
-              {{ c.minOrderCents > 0 ? `滿 ¥${formatYuan(c.minOrderCents)} 可用` : '無門檻使用' }}
+              {{ c.minOrderCents > 0 ? `滿 $${formatYuan(c.minOrderCents)} 可用` : '無門檻使用' }}
             </div>
           </div>
           <div class="ticket-right">
@@ -59,7 +59,7 @@
           <div class="ticket-left">
             <div class="ticket-val">{{ formatCouponValue(mc) }}</div>
             <div class="ticket-cond">
-              {{ mc.minOrderCents > 0 ? `滿 ¥${formatYuan(mc.minOrderCents)} 可用` : '無門檻使用' }}
+              {{ mc.minOrderCents > 0 ? `滿 $${formatYuan(mc.minOrderCents)} 可用` : '無門檻使用' }}
             </div>
           </div>
           <div class="ticket-right">
@@ -111,7 +111,7 @@ function formatCouponValue(c: { type: string; discountCents: number | null; disc
   if (c.type === 'DISCOUNT' && c.discountRate) {
     return `${(c.discountRate / 10).toFixed(1)}折`;
   }
-  return `¥${formatYuan(c.discountCents ?? 0)}`;
+  return `$${formatYuan(c.discountCents ?? 0)}`;
 }
 
 async function loadData() {

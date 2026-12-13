@@ -42,9 +42,9 @@
               </div>
               <div class="row-bottom">
                 <div>
-                  <span class="price-text"><span class="price-yuan">¥</span>{{ formatYuan(prod.minPriceCents) }}</span>
+                  <span class="price-text"><span class="price-yuan">$</span>{{ formatYuan(prod.minPriceCents) }}</span>
                   <span v-if="prod.minOriginalPriceCents" class="orig-price">
-                    ¥{{ formatYuan(prod.minOriginalPriceCents) }}
+                    ${{ formatYuan(prod.minOriginalPriceCents) }}
                   </span>
                 </div>
                 <van-button

@@ -67,22 +67,22 @@
             <img :src="item.coverImage" :alt="item.productName" class="item-img" />
             <div class="item-info">
               <div class="item-name">{{ item.productName }}</div>
-              <div class="item-spec">{{ item.specName }} · ¥{{ formatYuan(item.unitPriceCents) }} × {{ item.quantity }}</div>
+              <div class="item-spec">{{ item.specName }} · ${{ formatYuan(item.unitPriceCents) }} × {{ item.quantity }}</div>
             </div>
-            <div class="item-sub">¥{{ formatYuan(item.subtotalCents) }}</div>
+            <div class="item-sub">${{ formatYuan(item.subtotalCents) }}</div>
           </div>
 
           <div class="fee-lines">
-            <div class="fee-line"><span>商品小計</span><span>¥{{ formatYuan(order.itemsTotalCents) }}</span></div>
-            <div class="fee-line"><span>運費</span><span>¥{{ formatYuan(order.deliveryFeeCents) }}</span></div>
+            <div class="fee-line"><span>商品小計</span><span>${{ formatYuan(order.itemsTotalCents) }}</span></div>
+            <div class="fee-line"><span>運費</span><span>${{ formatYuan(order.deliveryFeeCents) }}</span></div>
             <div v-if="order.discountCents > 0" class="fee-line">
               <span>優惠券抵扣</span>
-              <span style="color: #dc2626">-¥{{ formatYuan(order.discountCents) }}</span>
+              <span style="color: #dc2626">-${{ formatYuan(order.discountCents) }}</span>
             </div>
             <div class="fee-line"><span>贈送積分</span><span style="color: #16a34a">+{{ order.earnedPoints }} 分</span></div>
             <div class="fee-line total">
               <span>實付金額（模擬支付）</span>
-              <span class="price-text" style="font-size: 18px">¥{{ formatYuan(order.payableCents) }}</span>
+              <span class="price-text" style="font-size: 18px">${{ formatYuan(order.payableCents) }}</span>
             </div>
           </div>
 
@@ -96,7 +96,7 @@
         <div class="fresh-card card-pad">
           <div class="card-title">退款申請記錄</div>
           <div v-for="r in order.refunds" :key="r.id" class="refund-row">
-            <div><strong>{{ r.refundNo }}</strong> · ¥{{ formatYuan(r.amountCents) }}</div>
+            <div><strong>{{ r.refundNo }}</strong> · ${{ formatYuan(r.amountCents) }}</div>
             <div style="font-size: 12px; color: #64748b">原因：{{ r.reason }}</div>
             <div style="font-size: 12px; margin-top: 4px">
               狀態：

@@ -56,7 +56,7 @@
           <div class="ord-mid">
             <div>顧客：{{ ord.contactName }}（{{ ord.contactPhone }}）</div>
             <div v-if="ord.pickupCode">自提碼：<strong style="color: #15803d">{{ ord.pickupCode }}</strong></div>
-            <div>共 {{ ord.itemCount }} 件 · 實付 <strong class="price-text">¥{{ formatYuan(ord.payableCents) }}</strong></div>
+            <div>共 {{ ord.itemCount }} 件 · 實付 <strong class="price-text">${{ formatYuan(ord.payableCents) }}</strong></div>
             <div class="mini-items">
               <span v-for="it in ord.itemsPreview" :key="it.id">
                 {{ it.productName }}({{ it.specName }})×{{ it.quantity }}
@@ -121,8 +121,8 @@
             <div v-if="activeOrder.pickupCode">自提碼：<strong>{{ activeOrder.pickupCode }}</strong></div>
             <div v-if="activeOrder.buyerRemark">買家備註：{{ activeOrder.buyerRemark }}</div>
             <div>
-              商品 ¥{{ formatYuan(activeOrder.itemsTotalCents) }} + 運費 ¥{{ formatYuan(activeOrder.deliveryFeeCents) }} - 優惠 ¥{{ formatYuan(activeOrder.discountCents) }} =
-              <strong class="price-text">實付 ¥{{ formatYuan(activeOrder.payableCents) }}</strong>
+              商品 ${{ formatYuan(activeOrder.itemsTotalCents) }} + 運費 ${{ formatYuan(activeOrder.deliveryFeeCents) }} - 優惠 ${{ formatYuan(activeOrder.discountCents) }} =
+              <strong class="price-text">實付 ${{ formatYuan(activeOrder.payableCents) }}</strong>
             </div>
           </div>
 
@@ -130,7 +130,7 @@
             <div class="sub-head">商品明細</div>
             <div v-for="i in activeOrder.items" :key="i.id" class="item-line">
               <span>{{ i.productName }}（{{ i.specName }}）× {{ i.quantity }}</span>
-              <span>¥{{ formatYuan(i.subtotalCents) }}</span>
+              <span>${{ formatYuan(i.subtotalCents) }}</span>
             </div>
           </div>
 

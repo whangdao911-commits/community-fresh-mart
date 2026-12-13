@@ -13,10 +13,10 @@
         <div class="sku-info">
           <div class="sku-price">
             <span class="price-text" style="font-size: 20px">
-              <span class="price-yuan">¥</span>{{ formatYuan(selectedSku?.priceCents ?? 0) }}
+              <span class="price-yuan">$</span>{{ formatYuan(selectedSku?.priceCents ?? 0) }}
             </span>
             <span v-if="selectedSku?.originalPriceCents" class="orig-price">
-              ¥{{ formatYuan(selectedSku.originalPriceCents) }}
+              ${{ formatYuan(selectedSku.originalPriceCents) }}
             </span>
           </div>
           <div class="sku-stock">

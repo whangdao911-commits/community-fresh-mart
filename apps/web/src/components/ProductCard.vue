@@ -14,9 +14,9 @@
       </div>
       <div class="card-footer">
         <div class="price-wrap">
-          <span class="price-text"><span class="price-yuan">¥</span>{{ formatYuan(product.minPriceCents) }}</span>
+          <span class="price-text"><span class="price-yuan">$</span>{{ formatYuan(product.minPriceCents) }}</span>
           <span v-if="product.minOriginalPriceCents" class="orig-price">
-            ¥{{ formatYuan(product.minOriginalPriceCents) }}
+            ${{ formatYuan(product.minOriginalPriceCents) }}
           </span>
         </div>
         <button

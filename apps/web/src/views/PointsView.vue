@@ -5,7 +5,7 @@
     <div class="points-hero">
       <div class="hero-label">當前可用積分</div>
       <div class="hero-val">{{ pointsBalance }}</div>
-      <div class="hero-sub">每筆訂單消費滿 1 元自動累積積分，退款或取消將同步扣回</div>
+      <div class="hero-sub">每筆訂單消費滿 $1 自動累積積分，退款或取消將同步扣回</div>
     </div>
 
     <div class="list-pad">

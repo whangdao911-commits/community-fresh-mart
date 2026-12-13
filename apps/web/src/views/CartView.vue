@@ -16,10 +16,10 @@
     <div v-if="guestStore.cart.freeDeliveryEnabled && guestStore.cart.items.length > 0" class="free-bar">
       <van-icon name="logistics" color="#16a34a" />
       <span v-if="guestStore.cart.freeDeliveryRemainingCents > 0">
-        選擇本地配送，再買 <strong>¥{{ formatYuan(guestStore.cart.freeDeliveryRemainingCents) }}</strong> 即享滿 ¥{{ formatYuan(guestStore.cart.freeDeliveryThresholdCents) }} 免運費（到店自提 0 運費）
+        選擇本地配送，再買 <strong>${{ formatYuan(guestStore.cart.freeDeliveryRemainingCents) }}</strong> 即享滿 ${{ formatYuan(guestStore.cart.freeDeliveryThresholdCents) }} 免運費（到店自提 0 運費）
       </span>
       <span v-else>
-        太棒了！已滿足本地配送滿 ¥{{ formatYuan(guestStore.cart.freeDeliveryThresholdCents) }} 免運費條件 🎉
+        太棒了！已滿足本地配送滿 ${{ formatYuan(guestStore.cart.freeDeliveryThresholdCents) }} 免運費條件 🎉
       </span>
     </div>
 
@@ -58,7 +58,7 @@
             <van-tag v-if="item.unavailableReason" type="danger" plain>{{ item.unavailableReason }}</van-tag>
           </div>
           <div class="cart-bottom">
-            <span class="price-text"><span class="price-yuan">¥</span>{{ formatYuan(item.priceCents) }}</span>
+            <span class="price-text"><span class="price-yuan">$</span>{{ formatYuan(item.priceCents) }}</span>
             <div class="qty-ops">
               <van-stepper
                 :model-value="item.quantity"
@@ -87,7 +87,7 @@
       <div class="sum-left">
         <div class="sum-label">已選 {{ guestStore.cart.selectedCount }} 件，合計：</div>
         <div class="price-text" style="font-size: 20px">
-          <span class="price-yuan">¥</span>{{ formatYuan(guestStore.cart.selectedTotalCents) }}
+          <span class="price-yuan">$</span>{{ formatYuan(guestStore.cart.selectedTotalCents) }}
         </div>
       </div>
       <van-button

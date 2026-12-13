@@ -18,9 +18,9 @@
           <van-tag :type="c.isActive ? 'success' : 'default'">{{ c.isActive ? '發放中' : '已停用' }}</van-tag>
         </div>
         <div class="row-meta">
-          類型：{{ c.type }} · 門檻 ¥{{ formatYuan(c.minOrderCents) }} ·
+          類型：{{ c.type }} · 門檻 ${{ formatYuan(c.minOrderCents) }} ·
           <template v-if="c.type === 'DISCOUNT'">{{ ((c.discountRate ?? 90) / 10).toFixed(1) }}折</template>
-          <template v-else>減 ¥{{ formatYuan(c.discountCents ?? 0) }}</template>
+          <template v-else>減 ${{ formatYuan(c.discountCents ?? 0) }}</template>
         </div>
         <div class="row-meta">
           已領取 {{ c.claimedQuantity }} / {{ c.totalQuantity === -1 ? '不限量' : c.totalQuantity }} · 已核銷 {{ c.usedQuantity }} · 每人限領 {{ c.perUserLimit }}
@@ -41,7 +41,7 @@
       >
         <div class="drawer">
           <h3 style="margin: 0 0 12px">新增優惠券</h3>
-          <van-field v-model="couponForm.name" label="名稱" placeholder="如：滿 50 減 8 社區券" required />
+          <van-field v-model="couponForm.name" label="名稱" placeholder="如：滿 $50 減 $8 社區券" required />
           <van-cell title="類型">
             <template #value>
               <select v-model="couponForm.type" class="select-box">
@@ -51,12 +51,12 @@
               </select>
             </template>
           </van-cell>
-          <van-field v-model.number="couponForm.minOrderYuan" type="number" label="滿額門檻(元)" />
+          <van-field v-model.number="couponForm.minOrderYuan" type="number" label="滿額門檻($)" />
           <van-field
             v-if="couponForm.type !== 'DISCOUNT'"
             v-model.number="couponForm.discountYuan"
             type="number"
-            label="減免金額(元)"
+            label="減免金額($)"
           />
           <van-field
             v-else
@@ -81,7 +81,7 @@
         <van-field v-model="settingsForm.storePhone" label="客服電話" />
         <van-field v-model="settingsForm.openTime" label="開始營業" placeholder="08:00" />
         <van-field v-model="settingsForm.closeTime" label="結束營業" placeholder="20:00" />
-        <van-field v-model.number="settingsForm.baseDeliveryFeeYuan" type="number" step="0.5" label="基礎運費(元)" />
+        <van-field v-model.number="settingsForm.baseDeliveryFeeYuan" type="number" step="0.5" label="基礎運費($)" />
         <van-cell title="開啟滿額免運">
           <template #right-icon>
             <van-switch v-model="settingsForm.freeDeliveryEnabled" size="20px" />
@@ -91,10 +91,10 @@
           v-model.number="settingsForm.freeDeliveryThresholdYuan"
           type="number"
           step="1"
-          label="免運門檻(元)"
+          label="免運門檻($)"
         />
         <van-field v-model="settingsForm.deliveryScopeDesc" label="配送說明" type="textarea" rows="2" />
-        <van-field v-model.number="settingsForm.pointsPerYuan" type="digit" label="每元贈送積分" />
+        <van-field v-model.number="settingsForm.pointsPerYuan" type="digit" label="每 $1 贈送積分" />
         <div style="padding: 12px 16px 4px">
           <van-button block round type="primary" :loading="savingSettings" @click="saveSettings">
             保存運費與門店配置

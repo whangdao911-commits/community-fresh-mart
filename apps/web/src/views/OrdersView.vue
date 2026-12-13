@@ -47,7 +47,7 @@
               <div class="ord-item-name">{{ item.productName }}</div>
               <div class="ord-item-spec">{{ item.specName }} × {{ item.quantity }}</div>
             </div>
-            <div class="ord-item-price">¥{{ formatYuan(item.subtotalCents) }}</div>
+            <div class="ord-item-price">${{ formatYuan(item.subtotalCents) }}</div>
           </div>
         </div>
 
@@ -58,7 +58,7 @@
           <div v-else class="ord-time">{{ formatTime(ord.createdAt) }}</div>
           <div>
             <span style="font-size: 12px; color: #64748b">共 {{ ord.itemCount }} 件 實付 </span>
-            <span class="price-text" style="font-size: 16px">¥{{ formatYuan(ord.payableCents) }}</span>
+            <span class="price-text" style="font-size: 16px">${{ formatYuan(ord.payableCents) }}</span>
           </div>
         </div>
       </div>

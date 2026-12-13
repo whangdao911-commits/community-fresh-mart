@@ -51,7 +51,7 @@
           <!-- SKU 列表與快捷調庫存 -->
           <div class="sku-table">
             <div v-for="s in p.skus" :key="s.id" class="sku-line">
-              <span>{{ s.specName }} · <strong class="price-text">¥{{ formatYuan(s.priceCents) }}</strong></span>
+              <span>{{ s.specName }} · <strong class="price-text">${{ formatYuan(s.priceCents) }}</strong></span>
               <span class="sku-right">
                 <span
                   class="stock-pill"
@@ -143,7 +143,7 @@
           <div v-for="(sku, idx) in prodForm.skus" :key="idx" class="sku-edit-card">
             <div class="sku-edit-grid">
               <input v-model="sku.specName" placeholder="規格名（如 500g/份）" class="mini-input" />
-              <input v-model.number="sku.priceYuan" type="number" step="0.1" placeholder="售價(元)" class="mini-input" />
+              <input v-model.number="sku.priceYuan" type="number" step="0.1" placeholder="售價($)" class="mini-input" />
               <input v-model.number="sku.stock" type="number" placeholder="庫存" class="mini-input" />
               <input v-model.number="sku.lowStockThreshold" type="number" placeholder="預警閾值" class="mini-input" />
             </div>

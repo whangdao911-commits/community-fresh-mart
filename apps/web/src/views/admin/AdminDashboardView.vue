@@ -16,7 +16,7 @@
           <div class="kpi-label">今日營業額</div>
           <div class="kpi-value tabular-num">
             <template v-if="adminStore.isOwner && summary?.todayRevenueCents !== null">
-              ¥{{ formatYuan(summary?.todayRevenueCents ?? 0) }}
+              ${{ formatYuan(summary?.todayRevenueCents ?? 0) }}
             </template>
             <template v-else>僅老闆可見</template>
           </div>
@@ -33,7 +33,7 @@
           <div class="kpi-label">今日客單價</div>
           <div class="kpi-value tabular-num">
             <template v-if="adminStore.isOwner && summary?.todayAvgOrderCents !== null">
-              ¥{{ formatYuan(summary?.todayAvgOrderCents ?? 0) }}
+              ${{ formatYuan(summary?.todayAvgOrderCents ?? 0) }}
             </template>
             <template v-else>僅老闆可見</template>
           </div>
@@ -120,7 +120,7 @@
                 <div class="top-name">{{ item.productName }}</div>
                 <div class="top-sub tabular-num">銷量 {{ item.totalQuantity }} 份</div>
               </div>
-              <div class="price-text">¥{{ formatYuan(item.totalRevenueCents) }}</div>
+              <div class="price-text">${{ formatYuan(item.totalRevenueCents) }}</div>
             </div>
           </div>
         </section>
@@ -142,7 +142,7 @@
                   <span v-if="rf.stockRestored" class="stock-pill in">庫存已回補</span>
                 </div>
                 <div class="rf-meta tabular-num">
-                  訂單 {{ rf.orderNo }}（{{ rf.contactName }} {{ rf.contactPhone }}）退款 ¥{{ formatYuan(rf.amountCents) }}
+                  訂單 {{ rf.orderNo }}（{{ rf.contactName }} {{ rf.contactPhone }}）退款 ${{ formatYuan(rf.amountCents) }}
                 </div>
                 <div class="rf-reason">原因：{{ rf.reason }}</div>
                 <div v-if="rf.handleRemark" class="rf-meta">

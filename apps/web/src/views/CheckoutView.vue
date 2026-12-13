@@ -88,7 +88,7 @@
               <div class="line-name">{{ item.productName }}</div>
               <div class="line-spec">{{ item.specName }} × {{ item.quantity }}</div>
             </div>
-            <div class="price-text">¥{{ formatYuan(item.subtotalCents) }}</div>
+            <div class="price-text">${{ formatYuan(item.subtotalCents) }}</div>
           </div>
         </div>
       </div>
@@ -119,7 +119,7 @@
         <div class="fresh-card card-pad fee-box">
           <div class="fee-row">
             <span>商品總額</span>
-            <span>¥{{ formatYuan(preview.itemsTotalCents) }}</span>
+            <span>${{ formatYuan(preview.itemsTotalCents) }}</span>
           </div>
           <div class="fee-row">
             <span>
@@ -128,11 +128,11 @@
                 （已滿額免運）
               </small>
             </span>
-            <span>¥{{ formatYuan(preview.deliveryFeeCents) }}</span>
+            <span>${{ formatYuan(preview.deliveryFeeCents) }}</span>
           </div>
           <div v-if="preview.discountCents > 0" class="fee-row">
             <span>優惠券抵扣</span>
-            <span style="color: #dc2626">-¥{{ formatYuan(preview.discountCents) }}</span>
+            <span style="color: #dc2626">-${{ formatYuan(preview.discountCents) }}</span>
           </div>
           <div class="fee-row">
             <span>本單預計贈送積分</span>
@@ -141,7 +141,7 @@
           <div class="fee-total">
             <span>應付金額</span>
             <span class="price-text" style="font-size: 20px">
-              <span class="price-yuan">¥</span>{{ formatYuan(preview.payableCents) }}
+              <span class="price-yuan">$</span>{{ formatYuan(preview.payableCents) }}
             </span>
           </div>
         </div>
@@ -152,7 +152,7 @@
         <div>
           <div style="font-size: 11px; color: #64748b">實付金額</div>
           <div class="price-text" style="font-size: 22px">
-            <span class="price-yuan">¥</span>{{ formatYuan(preview.payableCents) }}
+            <span class="price-yuan">$</span>{{ formatYuan(preview.payableCents) }}
           </div>
         </div>
         <van-button
@@ -207,7 +207,7 @@
               <div>
                 <div class="coupon-opt-name">{{ c.couponName }}</div>
                 <div class="coupon-opt-sub">
-                  <template v-if="c.usable">本單立省 ¥{{ formatYuan(c.discountCents) }}</template>
+                  <template v-if="c.usable">本單立省 ${{ formatYuan(c.discountCents) }}</template>
                   <template v-else>{{ c.unusableReason }}</template>
                 </div>
               </div>
@@ -274,7 +274,7 @@ const totalQty = computed(() =>
 const couponCellValue = computed(() => {
   if (!preview.value) return '';
   if (preview.value.discountCents > 0) {
-    return `-¥${formatYuan(preview.value.discountCents)}`;
+    return `-$${formatYuan(preview.value.discountCents)}`;
   }
   const usableCount = preview.value.availableCoupons.filter((c) => c.usable).length;
   return usableCount > 0 ? `${usableCount} 張可用` : '無可用優惠券';
@@ -342,7 +342,7 @@ async function openMockPayDialog() {
       message:
         `本系統使用模擬支付（預留真實支付對接位）。\n` +
         `履約方式：${fulfillmentType.value === 'PICKUP' ? '到店自提' : '本地配送'}\n` +
-        `實付金額：¥${formatYuan(preview.value.payableCents)}` +
+        `實付金額：$${formatYuan(preview.value.payableCents)}` +
         (preview.value.isNextDay ? '\n（非營業時間，訂單將標記為「次日處理」）' : ''),
       confirmButtonText: '確認模擬支付',
       cancelButtonText: '再檢查一下',
