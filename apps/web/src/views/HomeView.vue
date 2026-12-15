@@ -73,7 +73,7 @@
       <div class="apple-panel">
         <div class="cat-row">
           <button
-            v-for="cat in home?.categories || []"
+            v-for="cat in homeCategories"
             :key="cat.id"
             type="button"
             class="cat-btn"
@@ -158,6 +158,10 @@ const activeProduct = ref<ProductListItemDto | null>(null);
 
 const announcementText = computed(() =>
   (home.value?.announcements ?? []).map((a) => a.content).join('     '),
+);
+
+const homeCategories = computed(() =>
+  (home.value?.categories ?? []).filter((c) => c.showOnHome !== false).slice(0, 10),
 );
 
 async function loadHome() {
@@ -329,7 +333,8 @@ onMounted(loadHome);
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   padding: 16px 8px 14px;
-  gap: 4px;
+  row-gap: 12px;
+  column-gap: 4px;
 }
 
 .cat-btn {
@@ -348,6 +353,7 @@ onMounted(loadHome);
   width: 46px;
   height: 46px;
   border-radius: var(--r-thumb);
+  object-fit: cover;
 }
 
 .cat-label {

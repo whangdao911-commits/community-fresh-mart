@@ -117,6 +117,7 @@ const categorySchema = z.object({
   iconUrl: z.string().trim().max(500).nullable().optional(),
   sortOrder: z.coerce.number().int().min(0).default(10),
   isActive: z.boolean().default(true),
+  showOnHome: z.boolean().default(true),
 });
 
 adminRoutes.get('/categories', async (c) => {

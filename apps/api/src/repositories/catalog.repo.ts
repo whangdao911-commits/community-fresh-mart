@@ -6,6 +6,7 @@ export interface CategoryRow {
   icon_url: string | null;
   sort_order: number;
   is_active: number;
+  show_on_home: number;
 }
 
 export interface ProductRow {
@@ -47,8 +48,18 @@ export class CatalogRepository {
   async listActiveCategories(): Promise<CategoryRow[]> {
     const res = await this.db
       .prepare(
-        'SELECT id, name, icon_url, sort_order, is_active FROM categories WHERE is_active = 1 ORDER BY sort_order ASC, id ASC',
+        'SELECT id, name, icon_url, sort_order, is_active, show_on_home FROM categories WHERE is_active = 1 ORDER BY sort_order ASC, id ASC',
       )
+      .all<CategoryRow>();
+    return res.results;
+  }
+
+  async listHomeCategories(limit = 10): Promise<CategoryRow[]> {
+    const res = await this.db
+      .prepare(
+        'SELECT id, name, icon_url, sort_order, is_active, show_on_home FROM categories WHERE is_active = 1 AND show_on_home = 1 ORDER BY sort_order ASC, id ASC LIMIT ?',
+      )
+      .bind(limit)
       .all<CategoryRow>();
     return res.results;
   }

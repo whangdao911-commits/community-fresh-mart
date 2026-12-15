@@ -82,6 +82,7 @@ export interface CategoryDto {
   iconUrl: string | null;
   sortOrder: number;
   isActive: boolean;
+  showOnHome: boolean;
   productCount?: number;
 }
 

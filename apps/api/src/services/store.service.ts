@@ -48,7 +48,7 @@ export class StoreService {
       this.getPublicSettings(),
       this.storeRepo.listActiveBanners(),
       this.storeRepo.listActiveAnnouncements(),
-      this.catalogService.listCategories(),
+      this.catalogService.listHomeCategories(10),
       this.catalogService.listProducts({ sort: 'default', page: 1, pageSize: 12 }),
     ]);
 

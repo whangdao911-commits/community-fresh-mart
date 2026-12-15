@@ -38,6 +38,19 @@ export class CatalogService {
       iconUrl: r.icon_url,
       sortOrder: r.sort_order,
       isActive: r.is_active === 1,
+      showOnHome: r.show_on_home === 1,
+    }));
+  }
+
+  async listHomeCategories(limit = 10): Promise<CategoryDto[]> {
+    const rows = await this.repo.listHomeCategories(limit);
+    return rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      iconUrl: r.icon_url,
+      sortOrder: r.sort_order,
+      isActive: r.is_active === 1,
+      showOnHome: r.show_on_home === 1,
     }));
   }
 

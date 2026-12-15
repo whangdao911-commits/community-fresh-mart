@@ -108,7 +108,7 @@ export class AdminRepository {
   async listAllCategories() {
     const res = await this.db
       .prepare(
-        `SELECT c.id, c.name, c.icon_url, c.sort_order, c.is_active,
+        `SELECT c.id, c.name, c.icon_url, c.sort_order, c.is_active, c.show_on_home,
                 (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id AND p.deleted_at IS NULL) as product_count
          FROM categories c
          ORDER BY c.sort_order ASC, c.id ASC`,
@@ -119,33 +119,70 @@ export class AdminRepository {
         icon_url: string | null;
         sort_order: number;
         is_active: number;
+        show_on_home: number;
         product_count: number;
       }>();
     return res.results;
   }
 
-  async createCategory(input: { name: string; iconUrl: string | null; sortOrder: number; isActive: boolean; now: string }) {
+  async createCategory(input: {
+    name: string;
+    iconUrl: string | null;
+    sortOrder: number;
+    isActive: boolean;
+    showOnHome: boolean;
+    now: string;
+  }) {
     return this.db
       .prepare(
-        `INSERT INTO categories (name, icon_url, sort_order, is_active, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?) RETURNING *`,
+        `INSERT INTO categories (name, icon_url, sort_order, is_active, show_on_home, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *`,
       )
-      .bind(input.name, input.iconUrl, input.sortOrder, input.isActive ? 1 : 0, input.now, input.now)
-      .first<{ id: number; name: string; icon_url: string | null; sort_order: number; is_active: number }>();
+      .bind(
+        input.name,
+        input.iconUrl,
+        input.sortOrder,
+        input.isActive ? 1 : 0,
+        input.showOnHome ? 1 : 0,
+        input.now,
+        input.now,
+      )
+      .first<{
+        id: number;
+        name: string;
+        icon_url: string | null;
+        sort_order: number;
+        is_active: number;
+        show_on_home: number;
+      }>();
   }
 
   async updateCategory(
     id: number,
-    input: { name?: string; iconUrl?: string | null; sortOrder?: number; isActive?: boolean; now: string },
+    input: {
+      name?: string;
+      iconUrl?: string | null;
+      sortOrder?: number;
+      isActive?: boolean;
+      showOnHome?: boolean;
+      now: string;
+    },
   ) {
     const existing = await this.db
       .prepare('SELECT * FROM categories WHERE id = ?')
       .bind(id)
-      .first<{ id: number; name: string; icon_url: string | null; sort_order: number; is_active: number }>();
+      .first<{
+        id: number;
+        name: string;
+        icon_url: string | null;
+        sort_order: number;
+        is_active: number;
+        show_on_home: number;
+      }>();
     if (!existing) return null;
     return this.db
       .prepare(
-        `UPDATE categories SET name = ?, icon_url = ?, sort_order = ?, is_active = ?, updated_at = ?
+        `UPDATE categories SET name = ?, icon_url = ?, sort_order = ?, is_active = ?, show_on_home = ?, updated_at = ?
          WHERE id = ? RETURNING *`,
       )
       .bind(
@@ -153,10 +190,18 @@ export class AdminRepository {
         input.iconUrl === undefined ? existing.icon_url : input.iconUrl,
         input.sortOrder ?? existing.sort_order,
         input.isActive === undefined ? existing.is_active : input.isActive ? 1 : 0,
+        input.showOnHome === undefined ? existing.show_on_home : input.showOnHome ? 1 : 0,
         input.now,
         id,
       )
-      .first<{ id: number; name: string; icon_url: string | null; sort_order: number; is_active: number }>();
+      .first<{
+        id: number;
+        name: string;
+        icon_url: string | null;
+        sort_order: number;
+        is_active: number;
+        show_on_home: number;
+      }>();
   }
 
   async countProductsInCategory(categoryId: number): Promise<number> {

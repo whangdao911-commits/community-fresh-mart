@@ -162,6 +162,22 @@ export class AdminService {
   }
 
   // ====== 分类管理 ======
+  private inferCategoryIcon(name: string): string {
+    if (/药|保健|医/.test(name)) return '/images/cat-medicine.svg';
+    if (/干货|菌|菇|坚果|枣/.test(name)) return '/images/cat-dried.svg';
+    if (/酒|茅台|汾酒|啤酒|红酒/.test(name)) return '/images/cat-baijiu.svg';
+    if (/茶/.test(name)) return '/images/cat-tea.svg';
+    if (/槟榔/.test(name)) return '/images/cat-betel.svg';
+    if (/零食|小吃|糖|饼|薯/.test(name)) return '/images/cat-snack.svg';
+    if (/饮|水|奶|果汁|可乐/.test(name)) return '/images/cat-drink.svg';
+    if (/海鲜|水产|鱼|虾/.test(name)) return '/images/cat-seafood.svg';
+    if (/日用|生活|百货|洗护|纸巾/.test(name)) return '/images/cat-household.svg';
+    if (/果/.test(name)) return '/images/cat-fruit.svg';
+    if (/肉|蛋|禽/.test(name)) return '/images/cat-meat.svg';
+    if (/米|面|粮|油|调料/.test(name)) return '/images/cat-grain.svg';
+    return '/images/cat-veg.svg';
+  }
+
   async listCategories(): Promise<CategoryDto[]> {
     const rows = await this.adminRepo.listAllCategories();
     return rows.map((r) => ({
@@ -170,16 +186,25 @@ export class AdminService {
       iconUrl: r.icon_url,
       sortOrder: r.sort_order,
       isActive: r.is_active === 1,
+      showOnHome: r.show_on_home === 1,
       productCount: r.product_count,
     }));
   }
 
-  async createCategory(input: { name: string; iconUrl?: string | null; sortOrder?: number; isActive?: boolean }) {
+  async createCategory(input: {
+    name: string;
+    iconUrl?: string | null;
+    sortOrder?: number;
+    isActive?: boolean;
+    showOnHome?: boolean;
+  }) {
+    const cleanName = input.name.trim();
     const row = await this.adminRepo.createCategory({
-      name: input.name.trim(),
-      iconUrl: input.iconUrl?.trim() || '/images/cat-veg.svg',
+      name: cleanName,
+      iconUrl: input.iconUrl?.trim() || this.inferCategoryIcon(cleanName),
       sortOrder: input.sortOrder ?? 10,
       isActive: input.isActive ?? true,
+      showOnHome: input.showOnHome ?? true,
       now: nowIso(),
     });
     if (!row) throw new AppError(500, 'INTERNAL_ERROR', '新增分类失败');
@@ -189,12 +214,19 @@ export class AdminService {
       iconUrl: row.icon_url,
       sortOrder: row.sort_order,
       isActive: row.is_active === 1,
+      showOnHome: row.show_on_home === 1,
     };
   }
 
   async updateCategory(
     id: number,
-    input: { name?: string; iconUrl?: string | null; sortOrder?: number; isActive?: boolean },
+    input: {
+      name?: string;
+      iconUrl?: string | null;
+      sortOrder?: number;
+      isActive?: boolean;
+      showOnHome?: boolean;
+    },
   ) {
     const row = await this.adminRepo.updateCategory(id, { ...input, now: nowIso() });
     if (!row) throw new AppError(404, 'NOT_FOUND', '分类不存在');
@@ -204,6 +236,7 @@ export class AdminService {
       iconUrl: row.icon_url,
       sortOrder: row.sort_order,
       isActive: row.is_active === 1,
+      showOnHome: row.show_on_home === 1,
     };
   }
 

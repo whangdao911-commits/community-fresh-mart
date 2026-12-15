@@ -171,26 +171,103 @@
         position="bottom"
         round
         closeable
-        :style="{ maxHeight: '75vh', maxWidth: '520px', margin: '0 auto', left: 0, right: 0 }"
+        :style="{ maxHeight: '82vh', maxWidth: '560px', margin: '0 auto', left: 0, right: 0 }"
       >
         <div class="form-drawer">
-          <h3 style="margin: 0 0 10px">商品分类管理</h3>
-          <div style="display: flex; gap: 8px; margin-bottom: 12px">
-            <van-field v-model="newCatName" placeholder="输入新分类名称" style="border: 1px solid #dbe5dd; border-radius: 8px" />
-            <van-button type="primary" size="small" @click="addCategory">新增</van-button>
+          <h3 style="margin: 0 0 6px">商品分类管理</h3>
+          <div class="cat-home-tip">
+            首页分类栏最多展示 <strong>10</strong> 个（按排序值从小到大）；当前已开启首页展示
+            <strong>{{ homeEnabledCount }}</strong> 个。关闭仅隐藏首页入口，分类页仍可正常查看。
           </div>
+
+          <div style="display: flex; gap: 8px; margin-bottom: 12px; align-items: center">
+            <van-field v-model="newCatName" placeholder="输入新分类名称（自动匹配图标）" style="border: 1px solid #dbe5dd; border-radius: 8px" />
+            <van-button type="primary" size="small" style="flex-shrink: 0" @click="addCategory">新增</van-button>
+          </div>
+
           <div v-for="c in categories" :key="c.id" class="cat-line">
-            <span>{{ c.name }}（{{ c.productCount ?? 0 }} 款商品）</span>
-            <van-button
-              v-if="adminStore.isOwner"
-              size="mini"
-              plain
-              type="danger"
-              @click="removeCategory(c.id)"
-            >
-              删除
-            </van-button>
+            <div class="cat-left">
+              <img :src="c.iconUrl || '/images/cat-veg.svg'" :alt="c.name" class="cat-mini-icon" />
+              <div class="cat-meta">
+                <div class="cat-name-row">
+                  <strong>{{ c.name }}</strong>
+                  <span class="cat-count">{{ c.productCount ?? 0 }} 款</span>
+                  <van-tag v-if="homeDisplayRank(c.id) !== null" type="primary" plain>
+                    首页第 {{ homeDisplayRank(c.id) }} 位
+                  </van-tag>
+                  <van-tag v-else-if="c.showOnHome" type="warning" plain>超出前10未展示</van-tag>
+                </div>
+                <div class="cat-sort-sub">排序值：{{ c.sortOrder }}</div>
+              </div>
+            </div>
+            <div class="cat-ops">
+              <label class="home-switch-wrap">
+                <span>首页</span>
+                <van-switch
+                  :model-value="c.showOnHome"
+                  size="18px"
+                  @update:model-value="(val: boolean) => toggleCategoryHome(c, val)"
+                />
+              </label>
+              <van-button size="mini" plain type="primary" @click="openEditCategory(c)">编辑</van-button>
+              <van-button
+                v-if="adminStore.isOwner"
+                size="mini"
+                plain
+                type="danger"
+                @click="removeCategory(c.id)"
+              >
+                删除
+              </van-button>
+            </div>
           </div>
+        </div>
+      </van-popup>
+
+      <!-- 编辑单个分类弹窗 -->
+      <van-popup
+        v-model:show="catEditVisible"
+        position="bottom"
+        round
+        closeable
+        :style="{ maxHeight: '85vh', maxWidth: '520px', margin: '0 auto', left: 0, right: 0 }"
+      >
+        <div class="form-drawer">
+          <h3 style="margin: 0 0 12px">编辑分类</h3>
+          <van-field v-model="catEditForm.name" label="分类名称" placeholder="输入分类名称" required />
+          <van-field v-model.number="catEditForm.sortOrder" type="digit" label="排序值" placeholder="数字越小越靠前" />
+          <van-cell title="显示到首页分类栏" label="首页最多展示排序靠前的前 10 个分类">
+            <template #right-icon>
+              <van-switch v-model="catEditForm.showOnHome" size="22px" />
+            </template>
+          </van-cell>
+
+          <div class="icon-picker-section">
+            <div class="icon-picker-title">选择预设图标</div>
+            <div class="icon-preset-grid">
+              <button
+                v-for="preset in CATEGORY_ICON_PRESETS"
+                :key="preset.url"
+                type="button"
+                class="icon-preset-btn"
+                :class="{ active: catEditForm.iconUrl === preset.url }"
+                @click="catEditForm.iconUrl = preset.url"
+              >
+                <img :src="preset.url" :alt="preset.label" class="icon-preset-img" />
+                <span>{{ preset.label }}</span>
+              </button>
+            </div>
+          </div>
+
+          <ImageUploader
+            v-model="catEditForm.iconUrl"
+            label="或上传自定义图标（可选）"
+            hint="建议正方形图标，自动压缩"
+          />
+
+          <van-button block round type="primary" :loading="savingCategory" style="margin-top: 12px" @click="saveCategoryEdit">
+            保存分类设置
+          </van-button>
         </div>
       </van-popup>
     </div>
@@ -198,7 +275,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { showConfirmDialog, showFailToast, showSuccessToast } from 'vant';
 import { formatYuan, type AdminProductDto, type CategoryDto, type ProductSkuDto } from '@fresh/shared';
@@ -246,6 +323,43 @@ const prodForm = reactive<{
 
 const catPopupVisible = ref(false);
 const newCatName = ref('');
+
+const CATEGORY_ICON_PRESETS = [
+  { label: '蔬菜', url: '/images/cat-veg.svg' },
+  { label: '水果', url: '/images/cat-fruit.svg' },
+  { label: '肉禽蛋', url: '/images/cat-meat.svg' },
+  { label: '粮油', url: '/images/cat-grain.svg' },
+  { label: '日用食品', url: '/images/cat-daily.svg' },
+  { label: '中国药', url: '/images/cat-medicine.svg' },
+  { label: '干货', url: '/images/cat-dried.svg' },
+  { label: '白酒', url: '/images/cat-baijiu.svg' },
+  { label: '茶叶', url: '/images/cat-tea.svg' },
+  { label: '槟榔', url: '/images/cat-betel.svg' },
+  { label: '零食', url: '/images/cat-snack.svg' },
+  { label: '饮品', url: '/images/cat-drink.svg' },
+  { label: '海鲜', url: '/images/cat-seafood.svg' },
+  { label: '百货', url: '/images/cat-household.svg' },
+];
+
+const catEditVisible = ref(false);
+const editingCatId = ref<number | null>(null);
+const savingCategory = ref(false);
+const catEditForm = reactive({
+  name: '',
+  iconUrl: '/images/cat-veg.svg',
+  sortOrder: 10,
+  showOnHome: true,
+});
+
+const homeEnabledCategories = computed(() =>
+  categories.value.filter((c) => c.isActive && c.showOnHome),
+);
+const homeEnabledCount = computed(() => homeEnabledCategories.value.length);
+
+function homeDisplayRank(categoryId: number): number | null {
+  const idx = homeEnabledCategories.value.slice(0, 10).findIndex((c) => c.id === categoryId);
+  return idx >= 0 ? idx + 1 : null;
+}
 
 async function loadCategories() {
   const { data } = await adminRequest<CategoryDto[]>('/api/v1/admin/categories');
@@ -410,6 +524,55 @@ async function addCategory() {
   }
 }
 
+async function toggleCategoryHome(c: CategoryDto, nextVal: boolean) {
+  try {
+    await adminRequest(`/api/v1/admin/categories/${c.id}`, {
+      method: 'PATCH',
+      body: { showOnHome: nextVal },
+    });
+    c.showOnHome = nextVal;
+    showSuccessToast(nextVal ? '已开启首页展示' : '已从首页隐藏');
+  } catch (err) {
+    showFailToast(err instanceof Error ? err.message : '更新失败');
+  }
+}
+
+function openEditCategory(c: CategoryDto) {
+  editingCatId.value = c.id;
+  catEditForm.name = c.name;
+  catEditForm.iconUrl = c.iconUrl || '/images/cat-veg.svg';
+  catEditForm.sortOrder = c.sortOrder;
+  catEditForm.showOnHome = c.showOnHome;
+  catEditVisible.value = true;
+}
+
+async function saveCategoryEdit() {
+  if (!editingCatId.value) return;
+  if (!catEditForm.name.trim()) {
+    showFailToast('请输入分类名称');
+    return;
+  }
+  savingCategory.value = true;
+  try {
+    await adminRequest(`/api/v1/admin/categories/${editingCatId.value}`, {
+      method: 'PATCH',
+      body: {
+        name: catEditForm.name.trim(),
+        iconUrl: catEditForm.iconUrl.trim() || '/images/cat-veg.svg',
+        sortOrder: Number(catEditForm.sortOrder) || 0,
+        showOnHome: catEditForm.showOnHome,
+      },
+    });
+    catEditVisible.value = false;
+    showSuccessToast('分类设置已保存');
+    await loadCategories();
+  } catch (err) {
+    showFailToast(err instanceof Error ? err.message : '保存分类失败');
+  } finally {
+    savingCategory.value = false;
+  }
+}
+
 async function removeCategory(id: number) {
   try {
     await adminRequest(`/api/v1/admin/categories/${id}`, { method: 'DELETE' });
@@ -566,12 +729,122 @@ onMounted(async () => {
   background: #ffffff;
 }
 
+.cat-home-tip {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #6e6e73;
+  background: #f5f5f7;
+  border-radius: 10px;
+  padding: 8px 10px;
+  margin-bottom: 12px;
+}
+
 .cat-line {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   padding: 10px 0;
   border-bottom: 1px solid #f1f5f9;
   font-size: 13px;
+}
+
+.cat-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.cat-mini-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #f5f5f7;
+}
+
+.cat-meta {
+  min-width: 0;
+}
+
+.cat-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.cat-count {
+  font-size: 11px;
+  color: #86868b;
+}
+
+.cat-sort-sub {
+  font-size: 11px;
+  color: #86868b;
+  margin-top: 2px;
+}
+
+.cat-ops {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.home-switch-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: #6e6e73;
+}
+
+.icon-picker-section {
+  padding: 12px 16px 4px;
+}
+
+.icon-picker-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1d1d1f;
+  margin-bottom: 8px;
+}
+
+.icon-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.icon-preset-btn {
+  border: 1.5px solid transparent;
+  background: #f5f5f7;
+  border-radius: 10px;
+  padding: 5px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  font-size: 10px;
+  color: #424245;
+}
+
+.icon-preset-btn.active {
+  border-color: #0071e3;
+  background: rgba(0, 113, 227, 0.1);
+  color: #0071e3;
+  font-weight: 600;
+}
+
+.icon-preset-img {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  object-fit: cover;
 }
 </style>
