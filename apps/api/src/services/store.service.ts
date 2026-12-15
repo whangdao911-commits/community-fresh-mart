@@ -30,6 +30,7 @@ export class StoreService {
       storeName: row.store_name,
       storeAddress: row.store_address,
       storePhone: row.store_phone,
+      storeWhatsapp: row.store_whatsapp ?? null,
       openTime: row.open_time,
       closeTime: row.close_time,
       baseDeliveryFeeCents: row.base_delivery_fee_cents,

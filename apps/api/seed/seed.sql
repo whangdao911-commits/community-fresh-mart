@@ -3,7 +3,7 @@
 PRAGMA foreign_keys = ON;
 
 INSERT OR IGNORE INTO store_settings (
-  id, store_name, store_address, store_phone,
+  id, store_name, store_address, store_phone, store_whatsapp,
   open_time, close_time, base_delivery_fee_cents,
   free_delivery_enabled, free_delivery_threshold_cents,
   delivery_scope_desc, points_per_yuan, updated_at
@@ -12,6 +12,7 @@ INSERT OR IGNORE INTO store_settings (
   '金铲铲杂货铺',
   '阳光花园社区东门 1 号商铺（物业中心旁）',
   '138-0013-8000',
+  '+13800138000',
   '08:00',
   '20:00',
   500,

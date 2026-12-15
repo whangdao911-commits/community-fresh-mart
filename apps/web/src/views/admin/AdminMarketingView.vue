@@ -78,7 +78,12 @@
       <div class="fresh-card" style="padding: 12px">
         <van-field v-model="settingsForm.storeName" label="门店名称" />
         <van-field v-model="settingsForm.storeAddress" label="自提地址" />
-        <van-field v-model="settingsForm.storePhone" label="客服电话" />
+        <van-field v-model="settingsForm.storePhone" label="门店联系电话" placeholder="如：+1 415-555-1234" />
+        <van-field
+          v-model="settingsForm.storeWhatsapp"
+          label="WhatsApp 号码"
+          placeholder="含国际区号，如 +14155551234（留空则隐藏）"
+        />
         <van-field v-model="settingsForm.openTime" label="开始营业" placeholder="08:00" />
         <van-field v-model="settingsForm.closeTime" label="结束营业" placeholder="20:00" />
         <van-field v-model.number="settingsForm.baseDeliveryFeeYuan" type="number" step="0.5" label="基础运费($)" />
@@ -231,6 +236,7 @@ const settingsForm = reactive({
   storeName: '',
   storeAddress: '',
   storePhone: '',
+  storeWhatsapp: '',
   openTime: '08:00',
   closeTime: '20:00',
   baseDeliveryFeeYuan: 5,
@@ -263,6 +269,7 @@ async function loadSettings() {
   settingsForm.storeName = data.storeName;
   settingsForm.storeAddress = data.storeAddress;
   settingsForm.storePhone = data.storePhone;
+  settingsForm.storeWhatsapp = data.storeWhatsapp ?? '';
   settingsForm.openTime = data.openTime;
   settingsForm.closeTime = data.closeTime;
   settingsForm.baseDeliveryFeeYuan = Number((data.baseDeliveryFeeCents / 100).toFixed(2));
@@ -335,6 +342,7 @@ async function saveSettings() {
         storeName: settingsForm.storeName,
         storeAddress: settingsForm.storeAddress,
         storePhone: settingsForm.storePhone,
+        storeWhatsapp: settingsForm.storeWhatsapp.trim() || null,
         openTime: settingsForm.openTime,
         closeTime: settingsForm.closeTime,
         baseDeliveryFeeCents: Math.round(settingsForm.baseDeliveryFeeYuan * 100),

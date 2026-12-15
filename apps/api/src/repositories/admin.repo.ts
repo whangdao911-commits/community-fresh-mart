@@ -1450,6 +1450,7 @@ export class AdminRepository {
     storeName: string;
     storeAddress: string;
     storePhone: string;
+    storeWhatsapp: string | null;
     openTime: string;
     closeTime: string;
     baseDeliveryFeeCents: number;
@@ -1462,7 +1463,7 @@ export class AdminRepository {
     await this.db
       .prepare(
         `UPDATE store_settings
-         SET store_name = ?, store_address = ?, store_phone = ?, open_time = ?, close_time = ?,
+         SET store_name = ?, store_address = ?, store_phone = ?, store_whatsapp = ?, open_time = ?, close_time = ?,
              base_delivery_fee_cents = ?, free_delivery_enabled = ?, free_delivery_threshold_cents = ?,
              delivery_scope_desc = ?, points_per_yuan = ?, updated_at = ?
          WHERE id = 1`,
@@ -1471,6 +1472,7 @@ export class AdminRepository {
         input.storeName,
         input.storeAddress,
         input.storePhone,
+        input.storeWhatsapp,
         input.openTime,
         input.closeTime,
         input.baseDeliveryFeeCents,

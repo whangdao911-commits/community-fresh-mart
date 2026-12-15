@@ -5,6 +5,7 @@ export interface StoreSettingsRow {
   store_name: string;
   store_address: string;
   store_phone: string;
+  store_whatsapp: string | null;
   open_time: string;
   close_time: string;
   base_delivery_fee_cents: number;

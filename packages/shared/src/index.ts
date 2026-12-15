@@ -47,6 +47,7 @@ export interface StoreSettingsDto {
   storeName: string;
   storeAddress: string;
   storePhone: string;
+  storeWhatsapp: string | null;
   openTime: string;
   closeTime: string;
   baseDeliveryFeeCents: number;

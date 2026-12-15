@@ -71,7 +71,17 @@
         <van-cell
           title="门店联系电话"
           icon="phone-o"
-          :value="guestStore.storeSettings?.storePhone || '138-0013-8000'"
+          :value="storePhoneDisplay"
+          is-link
+          @click="callStorePhone"
+        />
+        <van-cell
+          v-if="whatsappDigits"
+          title="WhatsApp 联系"
+          icon="chat-o"
+          :value="guestStore.storeSettings?.storeWhatsapp || '点击聊天'"
+          is-link
+          @click="openWhatsappChat"
         />
         <van-cell
           title="卖家管理后台"
@@ -106,7 +116,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { showFailToast, showSuccessToast } from 'vant';
 import { apiRequest } from '../api/client';
@@ -119,6 +129,28 @@ const guestStore = useGuestStore();
 const recoverVisible = ref(false);
 const phoneInput = ref('');
 const codeInput = ref('');
+
+const storePhoneDisplay = computed(
+  () => guestStore.storeSettings?.storePhone || '138-0013-8000',
+);
+
+const whatsappDigits = computed(() => {
+  const raw = guestStore.storeSettings?.storeWhatsapp ?? '';
+  return raw.replace(/\D/g, '');
+});
+
+function callStorePhone() {
+  const raw = storePhoneDisplay.value.trim();
+  if (!raw) return;
+  window.location.href = `tel:${raw.replace(/\s+/g, '')}`;
+}
+
+function openWhatsappChat() {
+  if (!whatsappDigits.value) return;
+  const storeName = guestStore.storeSettings?.storeName || '金铲铲杂货铺';
+  const greeting = encodeURIComponent(`你好，我想咨询${storeName}的商品和配送信息`);
+  window.open(`https://wa.me/${whatsappDigits.value}?text=${greeting}`, '_blank', 'noopener,noreferrer');
+}
 
 async function sendMockCode() {
   if (!phoneInput.value.trim() || phoneInput.value.trim().length < 6) {
@@ -152,9 +184,7 @@ onMounted(async () => {
   } else {
     await guestStore.refreshProfile();
   }
-  if (!guestStore.storeSettings) {
-    await guestStore.fetchStoreSettings().catch(() => {});
-  }
+  await guestStore.fetchStoreSettings().catch(() => {});
 });
 </script>
 

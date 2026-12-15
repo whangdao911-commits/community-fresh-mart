@@ -1071,6 +1071,7 @@ export class AdminService {
     storeName: string;
     storeAddress: string;
     storePhone: string;
+    storeWhatsapp?: string | null;
     openTime: string;
     closeTime: string;
     baseDeliveryFeeCents: number;
@@ -1084,6 +1085,7 @@ export class AdminService {
       storeName: input.storeName.trim(),
       storeAddress: input.storeAddress.trim(),
       storePhone: input.storePhone.trim(),
+      storeWhatsapp: input.storeWhatsapp?.trim() || null,
       deliveryScopeDesc: input.deliveryScopeDesc?.trim() || null,
       now: nowIso(),
     });

@@ -519,6 +519,7 @@ const storeSettingsSchema = z.object({
   storeName: z.string().trim().min(1).max(100),
   storeAddress: z.string().trim().min(1).max(255),
   storePhone: z.string().trim().min(4).max(30),
+  storeWhatsapp: z.string().trim().max(40).nullable().optional(),
   openTime: z.string().regex(/^\d{2}:\d{2}$/, '开始营业时间格式为 HH:mm'),
   closeTime: z.string().regex(/^\d{2}:\d{2}$/, '结束营业时间格式为 HH:mm'),
   baseDeliveryFeeCents: z.coerce.number().int().min(0),
