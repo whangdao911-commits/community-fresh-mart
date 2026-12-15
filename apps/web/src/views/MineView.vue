@@ -190,39 +190,33 @@ onMounted(async () => {
 
 <style scoped>
 .mine-hero {
-  background:
-    radial-gradient(circle at 90% 10%, rgba(255, 134, 174, 0.36) 0%, rgba(255, 134, 174, 0) 48%),
-    radial-gradient(circle at 10% 0%, rgba(255, 176, 198, 0.42) 0%, rgba(255, 176, 198, 0) 52%),
-    linear-gradient(160deg, #ffd4e3 0%, #ffe6ef 56%, #fff5f8 100%);
-  color: #1f161a;
+  background: linear-gradient(180deg, #0f3825 0%, #165035 100%);
+  color: #ffffff;
   padding: 26px 18px 24px;
   display: flex;
   align-items: center;
   gap: 14px;
-  border-radius: 0 0 22px 22px;
-  border-bottom: 1px solid rgba(255, 77, 125, 0.12);
-  box-shadow: 0 8px 22px rgba(255, 77, 125, 0.1);
+  border-radius: 0;
 }
 
 .mine-bind-btn {
-  border: none;
-  background: linear-gradient(135deg, #ff645a 0%, #ff1a6b 100%);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
   font-size: 12px;
-  font-weight: 700;
-  padding: 7px 14px;
+  font-weight: 600;
+  padding: 6px 12px;
   border-radius: 999px;
   cursor: pointer;
   flex-shrink: 0;
   white-space: nowrap;
-  box-shadow: 0 4px 12px rgba(255, 26, 107, 0.24);
 }
 
 .avatar {
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.24);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -237,13 +231,13 @@ onMounted(async () => {
 
 .mine-name {
   font-size: 18px;
-  font-weight: 800;
-  color: #1f161a;
+  font-weight: 700;
+  color: #ffffff;
 }
 
 .mine-phone {
   font-size: 12px;
-  color: #6b4b56;
+  color: rgba(255, 255, 255, 0.82);
   margin-top: 4px;
 }
 
