@@ -1,34 +1,99 @@
+/* ════════════════════════════════════════════════════════════════
+   Apple Design Skill (HIG + Liquid Glass) Token System
+   Grounded in dickwu/apple-design-skill & naplesblue/apple-design-skill
+   ════════════════════════════════════════════════════════════════ */
+
 :root {
-  /* 金铲铲雜貨鋪 — 社區質感市集配色系統 */
-  --jcc-green: #134e36;
-  --jcc-green-deep: #0d3a27;
-  --jcc-green-soft: #e9f2ec;
-  --jcc-gold: #c89222;
-  --jcc-gold-bright: #e0b24c;
-  --jcc-gold-soft: #faf3e0;
-  --jcc-gold-line: #e2cb91;
-  --jcc-canvas: #f6f5f0;
-  --jcc-outer-bg: #ebe9e1;
-  --jcc-surface: #ffffff;
-  --jcc-line: #e5e2d8;
-  --jcc-ink: #1b241e;
-  --jcc-muted: #5e6b62;
-  --jcc-subtle: #8b968e;
-  --jcc-price: #c5362a;
+  /* ── Cool Neutral Interface Skeleton ── */
+  --bg: #f5f5f7;
+  --outer-bg: #ebebf0;
+  --surface: #ffffff;
+  --hover: #fbfbfd;
+  --fill: rgba(120, 120, 128, 0.16);
+  --fill-2: rgba(118, 118, 128, 0.12);
+  --track: #e8e8ed;
 
-  /* Vant 4 主題變數覆寫 */
-  --van-primary-color: #134e36;
-  --van-success-color: #1b6b43;
-  --van-warning-color: #c89222;
-  --van-danger-color: #c5362a;
-  --van-text-color: #1b241e;
-  --van-border-color: #e5e2d8;
+  --text: #1d1d1f;
+  --text-body: #424245;
+  --text-2: #6e6e73;
+  --text-3: #86868b;
+  --text-4: #aeaeb2;
+  --faint: #d2d2d7;
+  --hairline: rgba(0, 0, 0, 0.07);
+
+  /* ── Single Primary Accent + Semantic Signals ── */
+  --accent: #0071e3;
+  --accent-link: #0066cc;
+  --accent-tint: rgba(0, 113, 227, 0.1);
+  --indigo: #5e5ce6;
+  --live: #30d158;
+  --heat: #ff6b00;
+  --heat-bg: rgba(255, 107, 0, 0.1);
+  --red: #ff3b30;
+  --red-bg: rgba(255, 59, 48, 0.1);
+  --green-bg: rgba(48, 209, 88, 0.12);
+
+  /* ── Signature Gradients (Hero CTA / Brand Mark ONLY) ── */
+  --grad-cta: linear-gradient(135deg, #0071e3 0%, #5e5ce6 100%);
+  --grad-dark: linear-gradient(180deg, #1d1d1f 0%, #2c2c2e 100%);
+
+  /* ── Apple System Typography ── */
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text',
+    'Helvetica Neue', 'PingFang TC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* ── Semantic Radius Tiers ── */
+  --r-pill: 999px;
+  --r-chip: 8px;
+  --r-thumb: 12px;
+  --r-sheet: 16px;
+  --r-card: 18px;
+  --r-panel: 22px;
+  --r-hero: 26px;
+
+  /* ── Two-Layer Apple Shadows ── */
+  --sh-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.05);
+  --sh-panel: 0 1px 3px rgba(0, 0, 0, 0.05), 0 14px 40px rgba(0, 0, 0, 0.05);
+  --sh-lift: 0 12px 32px rgba(0, 0, 0, 0.09);
+  --sh-cta: 0 16px 40px rgba(0, 113, 227, 0.24);
+  --sh-overlay: 0 2px 8px rgba(0, 0, 0, 0.1), 0 30px 80px rgba(0, 0, 0, 0.22);
+
+  /* ── Fluid Spring Easing ── */
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+
+  /* ── Vant 4 Semantic Overrides ── */
+  --van-primary-color: #0071e3;
+  --van-success-color: #30d158;
+  --van-warning-color: #ff9500;
+  --van-danger-color: #ff3b30;
+  --van-text-color: #1d1d1f;
+  --van-border-color: rgba(0, 0, 0, 0.07);
   --van-background-2: #ffffff;
-  --van-radius-md: 8px;
-  --van-radius-lg: 12px;
+  --van-radius-md: 12px;
+  --van-radius-lg: 18px;
+  --van-nav-bar-background: rgba(245, 245, 247, 0.78);
+  --van-nav-bar-title-text-color: #1d1d1f;
+  --van-nav-bar-icon-color: #0071e3;
+  --van-tabs-bottom-bar-color: #0071e3;
+  --van-tab-active-text-color: #1d1d1f;
+  --van-tab-text-color: #6e6e73;
 
-  --font-display: 'Noto Serif TC', 'Songti SC', Georgia, serif;
-  --font-sans: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  /* ── Legacy variable aliases for seamless compatibility across all views ── */
+  --jcc-green: #0071e3;
+  --jcc-green-deep: #0058b0;
+  --jcc-green-soft: rgba(0, 113, 227, 0.09);
+  --jcc-gold: #ff9500;
+  --jcc-gold-bright: #ffb340;
+  --jcc-gold-soft: rgba(255, 149, 0, 0.1);
+  --jcc-gold-line: rgba(255, 149, 0, 0.25);
+  --jcc-canvas: #f5f5f7;
+  --jcc-surface: #ffffff;
+  --jcc-line: rgba(0, 0, 0, 0.07);
+  --jcc-ink: #1d1d1f;
+  --jcc-muted: #6e6e73;
+  --jcc-subtle: #86868b;
+  --jcc-price: #1d1d1f;
 }
 
 * {
@@ -39,15 +104,16 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background: var(--jcc-outer-bg);
-  color: var(--jcc-ink);
-  font-family: var(--font-sans);
+  background: var(--outer-bg);
+  color: var(--text);
+  font-family: var(--font);
   -webkit-font-smoothing: antialiased;
-  line-height: 1.5;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.55;
 }
 
 :focus-visible {
-  outline: 2px solid var(--jcc-gold);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -55,47 +121,70 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Liquid Glass — ONLY on sticky nav, overlays & floating chrome */
+.glass-nav {
+  background: rgba(245, 245, 247, 0.76);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.glass-bar {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: saturate(180%) blur(22px);
+  -webkit-backdrop-filter: saturate(180%) blur(22px);
+  border-top: 1px solid var(--hairline);
+}
+
 .mobile-viewport {
   max-width: 480px;
   min-height: 100vh;
   margin: 0 auto;
-  background: var(--jcc-canvas);
+  background: var(--bg);
   position: relative;
-  border-left: 1px solid var(--jcc-line);
-  border-right: 1px solid var(--jcc-line);
+  box-shadow: 0 0 48px rgba(0, 0, 0, 0.06);
 }
 
 .page-body {
-  padding-bottom: 80px;
+  padding-bottom: 88px;
 }
 
-/* 統一的市集櫃檯卡片：去廉價大陰影，改用俐落暖灰細邊線 */
+/* Solid White Apple Panel (never glass on plain content blocks) */
 .fresh-card {
-  background: var(--jcc-surface);
-  border: 1px solid var(--jcc-line);
-  border-radius: 12px;
+  background: var(--surface);
+  border-radius: var(--r-card);
+  box-shadow: var(--sh-card);
+  overflow: hidden;
+}
+
+.apple-panel {
+  background: var(--surface);
+  border-radius: var(--r-panel);
+  box-shadow: var(--sh-panel);
   overflow: hidden;
 }
 
 .brand-serif {
-  font-family: var(--font-display);
-  letter-spacing: 0.04em;
+  font-family: var(--font);
+  letter-spacing: -0.025em;
 }
 
 .price-text {
-  color: var(--jcc-price);
+  color: var(--text);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
 }
 
 .price-yuan {
-  font-size: 0.78em;
+  font-size: 0.82em;
   margin-right: 1px;
   font-weight: 600;
+  color: var(--text-2);
 }
 
 .orig-price {
-  color: var(--jcc-subtle);
+  color: var(--text-3);
   font-size: 12px;
   text-decoration: line-through;
   margin-left: 5px;
@@ -105,40 +194,78 @@ body {
 .stock-pill {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
-  border-radius: 4px;
+  padding: 2px 9px;
+  border-radius: var(--r-pill);
   font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .stock-pill.in {
-  background: var(--jcc-green-soft);
-  color: var(--jcc-green);
+  background: var(--green-bg);
+  color: #198738;
 }
 
 .stock-pill.low {
-  background: var(--jcc-gold-soft);
-  color: #8f620c;
-  border: 1px solid var(--jcc-gold-line);
+  background: var(--heat-bg);
+  color: #c85200;
 }
 
 .stock-pill.out {
-  background: #f9e8e7;
-  color: #a6281e;
+  background: var(--red-bg);
+  color: #c9251c;
 }
 
 .next-day-badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: var(--jcc-gold-soft);
-  color: #8a5e0b;
-  border: 1px solid var(--jcc-gold-line);
-  border-radius: 4px;
-  padding: 2px 8px;
+  background: var(--heat-bg);
+  color: #c85200;
+  border-radius: var(--r-pill);
+  padding: 3px 10px;
   font-size: 11px;
   font-weight: 600;
+}
+
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--live);
+  display: inline-block;
+  animation: pulse-dot 2.2s infinite;
+}
+
+@keyframes pulse-dot {
+  0% {
+    box-shadow: 0 0 0 0 rgba(48, 209, 88, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(48, 209, 88, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(48, 209, 88, 0);
+  }
+}
+
+/* Tactile button press physics (motion.md) */
+button:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.van-nav-bar {
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-nav,
+  .glass-bar {
+    background: var(--surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

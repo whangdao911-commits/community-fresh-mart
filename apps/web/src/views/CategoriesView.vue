@@ -14,8 +14,8 @@
       </van-sidebar>
 
       <div class="cat-content">
-        <van-loading v-if="loading" vertical style="padding: 40px 0">載入商品中...</van-loading>
-        <van-empty v-else-if="products.length === 0" description="該分類暫無上架商品" />
+        <van-loading v-if="loading" vertical style="padding: 40px 0">加载商品中...</van-loading>
+        <van-empty v-else-if="products.length === 0" description="该分类暂无上架商品" />
         <div v-else class="list-wrap">
           <div
             v-for="prod in products"
@@ -36,7 +36,7 @@
                     out: prod.stockBadge === 'OUT_OF_STOCK',
                   }"
                 >
-                  {{ prod.stockBadge === 'OUT_OF_STOCK' ? '已售罄' : prod.stockBadge === 'LOW_STOCK' ? '僅剩少量' : '現貨' }}
+                  {{ prod.stockBadge === 'OUT_OF_STOCK' ? '已售罄' : prod.stockBadge === 'LOW_STOCK' ? '仅剩少量' : '现货' }}
                 </span>
                 <span class="sales-txt">已售 {{ prod.salesCount }}</span>
               </div>
@@ -96,7 +96,7 @@ async function loadProducts(categoryId?: number) {
     });
     products.value = data;
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '商品載入失敗');
+    showFailToast(err instanceof Error ? err.message : '商品加载失败');
   } finally {
     loading.value = false;
   }
@@ -131,7 +131,7 @@ onMounted(async () => {
     }
     await loadProducts(undefined);
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '分類載入失敗');
+    showFailToast(err instanceof Error ? err.message : '分类加载失败');
   }
 });
 </script>

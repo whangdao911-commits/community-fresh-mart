@@ -12,7 +12,7 @@ import { UploadService } from './services/upload.service';
 
 export const app = new Hono<AppEnv>();
 
-// 結構化請求日誌（適配 Cloudflare Workers Logs）
+// 结构化请求日志（适配 Cloudflare Workers Logs）
 app.use('/api/*', async (c, next) => {
   const startedAt = Date.now();
   await next();
@@ -43,7 +43,7 @@ app.route('/api/v1/coupons', couponRoutes);
 app.route('/api/v1', orderRoutes);
 app.route('/api/v1/admin', adminRoutes);
 
-// 公開讀取已上傳的商品與廣告圖片（含強快取標頭）
+// 公开读取已上传的商品与广告图片（含强快取标头）
 app.get('/api/v1/uploads/:id', async (c) => {
   const uploadService = new UploadService(c.env.DB);
   const { bytes, mimeType } = await uploadService.getImageBinary(c.req.param('id'));
@@ -58,7 +58,7 @@ app.get('/api/v1/uploads/:id', async (c) => {
   });
 });
 
-// 兼容 GET /api/v1/guest/coupons 路由別名
+// 兼容 GET /api/v1/guest/coupons 路由别名
 app.get('/api/v1/guest/coupons', async (c) => {
   const url = new URL(c.req.url);
   url.pathname = '/api/v1/coupons/mine';
@@ -68,7 +68,7 @@ app.get('/api/v1/guest/coupons', async (c) => {
 
 app.notFound((c) => {
   if (c.req.path.startsWith('/api/')) {
-    return c.json({ code: 'NOT_FOUND', message: '接口路徑不存在', data: null }, 404);
+    return c.json({ code: 'NOT_FOUND', message: '接口路径不存在', data: null }, 404);
   }
   return c.text('Not Found', 404);
 });
@@ -94,7 +94,7 @@ app.onError((err, c) => {
   return c.json(
     {
       code: 'INTERNAL_ERROR',
-      message: '伺服器開小差了，請稍後再試',
+      message: '服务器开小差了，请稍后再试',
       data: null,
     },
     500,

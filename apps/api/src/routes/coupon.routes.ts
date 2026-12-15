@@ -18,7 +18,7 @@ couponRoutes.get('/', async (c) => {
 couponRoutes.post('/:id/claim', async (c) => {
   const id = Number(c.req.param('id'));
   if (!Number.isInteger(id) || id <= 0) {
-    throw new AppError(400, 'VALIDATION_ERROR', '優惠券 ID 無效');
+    throw new AppError(400, 'VALIDATION_ERROR', '优惠券 ID 无效');
   }
   const service = new CouponService(c.env.DB);
   await service.claimCoupon(c.get('customer').id, id);

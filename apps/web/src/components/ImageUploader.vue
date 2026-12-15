@@ -5,19 +5,19 @@
       <small v-if="hint" class="uploader-hint">{{ hint }}</small>
     </div>
 
-    <!-- 單圖上傳模式 -->
+    <!-- 单图上传模式 -->
     <div v-if="!multiple" class="single-box">
       <div class="preview-frame" :class="{ banner: aspect === 'banner' }">
-        <img v-if="singleUrl" :src="singleUrl" alt="預覽圖" class="preview-img" />
-        <div v-else class="preview-empty">尚未上傳圖片</div>
+        <img v-if="singleUrl" :src="singleUrl" alt="预览图" class="preview-img" />
+        <div v-else class="preview-empty">尚未上传图片</div>
         <div v-if="uploading" class="upload-mask">
-          <van-loading size="22px" color="#ffffff" vertical>上傳中...</van-loading>
+          <van-loading size="22px" color="#ffffff" vertical>上传中...</van-loading>
         </div>
       </div>
       <div class="single-ops">
         <label class="pick-btn" :class="{ disabled: uploading }">
           <van-icon name="photograph" size="15" />
-          <span>{{ singleUrl ? '更換本地圖片' : '選擇本地圖片上傳' }}</span>
+          <span>{{ singleUrl ? '更换本地图片' : '选择本地图片上传' }}</span>
           <input
             type="file"
             accept="image/*"
@@ -38,14 +38,14 @@
       </div>
     </div>
 
-    <!-- 多圖上傳模式 -->
+    <!-- 多图上传模式 -->
     <div v-else class="multi-grid">
       <div v-for="(url, idx) in multiUrls" :key="`${url}-${idx}`" class="multi-item">
-        <img :src="url" alt="詳情圖" class="multi-img" />
+        <img :src="url" alt="详情图" class="multi-img" />
         <button
           type="button"
           class="remove-badge"
-          aria-label="移除圖片"
+          aria-label="移除图片"
           @click="removeAt(idx)"
         >
           ×
@@ -55,7 +55,7 @@
         <van-loading v-if="uploading" size="20px" />
         <template v-else>
           <van-icon name="plus" size="22" color="#5e6b62" />
-          <span>本地上傳</span>
+          <span>本地上传</span>
         </template>
         <input
           type="file"
@@ -116,9 +116,9 @@ async function onSingleFileChange(ev: Event) {
       quality: 0.84,
     });
     emit('update:modelValue', res.url);
-    showSuccessToast('圖片上傳成功');
+    showSuccessToast('图片上传成功');
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '圖片上傳失敗');
+    showFailToast(err instanceof Error ? err.message : '图片上传失败');
   } finally {
     uploading.value = false;
   }
@@ -142,9 +142,9 @@ async function onMultiFileChange(ev: Event) {
       uploaded.push(res.url);
     }
     emit('update:modelValue', [...multiUrls.value, ...uploaded]);
-    showSuccessToast(`已上傳 ${uploaded.length} 張圖片`);
+    showSuccessToast(`已上传 ${uploaded.length} 张图片`);
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '部分圖片上傳失敗');
+    showFailToast(err instanceof Error ? err.message : '部分图片上传失败');
   } finally {
     uploading.value = false;
   }

@@ -78,7 +78,7 @@ export class CouponRepository {
     coupon: CouponRow,
     now: string,
   ): Promise<boolean> {
-    // 原子扣減剩餘可領張數（total_quantity = -1 表示不限量）
+    // 原子扣减剩余可领张数（total_quantity = -1 表示不限量）
     const upd = await this.db
       .prepare(
         `UPDATE coupons

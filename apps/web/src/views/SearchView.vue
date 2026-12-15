@@ -5,26 +5,26 @@
       v-model="keyword"
       show-action
       shape="round"
-      placeholder="輸入商品名稱，如：上海青、草莓、土雞蛋"
+      placeholder="输入商品名称，如：上海青、草莓、土鸡蛋"
       @search="doSearch"
       @clear="doSearch"
     >
       <template #action>
-        <div style="color: #16a34a; font-weight: 600" @click="doSearch">搜索</div>
+        <div style="color: #0071e3; font-weight: 600" @click="doSearch">搜索</div>
       </template>
     </van-search>
 
-    <!-- 熱門搜索標籤 -->
+    <!-- 热门搜索标签 -->
     <div v-if="!searched" class="hot-box">
-      <div class="hot-title">社區熱搜</div>
+      <div class="hot-title">社区热搜</div>
       <div class="hot-tags">
         <van-tag
           v-for="tag in hotTags"
           :key="tag"
           round
           size="medium"
-          color="#ecfdf5"
-          text-color="#15803d"
+          color="rgba(0, 113, 227, 0.09)"
+          text-color="#0071e3"
           style="padding: 6px 12px; cursor: pointer"
           @click="pickTag(tag)"
         >
@@ -33,18 +33,18 @@
       </div>
     </div>
 
-    <!-- 排序與搜索結果 -->
+    <!-- 排序与搜索结果 -->
     <template v-else>
       <van-tabs v-model:active="sort" shrink @change="doSearch">
-        <van-tab title="綜合" name="default" />
-        <van-tab title="銷量優先" name="sales" />
-        <van-tab title="價格由低到高" name="price_asc" />
-        <van-tab title="價格由高到低" name="price_desc" />
+        <van-tab title="综合" name="default" />
+        <van-tab title="销量优先" name="sales" />
+        <van-tab title="价格由低到高" name="price_asc" />
+        <van-tab title="价格由高到低" name="price_desc" />
       </van-tabs>
 
       <div class="result-pad">
         <van-loading v-if="loading" vertical style="padding: 40px 0">搜索中...</van-loading>
-        <van-empty v-else-if="results.length === 0" description="沒有找到相關商品，換個關鍵詞試試" />
+        <van-empty v-else-if="results.length === 0" description="没有找到相关商品，换个关键词试试" />
         <div v-else class="prod-grid">
           <ProductCard
             v-for="prod in results"
@@ -74,7 +74,7 @@ import ProductCard from '../components/ProductCard.vue';
 import SkuPickerPopup from '../components/SkuPickerPopup.vue';
 
 const router = useRouter();
-const hotTags = ['上海青', '西紅柿', '草莓', '蘋果', '土雞蛋', '鮮牛奶', '五常', '豆腐'];
+const hotTags = ['上海青', '西红柿', '草莓', '苹果', '土鸡蛋', '鲜牛奶', '五常', '豆腐'];
 
 const keyword = ref('');
 const sort = ref<'default' | 'sales' | 'price_asc' | 'price_desc'>('default');
@@ -93,7 +93,7 @@ async function doSearch() {
     });
     results.value = data;
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '搜索失敗');
+    showFailToast(err instanceof Error ? err.message : '搜索失败');
   } finally {
     loading.value = false;
   }

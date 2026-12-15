@@ -29,16 +29,16 @@
               }"
             >
               <template v-if="!selectedSku || selectedSku.stock <= 0">已售罄</template>
-              <template v-else-if="selectedSku.stockBadge === 'LOW_STOCK'">僅剩 {{ selectedSku.stock }} 件</template>
-              <template v-else>現貨充足（庫存 {{ selectedSku.stock }}）</template>
+              <template v-else-if="selectedSku.stockBadge === 'LOW_STOCK'">仅剩 {{ selectedSku.stock }} 件</template>
+              <template v-else>现货充足（库存 {{ selectedSku.stock }}）</template>
             </span>
           </div>
-          <div class="sku-chosen">已選：{{ selectedSku?.specName || '請選擇規格' }}</div>
+          <div class="sku-chosen">已选：{{ selectedSku?.specName || '请选择规格' }}</div>
         </div>
       </div>
 
       <div class="sku-section">
-        <div class="section-label">選擇規格</div>
+        <div class="section-label">选择规格</div>
         <div class="sku-chips">
           <button
             v-for="sku in skus"
@@ -58,7 +58,7 @@
       </div>
 
       <div class="sku-qty-row">
-        <span class="section-label">購買數量</span>
+        <span class="section-label">购买数量</span>
         <van-stepper
           v-model="quantity"
           min="1"
@@ -76,7 +76,7 @@
           :loading="submitting"
           @click="handleAddCart"
         >
-          加入購物車
+          加入购物车
         </van-button>
         <van-button
           block
@@ -86,7 +86,7 @@
           :loading="submitting"
           @click="handleBuyNow"
         >
-          立即購買
+          立即购买
         </van-button>
       </div>
     </div>
@@ -145,11 +145,11 @@ async function handleAddCart() {
   submitting.value = true;
   try {
     await guestStore.addToCart(selectedSku.value.id, quantity.value);
-    showSuccessToast('已加入購物車');
+    showSuccessToast('已加入购物车');
     emit('added');
     emit('update:show', false);
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '加入購物車失敗');
+    showFailToast(err instanceof Error ? err.message : '加入购物车失败');
   } finally {
     submitting.value = false;
   }
@@ -229,9 +229,9 @@ function handleBuyNow() {
 }
 
 .sku-chip.active {
-  border-color: #16a34a;
-  background: #dcfce7;
-  color: #15803d;
+  border-color: #0071e3;
+  background: rgba(0, 113, 227, 0.1);
+  color: #0071e3;
   font-weight: 700;
 }
 

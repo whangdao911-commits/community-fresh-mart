@@ -19,7 +19,7 @@ export class StoreService {
   async getPublicSettings(): Promise<StoreSettingsDto> {
     const row = await this.storeRepo.getSettings();
     if (!row) {
-      throw new AppError(500, 'INTERNAL_ERROR', '門店配置尚未初始化，請先執行種子數據腳本');
+      throw new AppError(500, 'INTERNAL_ERROR', '门店配置尚未初始化，请先执行种子数据脚本');
     }
     const timeStatus = getStoreTimeStatus(
       row.open_time,

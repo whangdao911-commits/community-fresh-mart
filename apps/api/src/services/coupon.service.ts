@@ -12,7 +12,7 @@ export function calculateCouponDiscount(
 ): { usable: boolean; discountCents: number; unusableReason?: string } {
   if (itemsTotalCents < coupon.min_order_cents) {
     const needYuan = ((coupon.min_order_cents - itemsTotalCents) / 100).toFixed(2);
-    return { usable: false, discountCents: 0, unusableReason: `還差 $${needYuan} 可用` };
+    return { usable: false, discountCents: 0, unusableReason: `还差 $${needYuan} 可用` };
   }
 
   let discount = 0;
@@ -72,21 +72,21 @@ export class CouponService {
     const now = nowIso();
     const coupon = await this.repo.findCouponById(couponId);
     if (!coupon || coupon.is_active !== 1) {
-      throw new AppError(404, 'NOT_FOUND', '優惠券不存在或已停用');
+      throw new AppError(404, 'NOT_FOUND', '优惠券不存在或已停用');
     }
     if (now < coupon.start_at || now > coupon.end_at) {
-      throw new AppError(409, 'COUPON_UNAVAILABLE', '該優惠券不在領取時間範圍內');
+      throw new AppError(409, 'COUPON_UNAVAILABLE', '该优惠券不在领取时间范围内');
     }
 
     const claimedMap = await this.repo.countUserClaims(customerId, [couponId]);
     const userCount = claimedMap.get(couponId) ?? 0;
     if (userCount >= coupon.per_user_limit) {
-      throw new AppError(409, 'COUPON_UNAVAILABLE', `您已達到每人限領 ${coupon.per_user_limit} 張上限`);
+      throw new AppError(409, 'COUPON_UNAVAILABLE', `您已达到每人限领 ${coupon.per_user_limit} 张上限`);
     }
 
     const ok = await this.repo.claimCouponAtomically(customerId, coupon, now);
     if (!ok) {
-      throw new AppError(409, 'COUPON_UNAVAILABLE', '優惠券已被領完啦');
+      throw new AppError(409, 'COUPON_UNAVAILABLE', '优惠券已被领完啦');
     }
   }
 

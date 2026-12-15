@@ -29,7 +29,7 @@ export class CartService {
       } else if (r.stock <= 0) {
         unavailableReason = '已售罄';
       } else if (r.quantity > r.stock) {
-        unavailableReason = `僅剩 ${r.stock} 件`;
+        unavailableReason = `仅剩 ${r.stock} 件`;
       }
 
       const isAvailable = unavailableReason === null;
@@ -75,18 +75,18 @@ export class CartService {
 
   async addItem(customerId: number, skuId: number, quantity: number): Promise<CartSummaryDto> {
     if (quantity <= 0) {
-      throw new AppError(400, 'VALIDATION_ERROR', '購買數量必須大於 0');
+      throw new AppError(400, 'VALIDATION_ERROR', '购买数量必须大于 0');
     }
     const skus = await this.catalogRepo.findSkusWithProductByIds([skuId]);
     const sku = skus[0];
     if (!sku || sku.is_active !== 1 || sku.product_status !== 'ON_SALE' || sku.product_deleted_at) {
-      throw new AppError(404, 'NOT_FOUND', '該商品規格不存在或已下架');
+      throw new AppError(404, 'NOT_FOUND', '该商品规格不存在或已下架');
     }
 
     const existing = await this.cartRepo.findByCustomerAndSku(customerId, skuId);
     const nextQty = (existing?.quantity ?? 0) + quantity;
     if (nextQty > sku.stock) {
-      throw new AppError(409, 'OUT_OF_STOCK', `商品【${sku.product_name} ${sku.spec_name}】庫存不足，剩餘 ${sku.stock} 件`, {
+      throw new AppError(409, 'OUT_OF_STOCK', `商品【${sku.product_name} ${sku.spec_name}】库存不足，剩余 ${sku.stock} 件`, {
         skuId: sku.id,
         availableStock: sku.stock,
       });
@@ -104,7 +104,7 @@ export class CartService {
     const items = await this.cartRepo.listCartItems(customerId);
     const target = items.find((i) => i.id === itemId);
     if (!target) {
-      throw new AppError(404, 'NOT_FOUND', '購物車商品不存在');
+      throw new AppError(404, 'NOT_FOUND', '购物车商品不存在');
     }
 
     if (input.quantity !== undefined) {
@@ -113,7 +113,7 @@ export class CartService {
         return this.getCartSummary(customerId);
       }
       if (input.quantity > target.stock) {
-        throw new AppError(409, 'OUT_OF_STOCK', `庫存不足，最多可購 ${target.stock} 件`, {
+        throw new AppError(409, 'OUT_OF_STOCK', `库存不足，最多可购 ${target.stock} 件`, {
           skuId: target.sku_id,
           availableStock: target.stock,
         });

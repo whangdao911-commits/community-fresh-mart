@@ -1,9 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
-  <rect width="400" height="400" fill="#EDF4EF"/>
-  <rect x="16" y="16" width="368" height="368" rx="12" fill="none" stroke="#D2E4D7" stroke-width="1.5"/>
-  <circle cx="200" cy="172" r="96" fill="#FFFFFF" stroke="#D2E4D7" stroke-width="1.5"/>
-  <text x="200" y="210" text-anchor="middle" font-size="112">🥬</text>
-  <rect x="128" y="294" width="144" height="28" rx="4" fill="#134E36"/>
-  <text x="200" y="313" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">今晨基地直採</text>
-  <text x="200" y="356" text-anchor="middle" font-family="serif" font-size="22" font-weight="700" fill="#1B241E">有機上海青</text>
+  <defs>
+    <radialGradient id="studio" cx="50%" cy="44%" r="54%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="68%" stop-color="#f5f5f7"/>
+      <stop offset="100%" stop-color="#ededf2"/>
+    </radialGradient>
+    <radialGradient id="halo" cx="50%" cy="46%" r="36%">
+      <stop offset="0%" stop-color="#30d158" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#30d158" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#studio)"/>
+  <rect width="400" height="400" fill="url(#halo)"/>
+  <ellipse cx="200" cy="282" rx="76" ry="12" fill="rgba(0,0,0,0.06)"/>
+  <text x="200" y="232" text-anchor="middle" font-size="144">🥬</text>
+  <text x="200" y="346" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="20" font-weight="600" letter-spacing="-0.3" fill="#6e6e73">有机上海青</text>
 </svg>

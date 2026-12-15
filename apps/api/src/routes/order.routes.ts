@@ -29,8 +29,8 @@ const createOrderSchema = z.object({
   fulfillmentType: z.enum(['PICKUP', 'DELIVERY']),
   items: z.array(lineItemSchema).optional(),
   customerCouponId: z.coerce.number().int().positive().nullable().optional(),
-  contactName: z.string().trim().min(1, '請填寫聯繫人姓名').max(50),
-  contactPhone: z.string().trim().min(6, '請填寫聯繫電話').max(30),
+  contactName: z.string().trim().min(1, '请填写联系人姓名').max(50),
+  contactPhone: z.string().trim().min(6, '请填写联系电话').max(30),
   deliveryAddress: z.string().trim().max(300).optional(),
   buyerRemark: z.string().trim().max(300).optional(),
 });
@@ -40,13 +40,13 @@ const cancelSchema = z.object({
 });
 
 const refundRequestSchema = z.object({
-  reason: z.string().trim().min(2, '請簡要填寫退款原因').max(255),
+  reason: z.string().trim().min(2, '请简要填写退款原因').max(255),
 });
 
 orderRoutes.post('/checkout/preview', async (c) => {
   const parsed = previewSchema.safeParse(await c.req.json().catch(() => ({})));
   if (!parsed.success) {
-    throw new AppError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? '結算試算參數無效');
+    throw new AppError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? '结算试算参数无效');
   }
   const service = new OrderService(c.env.DB, getTzOffset(c.env));
   const preview = await service.previewCheckout(c.get('customer').id, parsed.data);
@@ -56,7 +56,7 @@ orderRoutes.post('/checkout/preview', async (c) => {
 orderRoutes.post('/orders', async (c) => {
   const parsed = createOrderSchema.safeParse(await c.req.json().catch(() => ({})));
   if (!parsed.success) {
-    throw new AppError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? '下單資訊填寫不完整');
+    throw new AppError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? '下单信息填写不完整');
   }
   const service = new OrderService(c.env.DB, getTzOffset(c.env));
   const detail = await service.createOrder(c.get('customer'), parsed.data);
@@ -79,7 +79,7 @@ orderRoutes.get('/orders', async (c) => {
 orderRoutes.get('/orders/:id', async (c) => {
   const id = Number(c.req.param('id'));
   if (!Number.isInteger(id) || id <= 0) {
-    throw new AppError(400, 'VALIDATION_ERROR', '訂單 ID 無效');
+    throw new AppError(400, 'VALIDATION_ERROR', '订单 ID 无效');
   }
   const service = new OrderService(c.env.DB, getTzOffset(c.env));
   const detail = await service.getCustomerOrderDetail(c.get('customer').id, id);
@@ -89,7 +89,7 @@ orderRoutes.get('/orders/:id', async (c) => {
 orderRoutes.post('/orders/:id/cancel', async (c) => {
   const id = Number(c.req.param('id'));
   if (!Number.isInteger(id) || id <= 0) {
-    throw new AppError(400, 'VALIDATION_ERROR', '訂單 ID 無效');
+    throw new AppError(400, 'VALIDATION_ERROR', '订单 ID 无效');
   }
   const parsed = cancelSchema.safeParse(await c.req.json().catch(() => ({})));
   const service = new OrderService(c.env.DB, getTzOffset(c.env));
@@ -104,11 +104,11 @@ orderRoutes.post('/orders/:id/cancel', async (c) => {
 orderRoutes.post('/orders/:id/refund-request', async (c) => {
   const id = Number(c.req.param('id'));
   if (!Number.isInteger(id) || id <= 0) {
-    throw new AppError(400, 'VALIDATION_ERROR', '訂單 ID 無效');
+    throw new AppError(400, 'VALIDATION_ERROR', '订单 ID 无效');
   }
   const parsed = refundRequestSchema.safeParse(await c.req.json().catch(() => ({})));
   if (!parsed.success) {
-    throw new AppError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? '請填寫退款原因');
+    throw new AppError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? '请填写退款原因');
   }
   const service = new OrderService(c.env.DB, getTzOffset(c.env));
   const detail = await service.requestRefundByCustomer(c.get('customer'), id, parsed.data.reason);
@@ -118,7 +118,7 @@ orderRoutes.post('/orders/:id/refund-request', async (c) => {
 orderRoutes.post('/orders/:id/confirm-receipt', async (c) => {
   const id = Number(c.req.param('id'));
   if (!Number.isInteger(id) || id <= 0) {
-    throw new AppError(400, 'VALIDATION_ERROR', '訂單 ID 無效');
+    throw new AppError(400, 'VALIDATION_ERROR', '订单 ID 无效');
   }
   const service = new OrderService(c.env.DB, getTzOffset(c.env));
   const detail = await service.confirmReceiptByCustomer(c.get('customer'), id);

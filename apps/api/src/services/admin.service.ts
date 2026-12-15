@@ -71,15 +71,15 @@ export class AdminService {
     this.storeService = new StoreService(db, timezoneOffsetMinutes);
   }
 
-  // ====== 認證與賬號權限 ======
+  // ====== 认证与账号权限 ======
   async login(username: string, password: string, jwtSecret: string): Promise<AdminLoginResponse> {
     const user = await this.adminRepo.findAdminByUsername(username.trim());
     if (!user || user.is_active !== 1) {
-      throw new AppError(401, 'UNAUTHORIZED', '用戶名或密碼錯誤，或賬號已停用');
+      throw new AppError(401, 'UNAUTHORIZED', '用户名或密码错误，或账号已停用');
     }
     const valid = await verifyPassword(password, user.password_hash);
     if (!valid) {
-      throw new AppError(401, 'UNAUTHORIZED', '用戶名或密碼錯誤');
+      throw new AppError(401, 'UNAUTHORIZED', '用户名或密码错误');
     }
 
     const now = nowIso();
@@ -102,7 +102,7 @@ export class AdminService {
 
   async getMe(adminId: number): Promise<AdminUserDto> {
     const user = await this.adminRepo.findAdminById(adminId);
-    if (!user) throw new AppError(401, 'UNAUTHORIZED', '賬號不存在');
+    if (!user) throw new AppError(401, 'UNAUTHORIZED', '账号不存在');
     return mapAdminUser(user);
   }
 
@@ -120,7 +120,7 @@ export class AdminService {
   }): Promise<AdminUserDto> {
     const existing = await this.adminRepo.findAdminByUsername(input.username.trim());
     if (existing) {
-      throw new AppError(409, 'CONFLICT', '該用戶名已存在');
+      throw new AppError(409, 'CONFLICT', '该用户名已存在');
     }
     const passwordHash = await hashPassword(input.password);
     const created = await this.adminRepo.createStaff({
@@ -146,7 +146,7 @@ export class AdminService {
     },
   ): Promise<AdminUserDto> {
     if (currentAdmin.id === staffId && input.isActive === false) {
-      throw new AppError(400, 'VALIDATION_ERROR', '不能停用當前登入的老闆賬號');
+      throw new AppError(400, 'VALIDATION_ERROR', '不能停用当前登录的老板账号');
     }
     const passwordHash = input.newPassword ? await hashPassword(input.newPassword) : undefined;
     const updated = await this.adminRepo.updateStaff(staffId, {
@@ -157,11 +157,11 @@ export class AdminService {
       passwordHash,
       now: nowIso(),
     });
-    if (!updated) throw new AppError(404, 'NOT_FOUND', '員工賬號不存在');
+    if (!updated) throw new AppError(404, 'NOT_FOUND', '员工账号不存在');
     return mapAdminUser(updated);
   }
 
-  // ====== 分類管理 ======
+  // ====== 分类管理 ======
   async listCategories(): Promise<CategoryDto[]> {
     const rows = await this.adminRepo.listAllCategories();
     return rows.map((r) => ({
@@ -182,7 +182,7 @@ export class AdminService {
       isActive: input.isActive ?? true,
       now: nowIso(),
     });
-    if (!row) throw new AppError(500, 'INTERNAL_ERROR', '新增分類失敗');
+    if (!row) throw new AppError(500, 'INTERNAL_ERROR', '新增分类失败');
     return {
       id: row.id,
       name: row.name,
@@ -197,7 +197,7 @@ export class AdminService {
     input: { name?: string; iconUrl?: string | null; sortOrder?: number; isActive?: boolean },
   ) {
     const row = await this.adminRepo.updateCategory(id, { ...input, now: nowIso() });
-    if (!row) throw new AppError(404, 'NOT_FOUND', '分類不存在');
+    if (!row) throw new AppError(404, 'NOT_FOUND', '分类不存在');
     return {
       id: row.id,
       name: row.name,
@@ -210,13 +210,13 @@ export class AdminService {
   async deleteCategory(id: number): Promise<void> {
     const cnt = await this.adminRepo.countProductsInCategory(id);
     if (cnt > 0) {
-      throw new AppError(409, 'CONFLICT', `該分類下還有 ${cnt} 款商品，請先調整商品分類再刪除`);
+      throw new AppError(409, 'CONFLICT', `该分类下还有 ${cnt} 款商品，请先调整商品分类再删除`);
     }
     const ok = await this.adminRepo.deleteCategory(id);
-    if (!ok) throw new AppError(404, 'NOT_FOUND', '分類不存在');
+    if (!ok) throw new AppError(404, 'NOT_FOUND', '分类不存在');
   }
 
-  // ====== 商品與庫存管理 ======
+  // ====== 商品与库存管理 ======
   async listProducts(query: {
     categoryId?: number;
     status?: ProductStatus;
@@ -425,10 +425,10 @@ export class AdminService {
       input.stock,
       input.lowStockThreshold,
       admin.id,
-      input.remark?.trim() || '後台人工調整庫存',
+      input.remark?.trim() || '后台人工调整库存',
       nowIso(),
     );
-    if (!ok) throw new AppError(404, 'NOT_FOUND', 'SKU 規格不存在');
+    if (!ok) throw new AppError(404, 'NOT_FOUND', 'SKU 规格不存在');
   }
 
   async listLowStockSkus(): Promise<LowStockSkuDto[]> {
@@ -468,7 +468,7 @@ export class AdminService {
     };
   }
 
-  // ====== 訂單管理 ======
+  // ====== 订单管理 ======
   async listOrders(query: {
     orderNo?: string;
     phone?: string;
@@ -535,7 +535,7 @@ export class AdminService {
 
   async getOrderDetail(orderId: number): Promise<OrderDetailDto> {
     const detail = await this.orderRepo.findOrderWithDetails(orderId);
-    if (!detail) throw new AppError(404, 'NOT_FOUND', '訂單不存在');
+    if (!detail) throw new AppError(404, 'NOT_FOUND', '订单不存在');
     const { order, items, delivery, refunds, logs } = detail;
     return {
       id: order.id,
@@ -618,7 +618,7 @@ export class AdminService {
     remark?: string,
   ): Promise<OrderDetailDto> {
     const detail = await this.orderRepo.findOrderWithDetails(orderId);
-    if (!detail) throw new AppError(404, 'NOT_FOUND', '訂單不存在');
+    if (!detail) throw new AppError(404, 'NOT_FOUND', '订单不存在');
     const order = detail.order;
 
     let toStatus: OrderStatus;
@@ -627,27 +627,27 @@ export class AdminService {
 
     if (action === 'CONFIRM') {
       if (order.status !== 'PENDING_CONFIRM') {
-        throw new AppError(409, 'INVALID_ORDER_STATE', '僅「待確認」訂單可確認接單並開始備貨');
+        throw new AppError(409, 'INVALID_ORDER_STATE', '仅「待确认」订单可确认接单并开始备货');
       }
       toStatus = 'PREPARING';
       extraCol = 'confirmed_at';
-      defaultRemark = '門店確認接單，開始備貨';
+      defaultRemark = '门店确认接单，开始备货';
     } else if (action === 'READY_FOR_PICKUP') {
       if (order.fulfillment_type !== 'PICKUP') {
-        throw new AppError(409, 'INVALID_ORDER_STATE', '僅到店自提訂單可標記為「待自提」');
+        throw new AppError(409, 'INVALID_ORDER_STATE', '仅到店自提订单可标记为「待自提」');
       }
       if (order.status !== 'PREPARING') {
-        throw new AppError(409, 'INVALID_ORDER_STATE', '僅「備貨中」的自提訂單可標記為待自提');
+        throw new AppError(409, 'INVALID_ORDER_STATE', '仅「备货中」的自提订单可标记为待自提');
       }
       toStatus = 'READY_FOR_PICKUP';
-      defaultRemark = `備貨完成，等待顧客憑自提碼 ${order.pickup_code} 到店自提`;
+      defaultRemark = `备货完成，等待顾客凭自提码 ${order.pickup_code} 到店自提`;
     } else {
       if (order.status !== 'DELIVERING' && order.status !== 'READY_FOR_PICKUP') {
-        throw new AppError(409, 'INVALID_ORDER_STATE', '僅「配送中」或「待自提」訂單可直接標記完成');
+        throw new AppError(409, 'INVALID_ORDER_STATE', '仅「配送中」或「待自提」订单可直接标记完成');
       }
       toStatus = 'COMPLETED';
       extraCol = 'completed_at';
-      defaultRemark = '門店確認訂單完成';
+      defaultRemark = '门店确认订单完成';
     }
 
     await this.adminRepo.transitionOrderStatus({
@@ -667,7 +667,7 @@ export class AdminService {
 
   async updateSellerRemark(orderId: number, admin: AuthenticatedAdmin, sellerRemark: string): Promise<OrderDetailDto> {
     const detail = await this.orderRepo.findOrderWithDetails(orderId);
-    if (!detail) throw new AppError(404, 'NOT_FOUND', '訂單不存在');
+    if (!detail) throw new AppError(404, 'NOT_FOUND', '订单不存在');
     await this.adminRepo.updateSellerRemark({
       orderId,
       currentStatus: detail.order.status,
@@ -683,11 +683,11 @@ export class AdminService {
   async deleteOrder(orderId: number, verifyCode: string, admin: AuthenticatedAdmin): Promise<{ deletedOrderNo: string }> {
     const ORDER_DELETE_CODE = '8899';
     if (!constantTimeEqual(verifyCode.trim(), ORDER_DELETE_CODE)) {
-      throw new AppError(400, 'VALIDATION_ERROR', '刪除驗證碼錯誤，請輸入正確的 4 位驗證碼');
+      throw new AppError(400, 'VALIDATION_ERROR', '删除验证码错误，请输入正确的 4 位验证码');
     }
     const detail = await this.orderRepo.findOrderWithDetails(orderId);
     if (!detail) {
-      throw new AppError(404, 'NOT_FOUND', '訂單不存在或已被刪除');
+      throw new AppError(404, 'NOT_FOUND', '订单不存在或已被删除');
     }
     await this.adminRepo.deleteOrderAtomically(orderId);
     console.log(
@@ -703,7 +703,7 @@ export class AdminService {
     return { deletedOrderNo: detail.order.order_no };
   }
 
-  // ====== 配送與自提核銷 ======
+  // ====== 配送与自提核销 ======
   async listDeliveries(status?: string, keyword?: string): Promise<AdminDeliveryItemDto[]> {
     const rows = await this.adminRepo.listDeliveries(status, keyword);
     return rows.map((r) => ({
@@ -739,13 +739,13 @@ export class AdminService {
     },
   ): Promise<OrderDetailDto> {
     const detail = await this.orderRepo.findOrderWithDetails(orderId);
-    if (!detail) throw new AppError(404, 'NOT_FOUND', '訂單不存在');
+    if (!detail) throw new AppError(404, 'NOT_FOUND', '订单不存在');
     const order = detail.order;
     if (order.fulfillment_type !== 'DELIVERY') {
-      throw new AppError(409, 'INVALID_ORDER_STATE', '該訂單為到店自提，無需配送單');
+      throw new AppError(409, 'INVALID_ORDER_STATE', '该订单为到店自提，无需配送单');
     }
     if (['CANCELLED', 'REFUNDED', 'REFUND_REQUESTED'].includes(order.status)) {
-      throw new AppError(409, 'INVALID_ORDER_STATE', '已取消或退款中的訂單不可變更配送狀態');
+      throw new AppError(409, 'INVALID_ORDER_STATE', '已取消或退款中的订单不可变更配送状态');
     }
 
     await this.adminRepo.updateDeliveryAtomically({
@@ -765,13 +765,13 @@ export class AdminService {
   async verifyPickupCode(pickupCode: string, admin: AuthenticatedAdmin): Promise<OrderDetailDto> {
     const order = await this.adminRepo.findOrderByPickupCode(pickupCode.trim());
     if (!order) {
-      throw new AppError(400, 'INVALID_PICKUP_CODE', '自提碼不存在，請核對後重新輸入');
+      throw new AppError(400, 'INVALID_PICKUP_CODE', '自提码不存在，请核对后重新输入');
     }
     if (order.status === 'COMPLETED') {
-      throw new AppError(400, 'INVALID_PICKUP_CODE', '該自提碼已核銷取貨完成');
+      throw new AppError(400, 'INVALID_PICKUP_CODE', '该自提码已核销取货完成');
     }
     if (order.status !== 'READY_FOR_PICKUP' && order.status !== 'PREPARING') {
-      throw new AppError(400, 'INVALID_PICKUP_CODE', `該訂單當前狀態為【${order.status}】，不可核銷自提`);
+      throw new AppError(400, 'INVALID_PICKUP_CODE', `该订单当前状态为【${order.status}】，不可核销自提`);
     }
 
     const now = nowIso();
@@ -783,11 +783,11 @@ export class AdminService {
       adminId: admin.id,
       adminRole: admin.role,
       adminName: admin.displayName,
-      remark: `核銷自提碼 ${pickupCode.trim()} 成功，顧客已取貨`,
+      remark: `核销自提码 ${pickupCode.trim()} 成功，顾客已取货`,
       extraTimestampCol: 'pickup_verified_at',
       now,
     });
-    // 同步記錄 completed_at
+    // 同步记录 completed_at
     await this.adminRepo.transitionOrderStatus({
       orderId: order.id,
       fromStatus: 'COMPLETED',
@@ -796,7 +796,7 @@ export class AdminService {
       adminId: admin.id,
       adminRole: admin.role,
       adminName: admin.displayName,
-      remark: '自提訂單自動結單',
+      remark: '自提订单自动结单',
       extraTimestampCol: 'completed_at',
       now,
     });
@@ -804,7 +804,7 @@ export class AdminService {
     return this.getOrderDetail(order.id);
   }
 
-  // ====== 退款審批與主動退款 ======
+  // ====== 退款审批与主动退款 ======
   async listRefunds(status?: string, page = 1, pageSize = 30): Promise<{ items: AdminRefundItemDto[]; total: number }> {
     const safePage = Math.max(1, page);
     const safeSize = Math.min(50, Math.max(1, pageSize));
@@ -832,12 +832,12 @@ export class AdminService {
 
   async approveRefund(refundId: number, admin: AuthenticatedAdmin, handleRemark?: string): Promise<OrderDetailDto> {
     const refund = await this.adminRepo.findRefundById(refundId);
-    if (!refund) throw new AppError(404, 'NOT_FOUND', '退款申請單不存在');
+    if (!refund) throw new AppError(404, 'NOT_FOUND', '退款申请单不存在');
     if (refund.status !== 'PENDING') {
-      throw new AppError(409, 'INVALID_ORDER_STATE', '該退款申請已處理完成');
+      throw new AppError(409, 'INVALID_ORDER_STATE', '该退款申请已处理完成');
     }
     const detail = await this.orderRepo.findOrderWithDetails(refund.order_id);
-    if (!detail) throw new AppError(404, 'NOT_FOUND', '關聯訂單不存在');
+    if (!detail) throw new AppError(404, 'NOT_FOUND', '关联订单不存在');
 
     await paymentProvider.createMockRefund({
       orderNo: detail.order.order_no,
@@ -852,7 +852,7 @@ export class AdminService {
       adminId: admin.id,
       adminRole: admin.role,
       adminName: admin.displayName,
-      handleRemark: handleRemark?.trim() || '同意退款，原路模擬退回並已恢復庫存',
+      handleRemark: handleRemark?.trim() || '同意退款，原路模拟退回并已恢复库存',
       now: nowIso(),
     });
     return this.getOrderDetail(detail.order.id);
@@ -860,12 +860,12 @@ export class AdminService {
 
   async rejectRefund(refundId: number, admin: AuthenticatedAdmin, handleRemark: string): Promise<OrderDetailDto> {
     const refund = await this.adminRepo.findRefundById(refundId);
-    if (!refund) throw new AppError(404, 'NOT_FOUND', '退款申請單不存在');
+    if (!refund) throw new AppError(404, 'NOT_FOUND', '退款申请单不存在');
     if (refund.status !== 'PENDING') {
-      throw new AppError(409, 'INVALID_ORDER_STATE', '該退款申請已處理完成');
+      throw new AppError(409, 'INVALID_ORDER_STATE', '该退款申请已处理完成');
     }
     const detail = await this.orderRepo.findOrderWithDetails(refund.order_id);
-    if (!detail) throw new AppError(404, 'NOT_FOUND', '關聯訂單不存在');
+    if (!detail) throw new AppError(404, 'NOT_FOUND', '关联订单不存在');
 
     const restoreStatus: OrderStatus = detail.order.previous_status ?? 'PREPARING';
     await this.adminRepo.rejectRefundAtomically({
@@ -883,9 +883,9 @@ export class AdminService {
 
   async directRefundOrder(orderId: number, admin: AuthenticatedAdmin, reason: string): Promise<OrderDetailDto> {
     const detail = await this.orderRepo.findOrderWithDetails(orderId);
-    if (!detail) throw new AppError(404, 'NOT_FOUND', '訂單不存在');
+    if (!detail) throw new AppError(404, 'NOT_FOUND', '订单不存在');
     if (['CANCELLED', 'REFUNDED'].includes(detail.order.status)) {
-      throw new AppError(409, 'INVALID_ORDER_STATE', '該訂單已取消或已退款');
+      throw new AppError(409, 'INVALID_ORDER_STATE', '该订单已取消或已退款');
     }
 
     const refundNo = generateRefundNo();
@@ -908,7 +908,7 @@ export class AdminService {
     return this.getOrderDetail(orderId);
   }
 
-  // ====== 營銷與門店設置 ======
+  // ====== 营销与门店设置 ======
   async listCoupons(): Promise<AdminCouponStatsDto[]> {
     const rows = await this.adminRepo.listAdminCoupons();
     return rows.map((c) => ({
@@ -973,7 +973,7 @@ export class AdminService {
     }>,
   ) {
     const updated = await this.adminRepo.updateCoupon(id, input, nowIso());
-    if (!updated) throw new AppError(404, 'NOT_FOUND', '優惠券不存在');
+    if (!updated) throw new AppError(404, 'NOT_FOUND', '优惠券不存在');
     return updated;
   }
 
@@ -1090,7 +1090,7 @@ export class AdminService {
     return this.storeService.getPublicSettings();
   }
 
-  // ====== 數據看板 ======
+  // ====== 数据看板 ======
   async getDashboardSummary(admin: AuthenticatedAdmin): Promise<DashboardSummaryDto> {
     const timeStatus = getStoreTimeStatus('08:00', '20:00', this.timezoneOffsetMinutes);
     const localDayStartMs =

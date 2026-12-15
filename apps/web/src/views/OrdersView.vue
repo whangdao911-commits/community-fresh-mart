@@ -1,19 +1,19 @@
 <template>
   <div class="page-body">
-    <van-nav-bar title="我的訂單" />
-    <van-tabs v-model:active="activeTab" sticky color="#16a34a" @change="loadOrders">
+    <van-nav-bar title="我的订单" />
+    <van-tabs v-model:active="activeTab" sticky color="#0071e3" @change="loadOrders">
       <van-tab title="全部" name="ALL" />
-      <van-tab title="待確認" name="PENDING_CONFIRM" />
-      <van-tab title="備貨中" name="PREPARING" />
+      <van-tab title="待确认" name="PENDING_CONFIRM" />
+      <van-tab title="备货中" name="PREPARING" />
       <van-tab title="配送/待自提" name="IN_FULFILLMENT" />
       <van-tab title="已完成" name="COMPLETED" />
-      <van-tab title="售後/取消" name="AFTER_SALES" />
+      <van-tab title="售后/取消" name="AFTER_SALES" />
     </van-tabs>
 
     <div class="orders-wrap">
-      <van-loading v-if="loading" vertical style="padding: 40px 0">載入訂單中...</van-loading>
-      <van-empty v-else-if="orders.length === 0" description="暫無相關訂單">
-        <van-button round size="small" type="primary" @click="router.push('/')">去挑選新鮮食材</van-button>
+      <van-loading v-if="loading" vertical style="padding: 40px 0">加载订单中...</van-loading>
+      <van-empty v-else-if="orders.length === 0" description="暂无相关订单">
+        <van-button round size="small" type="primary" @click="router.push('/')">去挑选新鲜食材</van-button>
       </van-empty>
 
       <div
@@ -36,7 +36,7 @@
 
         <div v-if="ord.isNextDay" style="margin-bottom: 8px">
           <span class="next-day-badge">
-            <van-icon name="clock-o" /> 次日處理（預計 {{ ord.scheduledDate }}）
+            <van-icon name="clock-o" /> 次日处理（预计 {{ ord.scheduledDate }}）
           </span>
         </div>
 
@@ -53,11 +53,11 @@
 
         <div class="ord-foot">
           <div v-if="ord.pickupCode" class="pickup-mini">
-            自提碼：<strong>{{ ord.pickupCode }}</strong>
+            自提码：<strong>{{ ord.pickupCode }}</strong>
           </div>
           <div v-else class="ord-time">{{ formatTime(ord.createdAt) }}</div>
           <div>
-            <span style="font-size: 12px; color: #64748b">共 {{ ord.itemCount }} 件 實付 </span>
+            <span style="font-size: 12px; color: #64748b">共 {{ ord.itemCount }} 件 实付 </span>
             <span class="price-text" style="font-size: 16px">${{ formatYuan(ord.payableCents) }}</span>
           </div>
         </div>
@@ -88,7 +88,7 @@ const loading = ref(true);
 const orders = ref<OrderListItemDto[]>([]);
 
 function formatTime(iso: string) {
-  return new Date(iso).toLocaleString('zh-Hant', { hour12: false });
+  return new Date(iso).toLocaleString('zh-CN', { hour12: false });
 }
 
 async function loadOrders() {
@@ -99,7 +99,7 @@ async function loadOrders() {
     });
     orders.value = data;
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '載入訂單失敗');
+    showFailToast(err instanceof Error ? err.message : '加载订单失败');
   } finally {
     loading.value = false;
   }
@@ -145,7 +145,7 @@ onMounted(async () => {
 .ord-status {
   font-size: 13px;
   font-weight: 700;
-  color: #16a34a;
+  color: #0071e3;
 }
 
 .ord-status.cancelled,
@@ -207,8 +207,8 @@ onMounted(async () => {
 }
 
 .pickup-mini {
-  background: #ecfdf5;
-  color: #15803d;
+  background: rgba(0, 113, 227, 0.08);
+  color: #0071e3;
   padding: 3px 8px;
   border-radius: 6px;
   font-size: 12px;

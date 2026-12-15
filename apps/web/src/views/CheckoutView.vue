@@ -1,19 +1,19 @@
 <template>
   <div class="checkout-page">
-    <van-nav-bar title="確認下單" left-arrow fixed placeholder @click-left="router.back()" />
+    <van-nav-bar title="确认下单" left-arrow fixed placeholder @click-left="router.back()" />
 
-    <van-loading v-if="loading" vertical style="padding: 60px 0">正在計算運費與優惠...</van-loading>
+    <van-loading v-if="loading" vertical style="padding: 60px 0">正在计算运费与优惠...</van-loading>
 
     <template v-else-if="preview">
-      <!-- 非營業時間「次日處理」提示 -->
+      <!-- 非营业时间「次日处理」提示 -->
       <div v-if="preview.isNextDay" class="next-day-banner">
         <van-icon name="clock-o" size="16" />
         <span>
-          當前非營業時間（{{ preview.openTime }}–{{ preview.closeTime }}），本單將自動標記為<strong>「次日處理」</strong>（預計 {{ preview.scheduledDate }} 優先處理）
+          当前非营业时间（{{ preview.openTime }}–{{ preview.closeTime }}），本单将自动标记为<strong>「次日处理」</strong>（预计 {{ preview.scheduledDate }} 优先处理）
         </span>
       </div>
 
-      <!-- 配送方式切換 -->
+      <!-- 配送方式切换 -->
       <div class="section-pad">
         <div class="fresh-card fulfill-card">
           <div class="fulfill-tabs">
@@ -31,11 +31,11 @@
               :class="{ active: fulfillmentType === 'PICKUP' }"
               @click="switchFulfillment('PICKUP')"
             >
-              <van-icon name="shop-o" /> 到店自提（0運費）
+              <van-icon name="shop-o" /> 到店自提（0运费）
             </button>
           </div>
 
-          <!-- 本地配送資訊 -->
+          <!-- 本地配送信息 -->
           <div v-if="fulfillmentType === 'DELIVERY'" class="fulfill-body">
             <div v-if="savedAddresses.length > 0" class="saved-addr-row">
               <span class="mini-label">常用地址快速填入：</span>
@@ -52,36 +52,36 @@
                 </van-tag>
               </div>
             </div>
-            <van-field v-model="contactName" label="收貨人" placeholder="請輸入您的姓名" required />
-            <van-field v-model="contactPhone" label="手機號" type="tel" placeholder="請輸入聯繫手機號" required />
+            <van-field v-model="contactName" label="收货人" placeholder="请输入您的姓名" required />
+            <van-field v-model="contactPhone" label="手机号" type="tel" placeholder="请输入联系手机号" required />
             <van-field
               v-model="deliveryAddress"
-              label="收貨地址"
-              placeholder="如：陽光花園 3 棟 2 單元 502"
+              label="收货地址"
+              placeholder="如：阳光花园 3 栋 2 单元 502"
               required
             />
           </div>
 
-          <!-- 到店自提資訊 -->
+          <!-- 到店自提信息 -->
           <div v-else class="fulfill-body">
             <div class="pickup-store-box">
-              <div class="pickup-title"><van-icon name="location-o" color="#16a34a" /> 自提門店地址</div>
+              <div class="pickup-title"><van-icon name="location-o" color="#0071e3" /> 自提门店地址</div>
               <div class="pickup-addr">{{ preview.storeAddress }}</div>
               <div class="pickup-sub">
-                營業時間 {{ preview.openTime }}–{{ preview.closeTime }} · 門店電話 {{ preview.storePhone }}
+                营业时间 {{ preview.openTime }}–{{ preview.closeTime }} · 门店电话 {{ preview.storePhone }}
               </div>
-              <div class="pickup-tip">下單成功後將自動生成 6 位自提碼，憑碼到店取貨！</div>
+              <div class="pickup-tip">下单成功后将自动生成 6 位自提码，凭码到店取货！</div>
             </div>
-            <van-field v-model="contactName" label="取貨人" placeholder="請輸入取貨人姓名" required />
-            <van-field v-model="contactPhone" label="手機號" type="tel" placeholder="用於接收自提碼與找回訂單" required />
+            <van-field v-model="contactName" label="取货人" placeholder="请输入取货人姓名" required />
+            <van-field v-model="contactPhone" label="手机号" type="tel" placeholder="用于接收自提码与找回订单" required />
           </div>
         </div>
       </div>
 
-      <!-- 商品清單 -->
+      <!-- 商品清单 -->
       <div class="section-pad">
         <div class="fresh-card card-pad">
-          <div class="card-title">商品明細（共 {{ totalQty }} 件）</div>
+          <div class="card-title">商品明细（共 {{ totalQty }} 件）</div>
           <div v-for="item in preview.items" :key="item.skuId" class="line-item">
             <img :src="item.coverImage" :alt="item.productName" class="line-thumb" />
             <div class="line-info">
@@ -93,53 +93,53 @@
         </div>
       </div>
 
-      <!-- 優惠券與下單備註 -->
+      <!-- 优惠券与下单备注 -->
       <div class="section-pad">
         <div class="fresh-card">
           <van-cell
-            title="優惠券"
+            title="优惠券"
             is-link
             :value="couponCellValue"
             @click="couponPopupVisible = true"
           />
           <van-field
             v-model="buyerRemark"
-            label="下單備註"
+            label="下单备注"
             type="textarea"
             rows="2"
             maxlength="200"
             show-word-limit
-            placeholder="例如：挑嫩一點的青菜、配送放門口即可..."
+            placeholder="例如：挑嫩一点的青菜、配送放门口即可..."
           />
         </div>
       </div>
 
-      <!-- 費用明細 -->
+      <!-- 费用明细 -->
       <div class="section-pad">
         <div class="fresh-card card-pad fee-box">
           <div class="fee-row">
-            <span>商品總額</span>
+            <span>商品总额</span>
             <span>${{ formatYuan(preview.itemsTotalCents) }}</span>
           </div>
           <div class="fee-row">
             <span>
-              {{ fulfillmentType === 'PICKUP' ? '到店自提運費' : '本地配送費' }}
-              <small v-if="fulfillmentType === 'DELIVERY' && preview.deliveryFeeCents === 0 && preview.freeDeliveryEnabled" style="color: #16a34a">
-                （已滿額免運）
+              {{ fulfillmentType === 'PICKUP' ? '到店自提运费' : '本地配送费' }}
+              <small v-if="fulfillmentType === 'DELIVERY' && preview.deliveryFeeCents === 0 && preview.freeDeliveryEnabled" style="color: #0071e3">
+                （已满额免运）
               </small>
             </span>
             <span>${{ formatYuan(preview.deliveryFeeCents) }}</span>
           </div>
           <div v-if="preview.discountCents > 0" class="fee-row">
-            <span>優惠券抵扣</span>
+            <span>优惠券抵扣</span>
             <span style="color: #dc2626">-${{ formatYuan(preview.discountCents) }}</span>
           </div>
           <div class="fee-row">
-            <span>本單預計贈送積分</span>
-            <span style="color: #16a34a">+{{ preview.estimatedEarnedPoints }} 積分</span>
+            <span>本单预计赠送积分</span>
+            <span style="color: #0071e3">+{{ preview.estimatedEarnedPoints }} 积分</span>
           </div>
           <div class="fee-total">
-            <span>應付金額</span>
+            <span>应付金额</span>
             <span class="price-text" style="font-size: 20px">
               <span class="price-yuan">$</span>{{ formatYuan(preview.payableCents) }}
             </span>
@@ -147,10 +147,10 @@
         </div>
       </div>
 
-      <!-- 底部提交欄 -->
+      <!-- 底部提交栏 -->
       <div class="checkout-bar">
         <div>
-          <div style="font-size: 11px; color: #64748b">實付金額</div>
+          <div style="font-size: 11px; color: #64748b">实付金额</div>
           <div class="price-text" style="font-size: 22px">
             <span class="price-yuan">$</span>{{ formatYuan(preview.payableCents) }}
           </div>
@@ -163,11 +163,11 @@
           style="padding: 0 24px"
           @click="openMockPayDialog"
         >
-          提交訂單並支付
+          提交订单并支付
         </van-button>
       </div>
 
-      <!-- 選擇優惠券彈窗 -->
+      <!-- 选择优惠券弹窗 -->
       <van-popup
         v-model:show="couponPopupVisible"
         position="bottom"
@@ -176,13 +176,13 @@
         :style="{ maxWidth: '480px', margin: '0 auto', left: 0, right: 0, maxHeight: '70vh' }"
       >
         <div class="coupon-popup">
-          <div class="popup-title">選擇優惠券</div>
+          <div class="popup-title">选择优惠券</div>
           <van-empty
             v-if="preview.availableCoupons.length === 0"
-            description="暫無已領取的可用優惠券"
+            description="暂无已领取的可用优惠券"
           >
             <van-button size="small" round type="primary" @click="router.push('/coupons')">
-              去領券中心
+              去领券中心
             </van-button>
           </van-empty>
           <div v-else class="coupon-list">
@@ -191,8 +191,8 @@
               :class="{ active: selectedCustomerCouponId === null }"
               @click="pickCoupon(null)"
             >
-              <span>不使用優惠券</span>
-              <van-icon v-if="selectedCustomerCouponId === null" name="success" color="#16a34a" />
+              <span>不使用优惠券</span>
+              <van-icon v-if="selectedCustomerCouponId === null" name="success" color="#0071e3" />
             </div>
             <div
               v-for="c in preview.availableCoupons"
@@ -207,14 +207,14 @@
               <div>
                 <div class="coupon-opt-name">{{ c.couponName }}</div>
                 <div class="coupon-opt-sub">
-                  <template v-if="c.usable">本單立省 ${{ formatYuan(c.discountCents) }}</template>
+                  <template v-if="c.usable">本单立省 ${{ formatYuan(c.discountCents) }}</template>
                   <template v-else>{{ c.unusableReason }}</template>
                 </div>
               </div>
               <van-icon
                 v-if="selectedCustomerCouponId === c.customerCouponId"
                 name="success"
-                color="#16a34a"
+                color="#0071e3"
               />
             </div>
           </div>
@@ -277,7 +277,7 @@ const couponCellValue = computed(() => {
     return `-$${formatYuan(preview.value.discountCents)}`;
   }
   const usableCount = preview.value.availableCoupons.filter((c) => c.usable).length;
-  return usableCount > 0 ? `${usableCount} 張可用` : '無可用優惠券';
+  return usableCount > 0 ? `${usableCount} 张可用` : '无可用优惠券';
 });
 
 async function loadPreview() {
@@ -294,7 +294,7 @@ async function loadPreview() {
     preview.value = data;
     selectedCustomerCouponId.value = data.selectedCustomerCouponId;
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '結算試算失敗');
+    showFailToast(err instanceof Error ? err.message : '结算试算失败');
     if (!preview.value) {
       router.replace('/cart');
     }
@@ -323,29 +323,29 @@ function applyAddress(addr: CustomerAddressDto) {
 
 async function openMockPayDialog() {
   if (!contactName.value.trim()) {
-    showFailToast('請填寫聯繫人姓名');
+    showFailToast('请填写联系人姓名');
     return;
   }
   if (!contactPhone.value.trim() || contactPhone.value.trim().length < 6) {
-    showFailToast('請填寫正確的聯繫手機號');
+    showFailToast('请填写正确的联系手机号');
     return;
   }
   if (fulfillmentType.value === 'DELIVERY' && !deliveryAddress.value.trim()) {
-    showFailToast('請填寫社區詳細收貨地址');
+    showFailToast('请填写社区详细收货地址');
     return;
   }
   if (!preview.value) return;
 
   try {
     await showConfirmDialog({
-      title: '模擬支付確認',
+      title: '模拟支付确认',
       message:
-        `本系統使用模擬支付（預留真實支付對接位）。\n` +
-        `履約方式：${fulfillmentType.value === 'PICKUP' ? '到店自提' : '本地配送'}\n` +
-        `實付金額：$${formatYuan(preview.value.payableCents)}` +
-        (preview.value.isNextDay ? '\n（非營業時間，訂單將標記為「次日處理」）' : ''),
-      confirmButtonText: '確認模擬支付',
-      cancelButtonText: '再檢查一下',
+        `本系统使用模拟支付（预留真实支付对接位）。\n` +
+        `履约方式：${fulfillmentType.value === 'PICKUP' ? '到店自提' : '本地配送'}\n` +
+        `实付金额：$${formatYuan(preview.value.payableCents)}` +
+        (preview.value.isNextDay ? '\n（非营业时间，订单将标记为「次日处理」）' : ''),
+      confirmButtonText: '确认模拟支付',
+      cancelButtonText: '再检查一下',
     });
   } catch {
     return;
@@ -366,10 +366,10 @@ async function openMockPayDialog() {
       },
     });
     await Promise.all([guestStore.fetchCart(), guestStore.refreshProfile()]);
-    showSuccessToast('下單並模擬支付成功！');
+    showSuccessToast('下单并模拟支付成功！');
     router.replace(`/orders/${data.id}`);
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '下單失敗');
+    showFailToast(err instanceof Error ? err.message : '下单失败');
   } finally {
     submitting.value = false;
   }
@@ -439,7 +439,7 @@ onMounted(async () => {
 
 .fulfill-tab.active {
   background: #ffffff;
-  color: #16a34a;
+  color: #0071e3;
   box-shadow: 0 2px 6px rgba(22, 101, 52, 0.1);
 }
 
@@ -467,14 +467,14 @@ onMounted(async () => {
   margin: 8px 14px;
   padding: 12px;
   border-radius: 10px;
-  background: #ecfdf5;
-  border: 1px solid #bbf7d0;
+  background: rgba(0, 113, 227, 0.07);
+  border: 1px solid rgba(0, 113, 227, 0.18);
 }
 
 .pickup-title {
   font-size: 12px;
   font-weight: 700;
-  color: #166534;
+  color: #0066cc;
 }
 
 .pickup-addr {
@@ -491,7 +491,7 @@ onMounted(async () => {
 
 .pickup-tip {
   font-size: 11px;
-  color: #15803d;
+  color: #0071e3;
   margin-top: 6px;
   font-weight: 600;
 }
@@ -602,8 +602,8 @@ onMounted(async () => {
 }
 
 .coupon-opt.active {
-  border-color: #16a34a;
-  background: #ecfdf5;
+  border-color: #0071e3;
+  background: rgba(0, 113, 227, 0.07);
 }
 
 .coupon-opt.disabled {

@@ -28,7 +28,7 @@ cartRoutes.get('/', async (c) => {
 cartRoutes.post('/items', async (c) => {
   const parsed = addCartSchema.safeParse(await c.req.json().catch(() => ({})));
   if (!parsed.success) {
-    throw new AppError(400, 'VALIDATION_ERROR', '加購參數無效');
+    throw new AppError(400, 'VALIDATION_ERROR', '加购参数无效');
   }
   const service = new CartService(c.env.DB);
   const summary = await service.addItem(c.get('customer').id, parsed.data.skuId, parsed.data.quantity);
@@ -38,11 +38,11 @@ cartRoutes.post('/items', async (c) => {
 cartRoutes.patch('/items/:id', async (c) => {
   const id = Number(c.req.param('id'));
   if (!Number.isInteger(id) || id <= 0) {
-    throw new AppError(400, 'VALIDATION_ERROR', '購物車項 ID 無效');
+    throw new AppError(400, 'VALIDATION_ERROR', '购物车项 ID 无效');
   }
   const parsed = updateCartSchema.safeParse(await c.req.json().catch(() => ({})));
   if (!parsed.success) {
-    throw new AppError(400, 'VALIDATION_ERROR', '更新參數無效');
+    throw new AppError(400, 'VALIDATION_ERROR', '更新参数无效');
   }
   const service = new CartService(c.env.DB);
   const summary = await service.updateItem(c.get('customer').id, id, parsed.data);
@@ -52,7 +52,7 @@ cartRoutes.patch('/items/:id', async (c) => {
 cartRoutes.delete('/items/:id', async (c) => {
   const id = Number(c.req.param('id'));
   if (!Number.isInteger(id) || id <= 0) {
-    throw new AppError(400, 'VALIDATION_ERROR', '購物車項 ID 無效');
+    throw new AppError(400, 'VALIDATION_ERROR', '购物车项 ID 无效');
   }
   const service = new CartService(c.env.DB);
   const summary = await service.deleteItem(c.get('customer').id, id);

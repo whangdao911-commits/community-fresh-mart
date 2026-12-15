@@ -1,14 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 320">
-  <rect width="800" height="320" rx="16" fill="#6E1E2A"/>
-  <rect x="520" y="0" width="280" height="320" fill="#832533"/>
-  <rect x="0" y="312" width="800" height="8" fill="#E3B44C"/>
-  <rect x="44" y="42" width="166" height="30" rx="4" fill="none" stroke="#E3B44C" stroke-width="1.5"/>
-  <text x="127" y="62" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#E3B44C">時令鮮果精選</text>
-  <text x="44" y="138" font-family="serif" font-size="44" font-weight="900" fill="#FFFFFF">丹東紅顏草莓現摘</text>
-  <text x="44" y="186" font-family="sans-serif" font-size="20" fill="#F4D8DC">顆顆挑選甜潤多汁，下單鎖定新鮮庫存</text>
-  <rect x="44" y="224" width="136" height="44" rx="8" fill="#E3B44C"/>
-  <text x="112" y="252" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="700" fill="#1B241E">查看詳情</text>
-  <circle cx="660" cy="158" r="96" fill="rgba(255,255,255,0.08)" stroke="#E3B44C" stroke-opacity="0.35" stroke-width="1.5"/>
-  <text x="635" y="176" text-anchor="middle" font-size="82">🍓</text>
-  <text x="708" y="206" text-anchor="middle" font-size="54">🍎</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 340">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fbfbfd"/>
+      <stop offset="100%" stop-color="#f2f2f7"/>
+    </linearGradient>
+    <radialGradient id="gl" cx="78%" cy="50%" r="42%">
+      <stop offset="0%" stop-color="#ff375f" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#ff375f" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="340" rx="22" fill="url(#bg)"/>
+  <rect width="800" height="340" rx="22" fill="url(#gl)"/>
+  <rect x="44" y="42" width="188" height="32" rx="16" fill="rgba(255,55,95,0.10)"/>
+  <text x="138" y="63" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="14" font-weight="600" fill="#d70015">时令限定</text>
+  <text x="44" y="142" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="44" font-weight="700" letter-spacing="-1" fill="#1d1d1f">丹东红颜草莓。</text>
+  <text x="44" y="190" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="20" fill="#6e6e73">自然奶油果香，颗颗精挑细选，鲜甜上市。</text>
+  <rect x="44" y="232" width="136" height="44" rx="22" fill="#1d1d1f"/>
+  <text x="112" y="260" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="600" fill="#ffffff">查看详情</text>
+  <text x="635" y="196" text-anchor="middle" font-size="96">🍓</text>
+  <text x="714" y="222" text-anchor="middle" font-size="56">🍎</text>
 </svg>

@@ -25,7 +25,7 @@ export interface AdminUserRow {
 export class AdminRepository {
   constructor(private readonly db: D1Database) {}
 
-  // ====== 賬號與權限 ======
+  // ====== 账号与权限 ======
   async findAdminByUsername(username: string): Promise<AdminUserRow | null> {
     return this.db
       .prepare('SELECT * FROM admin_users WHERE username = ?')
@@ -104,7 +104,7 @@ export class AdminRepository {
       .first<AdminUserRow>();
   }
 
-  // ====== 分類管理 ======
+  // ====== 分类管理 ======
   async listAllCategories() {
     const res = await this.db
       .prepare(
@@ -172,7 +172,7 @@ export class AdminRepository {
     return (res.meta.changes ?? 0) > 0;
   }
 
-  // ====== 商品與 SKU 管理 ======
+  // ====== 商品与 SKU 管理 ======
   async listAdminProducts(params: {
     categoryId?: number;
     status?: ProductStatus;
@@ -462,7 +462,7 @@ export class AdminRepository {
             this.db
               .prepare(
                 `INSERT INTO inventory_logs (sku_id, change_type, delta, stock_after, operator_admin_id, remark, created_at)
-                 VALUES (?, 'MANUAL_ADJUST', ?, ?, ?, '編輯商品調整庫存', ?)`,
+                 VALUES (?, 'MANUAL_ADJUST', ?, ?, ?, '编辑商品调整库存', ?)`,
               )
               .bind(s.id, delta, s.stock, input.adminId, input.now),
           );
@@ -491,7 +491,7 @@ export class AdminRepository {
       }
     }
 
-    // 未在提交列表中的舊規格設為停用（保留歷史訂單外鍵）
+    // 未在提交列表中的旧规格设为停用（保留历史订单外键）
     for (const oldId of existingMap.keys()) {
       if (!incomingIds.has(oldId)) {
         stmts.push(
@@ -614,7 +614,7 @@ export class AdminRepository {
     return { items: rows.results, total: countRow?.total ?? 0 };
   }
 
-  // ====== 訂單與配送管理 ======
+  // ====== 订单与配送管理 ======
   async listAdminOrders(params: {
     orderNo?: string;
     phone?: string;
@@ -750,7 +750,7 @@ export class AdminRepository {
           params.adminName,
           params.currentStatus,
           params.currentStatus,
-          `更新商家備註：${params.sellerRemark}`,
+          `更新商家备注：${params.sellerRemark}`,
           params.now,
         ),
     ]);
@@ -873,8 +873,8 @@ export class AdminRepository {
     const logAction = params.deliveryStatus === 'DELIVERED' ? 'DELIVERY_SIGNED' : 'UPDATE_DELIVERY';
     const logRemark =
       params.deliveryStatus === 'DELIVERED'
-        ? `配送員 ${params.courierName}（${params.courierPhone}）已完成簽收${params.signRemark ? `：${params.signRemark}` : ''}`
-        : `指派配送員 ${params.courierName}（${params.courierPhone}），配送狀態：${params.deliveryStatus}`;
+        ? `配送员 ${params.courierName}（${params.courierPhone}）已完成签收${params.signRemark ? `：${params.signRemark}` : ''}`
+        : `指派配送员 ${params.courierName}（${params.courierPhone}），配送状态：${params.deliveryStatus}`;
 
     stmts.push(
       this.db
@@ -922,7 +922,7 @@ export class AdminRepository {
     ]);
   }
 
-  // ====== 退款管理與原子恢復庫存 ======
+  // ====== 退款管理与原子恢复库存 ======
   async listRefunds(status?: string, limit = 50, offset = 0) {
     const conditions: string[] = ['1 = 1'];
     const bindings: unknown[] = [];
@@ -991,7 +991,7 @@ export class AdminRepository {
         .bind(params.now, params.order.id),
     ];
 
-    // 恢復庫存並記錄流水（避免重複恢復）
+    // 恢复库存并记录流水（避免重复恢复）
     if (params.refund.stock_restored === 0) {
       for (const item of params.items) {
         stmts.push(
@@ -1016,14 +1016,14 @@ export class AdminRepository {
               item.sku_id,
               params.order.id,
               params.adminId,
-              `退款通過自動恢復庫存 (${params.order.order_no})`,
+              `退款通过自动恢复库存 (${params.order.order_no})`,
               params.now,
             ),
         );
       }
     }
 
-    // 扣回本單贈送積分
+    // 扣回本单赠送积分
     if (params.order.earned_points > 0) {
       stmts.push(
         this.db
@@ -1041,7 +1041,7 @@ export class AdminRepository {
             -params.order.earned_points,
             params.order.customer_id,
             params.order.id,
-            `訂單 ${params.order.order_no} 退款扣回積分`,
+            `订单 ${params.order.order_no} 退款扣回积分`,
             params.now,
           ),
       );
@@ -1059,7 +1059,7 @@ export class AdminRepository {
           params.adminId,
           params.adminName,
           params.order.status,
-          `同意退款並回補庫存：${params.handleRemark}`,
+          `同意退款并回补库存：${params.handleRemark}`,
           params.now,
         ),
     );
@@ -1099,7 +1099,7 @@ export class AdminRepository {
           params.adminName,
           params.order.status,
           params.restoreStatus,
-          `駁回退款申請：${params.handleRemark}`,
+          `驳回退款申请：${params.handleRemark}`,
           params.now,
         ),
     ]);
@@ -1119,7 +1119,7 @@ export class AdminRepository {
       this.db
         .prepare(
           `INSERT INTO refunds (refund_no, order_id, amount_cents, reason, status, stock_restored, handled_by, handle_remark, requested_at, handled_at)
-           VALUES (?, ?, ?, ?, 'APPROVED', 1, ?, '老闆主動退款並恢復庫存', ?, ?)`,
+           VALUES (?, ?, ?, ?, 'APPROVED', 1, ?, '老板主动退款并恢复库存', ?, ?)`,
         )
         .bind(params.refundNo, params.order.id, params.order.payable_cents, params.reason, params.adminId, params.now, params.now),
       this.db
@@ -1150,7 +1150,7 @@ export class AdminRepository {
             item.sku_id,
             params.order.id,
             params.adminId,
-            `商家主動退款恢復庫存 (${params.order.order_no})`,
+            `商家主动退款恢复库存 (${params.order.order_no})`,
             params.now,
           ),
       );
@@ -1173,7 +1173,7 @@ export class AdminRepository {
             -params.order.earned_points,
             params.order.customer_id,
             params.order.id,
-            `訂單 ${params.order.order_no} 退款扣回積分`,
+            `订单 ${params.order.order_no} 退款扣回积分`,
             params.now,
           ),
       );
@@ -1191,7 +1191,7 @@ export class AdminRepository {
     await this.db.batch(stmts);
   }
 
-  // ====== 營銷：優惠券、Banner、公告、運費與門店設定 ======
+  // ====== 营销：优惠券、Banner、公告、运费与门店设定 ======
   async listAdminCoupons() {
     const res = await this.db
       .prepare(
@@ -1483,7 +1483,7 @@ export class AdminRepository {
       .run();
   }
 
-  // ====== 數據看板 ======
+  // ====== 数据看板 ======
   async getDashboardMetrics(todayUtcStart: string, todayUtcEnd: string) {
     const [todayStats, statusCounts, pendingRefunds, lowStockCount] = await Promise.all([
       this.db

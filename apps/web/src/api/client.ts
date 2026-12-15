@@ -63,7 +63,7 @@ export async function apiRequest<T>(
   const json = (await res.json().catch(() => null)) as ApiResponse<T> | null;
   if (!res.ok || !json || json.code !== 'OK') {
     throw new ApiClientError(
-      json?.message ?? `請求失敗 (${res.status})`,
+      json?.message ?? `请求失败 (${res.status})`,
       json?.code ?? 'INTERNAL_ERROR',
       res.status,
       json?.data ?? null,

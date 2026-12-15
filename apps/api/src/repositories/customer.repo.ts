@@ -74,7 +74,7 @@ export class CustomerRepository {
     nickname: string | null,
     now: string,
   ): Promise<void> {
-    // 若該手機號未被其他訪客佔用，則自動綁定
+    // 若该手机号未被其他访客占用，则自动绑定
     const existing = await this.findByPhone(phone);
     if (!existing || existing.id === customerId) {
       await this.db

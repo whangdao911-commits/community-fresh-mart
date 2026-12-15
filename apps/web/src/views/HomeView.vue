@@ -1,53 +1,66 @@
 <template>
   <div class="page-body">
-    <!-- 金铲铲雜貨鋪 — 琺瑯深綠 × 黃銅金邊招牌頂欄 -->
-    <header class="shop-signboard">
-      <div class="signboard-row">
-        <div class="brand-lockup">
-          <BrandMark :size="38" />
-          <div>
-            <h1 class="shop-name brand-serif">{{ home?.store.storeName || '金铲铲雜貨鋪' }}</h1>
-            <div class="shop-meta tabular-num">
-              <span>營業 {{ home?.store.openTime || '08:00' }}–{{ home?.store.closeTime || '20:00' }}</span>
-              <span v-if="home?.store.isWithinBusinessHours" class="hours-pill open">營業中</span>
-              <span v-else class="hours-pill closed">次日處理時段</span>
-            </div>
-          </div>
-        </div>
-        <button type="button" class="coupon-pill-btn" @click="router.push('/coupons')">
-          領優惠券
-        </button>
+    <!-- Apple Liquid Glass 粘性顶部导航栏 -->
+    <header class="apple-nav glass-nav">
+      <div class="nav-brand">
+        <BrandMark :size="30" />
+        <span class="nav-title">{{ home?.store.storeName || '金铲铲杂货铺' }}</span>
       </div>
-
-      <div class="search-trigger" role="button" tabindex="0" @click="router.push('/search')">
-        <van-icon name="search" size="16" color="#5e6b62" />
-        <span>搜尋今日鮮蔬、時令水果、雞蛋鮮奶…</span>
+      <div class="nav-right">
+        <span v-if="home?.store.isWithinBusinessHours" class="status-chip open">
+          <span class="live-dot" />
+          <span>营业中</span>
+        </span>
+        <span v-else class="status-chip closed">次日处理</span>
+        <button type="button" class="nav-cta" @click="router.push('/coupons')">领券</button>
       </div>
     </header>
 
-    <!-- 非營業時間提醒條 -->
-    <div v-if="home && !home.store.isWithinBusinessHours" class="closed-alert">
-      <van-icon name="clock-o" />
-      <span>目前時間 {{ home.store.currentLocalTime }} 為非營業時間，現在下單將標記為「次日處理」，明早優先備貨。</span>
+    <!-- iOS Large Title + 原生圆角搜索栏 -->
+    <section class="hero-intro">
+      <h1 class="large-title">{{ home?.store.storeName || '金铲铲杂货铺' }}</h1>
+      <p class="hero-sub tabular-num">
+        营业时间 {{ home?.store.openTime || '08:00' }}–{{ home?.store.closeTime || '20:00' }}
+        ·
+        <template v-if="home?.store.freeDeliveryEnabled">
+          满 ${{ formatYuan(home.store.freeDeliveryThresholdCents) }} 免运配送
+        </template>
+        <template v-else>社区本地配送与到店自提</template>
+      </p>
+
+      <button type="button" class="ios-search" @click="router.push('/search')">
+        <van-icon name="search" size="16" color="#86868b" />
+        <span>搜索新鲜蔬果、时令水果、日常食品</span>
+      </button>
+    </section>
+
+    <!-- 非营业时间精简提醒 -->
+    <div v-if="home && !home.store.isWithinBusinessHours" class="section-pad">
+      <div class="closed-pill">
+        <van-icon name="clock-o" size="15" />
+        <span>目前 {{ home.store.currentLocalTime }} 为非营业时间，下单将自动标记为「次日处理」。</span>
+      </div>
     </div>
 
-    <!-- 門市公告 -->
-    <van-notice-bar
-      v-if="announcementText"
-      left-icon="volume-o"
-      color="#134e36"
-      background="#f1efe6"
-      class="jcc-notice"
-      :text="announcementText"
-    />
+    <!-- 门店公告（静谧单行条） -->
+    <div v-if="announcementText" class="section-pad">
+      <div class="notice-shell">
+        <van-notice-bar
+          left-icon="volume-o"
+          color="#1d1d1f"
+          background="transparent"
+          :text="announcementText"
+        />
+      </div>
+    </div>
 
-    <!-- 首頁主推輪播 -->
+    <!-- Apple Store 风格焦点轮播 -->
     <section class="section-pad">
       <van-swipe
         v-if="home?.banners.length"
-        class="home-swipe"
+        class="apple-swipe"
         :autoplay="4500"
-        indicator-color="#e0b24c"
+        indicator-color="#0071e3"
       >
         <van-swipe-item v-for="b in home.banners" :key="b.id" @click="handleBannerClick(b)">
           <img :src="b.imageUrl" :alt="b.title" class="banner-img" />
@@ -55,57 +68,49 @@
       </van-swipe>
     </section>
 
-    <!-- 履約承諾條（極簡直述，無多餘裝飾） -->
-    <div class="promise-row section-pad">
-      <span>免註冊下單</span>
-      <span class="sep" aria-hidden="true">/</span>
-      <span>到店自提免運費</span>
-      <span class="sep" aria-hidden="true">/</span>
-      <span v-if="home?.store.freeDeliveryEnabled" class="tabular-num">
-        滿 ${{ formatYuan(home.store.freeDeliveryThresholdCents) }} 免運配送
-      </span>
-      <span v-else>本地社區配送</span>
-    </div>
-
-    <!-- 分類陳列架 -->
+    <!-- 统一白色面板：分类入口 + 优惠券/积分（单一面板 + Hairline，遵循 Apple Design Skill） -->
     <section class="section-pad">
-      <div class="fresh-card cat-shelf">
-        <button
-          v-for="cat in home?.categories || []"
-          :key="cat.id"
-          type="button"
-          class="cat-tile"
-          @click="router.push({ path: '/categories', query: { categoryId: String(cat.id) } })"
-        >
-          <img :src="cat.iconUrl || '/images/cat-veg.svg'" :alt="cat.name" class="cat-icon" />
-          <span class="cat-name">{{ cat.name }}</span>
-        </button>
+      <div class="apple-panel">
+        <div class="cat-row">
+          <button
+            v-for="cat in home?.categories || []"
+            :key="cat.id"
+            type="button"
+            class="cat-btn"
+            @click="router.push({ path: '/categories', query: { categoryId: String(cat.id) } })"
+          >
+            <img :src="cat.iconUrl || '/images/cat-veg.svg'" :alt="cat.name" class="cat-icon" />
+            <span class="cat-label">{{ cat.name }}</span>
+          </button>
+        </div>
+
+        <div class="hairline-sep" />
+
+        <div class="utility-split">
+          <button type="button" class="utility-cell" @click="router.push('/coupons')">
+            <div>
+              <div class="u-title">门店优惠券</div>
+              <div class="u-sub">满减券免费领取</div>
+            </div>
+            <van-icon name="coupon-o" size="20" color="#0071e3" />
+          </button>
+          <div class="v-hairline" />
+          <button type="button" class="utility-cell" @click="router.push('/mine/points')">
+            <div>
+              <div class="u-title">我的积分</div>
+              <div class="u-sub tabular-num">{{ guestStore.profile?.pointsBalance ?? 0 }} 分可用</div>
+            </div>
+            <van-icon name="gold-coin-o" size="20" color="#0071e3" />
+          </button>
+        </div>
       </div>
     </section>
 
-    <!-- 禮券與積分雙欄條 -->
-    <section class="section-pad promo-grid">
-      <button type="button" class="promo-tile gold-tile" @click="router.push('/coupons')">
-        <div class="promo-copy">
-          <div class="promo-title">門市優惠券</div>
-          <div class="promo-sub">滿減券與立減券免費領</div>
-        </div>
-        <van-icon name="coupon-o" size="24" color="#9a6b12" />
-      </button>
-      <button type="button" class="promo-tile green-tile" @click="router.push('/mine/points')">
-        <div class="promo-copy">
-          <div class="promo-title">我的消費積分</div>
-          <div class="promo-sub tabular-num">目前餘額 {{ guestStore.profile?.pointsBalance ?? 0 }} 分</div>
-        </div>
-        <van-icon name="gold-coin-o" size="24" color="#134e36" />
-      </button>
-    </section>
-
-    <!-- 今日貨架 -->
-    <section class="section-pad">
-      <div class="shelf-head">
-        <h2 class="brand-serif">今日貨架鮮選</h2>
-        <button type="button" class="all-link" @click="router.push('/categories')">查看全部分類</button>
+    <!-- 今日精选商品网格 -->
+    <section class="section-pad prod-section">
+      <div class="sec-head">
+        <h2>今日鲜选</h2>
+        <button type="button" class="see-all" @click="router.push('/categories')">查看全部</button>
       </div>
 
       <van-skeleton v-if="loading" title :row="6" />
@@ -152,7 +157,7 @@ const pickerVisible = ref(false);
 const activeProduct = ref<ProductListItemDto | null>(null);
 
 const announcementText = computed(() =>
-  (home.value?.announcements ?? []).map((a) => a.content).join('    ｜    '),
+  (home.value?.announcements ?? []).map((a) => a.content).join('     '),
 );
 
 async function loadHome() {
@@ -162,7 +167,7 @@ async function loadHome() {
     home.value = data;
     guestStore.storeSettings = data.store;
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '首頁載入失敗');
+    showFailToast(err instanceof Error ? err.message : '首页加载失败');
   } finally {
     loading.value = false;
   }
@@ -187,142 +192,147 @@ onMounted(loadHome);
 </script>
 
 <style scoped>
-.shop-signboard {
-  background: var(--jcc-green);
-  color: #ffffff;
-  padding: 16px 14px 14px;
-  border-bottom: 3px solid var(--jcc-gold);
-}
-
-.signboard-row {
+.apple-nav {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: 52px;
+  padding: 0 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
 }
 
-.brand-lockup {
+.nav-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-width: 0;
+  gap: 9px;
 }
 
-.shop-name {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 900;
-  line-height: 1.2;
-  color: #faf8f2;
-}
-
-.shop-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 11px;
-  color: #cde0d5;
-  margin-top: 3px;
-}
-
-.hours-pill {
-  padding: 1px 6px;
-  border-radius: 3px;
-  font-size: 10px;
+.nav-title {
+  font-size: 15px;
   font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
 }
 
-.hours-pill.open {
-  background: rgba(224, 178, 76, 0.22);
-  color: #f3cf78;
-  border: 1px solid rgba(224, 178, 76, 0.45);
-}
-
-.hours-pill.closed {
-  background: #faf3e0;
-  color: #8a5e0b;
-}
-
-.coupon-pill-btn {
-  border: 1px solid var(--jcc-gold-bright);
-  background: rgba(224, 178, 76, 0.14);
-  color: #f7dc96;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 6px 11px;
-  border-radius: 6px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.search-trigger {
-  margin-top: 12px;
-  background: #ffffff;
-  color: var(--jcc-muted);
-  border-radius: 8px;
-  height: 38px;
-  padding: 0 12px;
+.nav-right {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
-  cursor: pointer;
 }
 
-.closed-alert {
-  background: var(--jcc-gold-soft);
-  color: #7c5308;
-  font-size: 12px;
-  padding: 8px 14px;
-  display: flex;
+.status-chip {
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  border-bottom: 1px solid var(--jcc-gold-line);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
 }
 
-.jcc-notice {
-  border-bottom: 1px solid var(--jcc-line);
+.status-chip.open {
+  background: var(--green-bg);
+  color: #198738;
+}
+
+.status-chip.closed {
+  background: var(--heat-bg);
+  color: #c85200;
+}
+
+.nav-cta {
+  border: none;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 13px;
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  transition: transform 0.15s var(--ease-out-quart), opacity 0.15s;
+}
+
+.hero-intro {
+  padding: 18px 18px 4px;
+}
+
+.large-title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--text);
+}
+
+.hero-sub {
+  margin: 6px 0 14px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.ios-search {
+  width: 100%;
+  height: 40px;
+  border: none;
+  border-radius: 12px;
+  background: var(--fill-2);
+  color: var(--text-3);
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  text-align: left;
 }
 
 .section-pad {
-  padding: 12px 14px 0;
+  padding: 14px 18px 0;
 }
 
-.home-swipe {
-  border-radius: 12px;
+.closed-pill {
+  background: var(--heat-bg);
+  color: #b54700;
+  border-radius: var(--r-sheet);
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notice-shell {
+  background: var(--surface);
+  border-radius: var(--r-sheet);
+  box-shadow: var(--sh-card);
   overflow: hidden;
-  border: 1px solid var(--jcc-line);
+}
+
+.apple-swipe {
+  border-radius: var(--r-panel);
+  overflow: hidden;
+  box-shadow: var(--sh-panel);
 }
 
 .banner-img {
   width: 100%;
   display: block;
-  aspect-ratio: 800 / 320;
+  aspect-ratio: 800 / 340;
   object-fit: cover;
 }
 
-.promise-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font-size: 11px;
-  color: var(--jcc-muted);
-  padding-top: 10px;
-}
-
-.promise-row .sep {
-  color: #c8c4b7;
-}
-
-.cat-shelf {
+.cat-row {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  padding: 12px 6px;
+  padding: 16px 8px 14px;
   gap: 4px;
 }
 
-.cat-tile {
+.cat-btn {
   border: none;
   background: transparent;
   display: flex;
@@ -330,86 +340,100 @@ onMounted(loadHome);
   align-items: center;
   gap: 6px;
   cursor: pointer;
-  padding: 2px;
+  padding: 4px 2px;
+  transition: transform 0.18s var(--ease-out-quart);
 }
 
 .cat-icon {
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
+  border-radius: var(--r-thumb);
 }
 
-.cat-name {
+.cat-label {
   font-size: 11px;
-  color: var(--jcc-ink);
   font-weight: 600;
+  color: var(--text);
 }
 
-.promo-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+.hairline-sep {
+  height: 1px;
+  background: var(--hairline);
+  margin: 0 16px;
 }
 
-.promo-tile {
-  border-radius: 10px;
-  padding: 12px;
+.utility-split {
+  display: flex;
+  align-items: stretch;
+}
+
+.utility-cell {
+  flex: 1;
+  border: none;
+  background: transparent;
+  padding: 14px 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   text-align: left;
   cursor: pointer;
+  transition: background 0.15s;
 }
 
-.gold-tile {
-  background: var(--jcc-gold-soft);
-  border: 1px solid var(--jcc-gold-line);
+.utility-cell:hover {
+  background: var(--hover);
 }
 
-.green-tile {
-  background: var(--jcc-green-soft);
-  border: 1px solid #c5dccb;
+.v-hairline {
+  width: 1px;
+  background: var(--hairline);
+  margin: 12px 0;
 }
 
-.promo-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--jcc-ink);
+.u-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
 }
 
-.promo-sub {
-  font-size: 11px;
-  color: var(--jcc-muted);
+.u-sub {
+  font-size: 12px;
+  color: var(--text-2);
   margin-top: 2px;
 }
 
-.shelf-head {
+.prod-section {
+  padding-top: 22px;
+}
+
+.sec-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin: 4px 0 10px;
+  margin-bottom: 14px;
 }
 
-.shelf-head h2 {
+.sec-head h2 {
   margin: 0;
-  font-size: 17px;
-  font-weight: 900;
-  color: var(--jcc-ink);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--text);
 }
 
-.all-link {
+.see-all {
   border: none;
   background: transparent;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--jcc-green);
-  padding: 2px 0;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
-  border-bottom: 1px solid rgba(19, 78, 54, 0.35);
+  padding: 4px 0;
 }
 
 .prod-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+  gap: 12px;
 }
 </style>

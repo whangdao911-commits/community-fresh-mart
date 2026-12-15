@@ -47,11 +47,11 @@ export class OrderService {
     let fromCart = false;
 
     if (explicitItems && explicitItems.length > 0) {
-      // 合併重複 SKU
+      // 合并重复 SKU
       const map = new Map<number, number>();
       for (const item of explicitItems) {
         if (item.quantity <= 0) {
-          throw new AppError(400, 'VALIDATION_ERROR', '商品數量必須大於 0');
+          throw new AppError(400, 'VALIDATION_ERROR', '商品数量必须大于 0');
         }
         map.set(item.skuId, (map.get(item.skuId) ?? 0) + item.quantity);
       }
@@ -65,7 +65,7 @@ export class OrderService {
     }
 
     if (requestedLines.length === 0) {
-      throw new AppError(400, 'VALIDATION_ERROR', '請先選擇要結算的商品');
+      throw new AppError(400, 'VALIDATION_ERROR', '请先选择要结算的商品');
     }
 
     const skus = await this.catalogRepo.findSkusWithProductByIds(requestedLines.map((l) => l.skuId));
@@ -74,7 +74,7 @@ export class OrderService {
     const resolvedItems = requestedLines.map((line) => {
       const sku = skuMap.get(line.skuId);
       if (!sku || sku.is_active !== 1 || sku.product_status !== 'ON_SALE' || sku.product_deleted_at) {
-        throw new AppError(409, 'OUT_OF_STOCK', '部分商品已下架，請返回重新選購', {
+        throw new AppError(409, 'OUT_OF_STOCK', '部分商品已下架，请返回重新选购', {
           skuId: line.skuId,
         });
       }
@@ -82,7 +82,7 @@ export class OrderService {
         throw new AppError(
           409,
           'OUT_OF_STOCK',
-          `商品【${sku.product_name} ${sku.spec_name}】庫存不足，僅剩 ${sku.stock} 件`,
+          `商品【${sku.product_name} ${sku.spec_name}】库存不足，仅剩 ${sku.stock} 件`,
           { skuId: sku.id, availableStock: sku.stock },
         );
       }
@@ -114,7 +114,7 @@ export class OrderService {
     ]);
 
     if (!settings) {
-      throw new AppError(500, 'INTERNAL_ERROR', '門店配置不存在');
+      throw new AppError(500, 'INTERNAL_ERROR', '门店配置不存在');
     }
 
     const itemsTotalCents = resolvedItems.reduce((sum, i) => sum + i.subtotalCents, 0);
@@ -159,7 +159,7 @@ export class OrderService {
         throw new AppError(
           409,
           'COUPON_UNAVAILABLE',
-          matched?.unusableReason ? `所選優惠券不可用：${matched.unusableReason}` : '所選優惠券無效或已過期',
+          matched?.unusableReason ? `所选优惠券不可用：${matched.unusableReason}` : '所选优惠券无效或已过期',
         );
       }
       selectedCustomerCouponId = matched.customerCouponId;
@@ -199,9 +199,9 @@ export class OrderService {
   async createOrder(customer: CustomerRow, req: CreateOrderRequest): Promise<OrderDetailDto> {
     if (req.fulfillmentType === 'DELIVERY') {
       if (!req.deliveryAddress || !req.deliveryAddress.trim()) {
-        throw new AppError(400, 'VALIDATION_ERROR', '選擇本地配送時必須填寫收貨地址');
+        throw new AppError(400, 'VALIDATION_ERROR', '选择本地配送时必须填写收货地址');
       }
-      await mapProvider.validateCommunityAddress('本地社區', req.deliveryAddress.trim());
+      await mapProvider.validateCommunityAddress('本地社区', req.deliveryAddress.trim());
     }
 
     const preview = await this.previewCheckout(customer.id, {
@@ -215,7 +215,7 @@ export class OrderService {
     const pickupCode = req.fulfillmentType === 'PICKUP' ? generatePickupCode() : null;
     const now = nowIso();
 
-    // 模擬支付介面（預留真實支付對接位置）
+    // 模拟支付接口（预留真实支付对接位置）
     const mockPayment = await paymentProvider.createMockPayment({
       orderNo,
       amountCents: preview.payableCents,
@@ -249,12 +249,12 @@ export class OrderService {
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       if (msg.includes('CHECK constraint failed') || msg.includes('stock')) {
-        throw new AppError(409, 'OUT_OF_STOCK', '商品剛剛被搶光啦，庫存不足，請重新確認購物車');
+        throw new AppError(409, 'OUT_OF_STOCK', '商品刚刚被抢光啦，库存不足，请重新确认购物车');
       }
       throw err;
     }
 
-    // 靜默將手機號和稱呼關聯到免注冊訪客檔案，方便日後跨設備找回訂單與積分
+    // 静默将手机号和称呼关联到免注册访客文件，方便日后跨设备找回订单与积分
     await this.customerRepo.updateContactInfo(
       customer.id,
       req.contactPhone.trim(),
@@ -262,11 +262,11 @@ export class OrderService {
       now,
     );
 
-    // 模擬發送下單通知短信
+    // 模拟发送下单通知短信
     const smsText =
       req.fulfillmentType === 'PICKUP'
-        ? `您的訂單 ${orderNo} 下單成功，自提碼：${pickupCode}${preview.isNextDay ? '（次日處理）' : ''}`
-        : `您的社區配送訂單 ${orderNo} 已受理${preview.isNextDay ? '（次日處理）' : ''}`;
+        ? `您的订单 ${orderNo} 下单成功，自提码：${pickupCode}${preview.isNextDay ? '（次日处理）' : ''}`
+        : `您的社区配送订单 ${orderNo} 已受理${preview.isNextDay ? '（次日处理）' : ''}`;
     await smsProvider.sendOrderNotification(req.contactPhone.trim(), smsText);
 
     return this.getCustomerOrderDetail(customer.id, createdOrder.id);
@@ -335,7 +335,7 @@ export class OrderService {
   async getCustomerOrderDetail(customerId: number, orderId: number): Promise<OrderDetailDto> {
     const detail = await this.orderRepo.findOrderWithDetails(orderId);
     if (!detail || detail.order.customer_id !== customerId) {
-      throw new AppError(404, 'NOT_FOUND', '訂單不存在');
+      throw new AppError(404, 'NOT_FOUND', '订单不存在');
     }
 
     const { order, items, delivery, refunds, logs } = detail;
@@ -416,10 +416,10 @@ export class OrderService {
   async cancelOrderByCustomer(customer: CustomerRow, orderId: number, reason?: string): Promise<OrderDetailDto> {
     const detail = await this.orderRepo.findOrderWithDetails(orderId);
     if (!detail || detail.order.customer_id !== customer.id) {
-      throw new AppError(404, 'NOT_FOUND', '訂單不存在');
+      throw new AppError(404, 'NOT_FOUND', '订单不存在');
     }
     if (detail.order.status !== 'PENDING_CONFIRM') {
-      throw new AppError(409, 'INVALID_ORDER_STATE', '訂單已確認備貨，如需取消請申請退款');
+      throw new AppError(409, 'INVALID_ORDER_STATE', '订单已确认备货，如需取消请申请退款');
     }
 
     const now = nowIso();
@@ -432,7 +432,7 @@ export class OrderService {
       detail.order,
       detail.items,
       detail.order.contact_name,
-      reason?.trim() || '買家主動取消訂單',
+      reason?.trim() || '买家主动取消订单',
       now,
     );
     return this.getCustomerOrderDetail(customer.id, orderId);
@@ -445,11 +445,11 @@ export class OrderService {
   ): Promise<OrderDetailDto> {
     const detail = await this.orderRepo.findOrderWithDetails(orderId);
     if (!detail || detail.order.customer_id !== customer.id) {
-      throw new AppError(404, 'NOT_FOUND', '訂單不存在');
+      throw new AppError(404, 'NOT_FOUND', '订单不存在');
     }
     const allowed = new Set(['PREPARING', 'DELIVERING', 'READY_FOR_PICKUP', 'COMPLETED']);
     if (!allowed.has(detail.order.status)) {
-      throw new AppError(409, 'INVALID_ORDER_STATE', '當前訂單狀態不可申請退款');
+      throw new AppError(409, 'INVALID_ORDER_STATE', '当前订单状态不可申请退款');
     }
 
     await this.orderRepo.requestRefundAtomically(
@@ -465,10 +465,10 @@ export class OrderService {
   async confirmReceiptByCustomer(customer: CustomerRow, orderId: number): Promise<OrderDetailDto> {
     const detail = await this.orderRepo.findOrderWithDetails(orderId);
     if (!detail || detail.order.customer_id !== customer.id) {
-      throw new AppError(404, 'NOT_FOUND', '訂單不存在');
+      throw new AppError(404, 'NOT_FOUND', '订单不存在');
     }
     if (detail.order.status !== 'DELIVERING' && detail.order.status !== 'READY_FOR_PICKUP') {
-      throw new AppError(409, 'INVALID_ORDER_STATE', '僅配送中或待自提訂單可確認收貨');
+      throw new AppError(409, 'INVALID_ORDER_STATE', '仅配送中或待自提订单可确认收货');
     }
 
     await this.orderRepo.confirmReceiptAtomically(

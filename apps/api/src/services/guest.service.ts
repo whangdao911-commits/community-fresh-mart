@@ -51,7 +51,7 @@ export class GuestService {
 
   async recoverByPhone(currentCustomer: CustomerRow, phone: string, code: string): Promise<GuestProfileDto> {
     if (code.trim() !== MOCK_VERIFICATION_CODE) {
-      throw new AppError(400, 'VALIDATION_ERROR', '模擬驗證碼錯誤（演示環境請輸入 123456）');
+      throw new AppError(400, 'VALIDATION_ERROR', '模拟验证码错误（演示环境请输入 123456）');
     }
 
     const existing = await this.customerRepo.findByPhone(phone);
@@ -59,7 +59,7 @@ export class GuestService {
       return this.getProfile(existing);
     }
 
-    // 該手機號尚未綁定任何訪客，綁定到當前訪客
+    // 该手机号尚未绑定任何访客，绑定到当前访客
     await this.customerRepo.updateContactInfo(currentCustomer.id, phone, null, nowIso());
     const refreshed = await this.customerRepo.findById(currentCustomer.id);
     return this.getProfile(refreshed ?? currentCustomer);
@@ -144,7 +144,7 @@ export class GuestService {
   ): Promise<CustomerAddressDto> {
     const row = await this.customerRepo.updateAddress(customerId, addressId, input, nowIso());
     if (!row) {
-      throw new AppError(404, 'NOT_FOUND', '收貨地址不存在');
+      throw new AppError(404, 'NOT_FOUND', '收货地址不存在');
     }
     return {
       id: row.id,
@@ -159,7 +159,7 @@ export class GuestService {
   async deleteAddress(customerId: number, addressId: number): Promise<void> {
     const ok = await this.customerRepo.deleteAddress(customerId, addressId);
     if (!ok) {
-      throw new AppError(404, 'NOT_FOUND', '收貨地址不存在');
+      throw new AppError(404, 'NOT_FOUND', '收货地址不存在');
     }
   }
 }

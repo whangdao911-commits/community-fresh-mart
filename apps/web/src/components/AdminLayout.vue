@@ -1,58 +1,58 @@
 <template>
   <div class="admin-desk">
-    <!-- 桌面端左側琺瑯導覽欄 / 手機端頂部招牌 -->
+    <!-- macOS Liquid Glass 侧边导航栏 / 手机端毛玻璃顶栏 -->
     <aside class="admin-aside">
       <div class="aside-brand">
-        <BrandMark :size="38" />
+        <BrandMark :size="36" />
         <div class="brand-text">
-          <div class="brand-title brand-serif">金铲铲雜貨鋪</div>
+          <div class="brand-title">金铲铲杂货铺</div>
           <div class="brand-sub" v-if="adminStore.user">
             <span>{{ adminStore.user.displayName }}</span>
             <span class="role-chip" :class="adminStore.isOwner ? 'owner' : 'staff'">
-              {{ adminStore.isOwner ? '老闆' : '店員' }}
+              {{ adminStore.isOwner ? '老板' : '店员' }}
             </span>
           </div>
         </div>
         <div class="mobile-actions">
-          <button type="button" class="ghost-btn" @click="router.push('/')">買家端</button>
-          <button type="button" class="ghost-btn danger" @click="handleLogout">登出</button>
+          <button type="button" class="pill-btn" @click="router.push('/')">买家端</button>
+          <button type="button" class="pill-btn danger" @click="handleLogout">退出登录</button>
         </div>
       </div>
 
-      <nav class="aside-nav" aria-label="後台導覽">
+      <nav class="aside-nav" aria-label="后台导航">
         <router-link to="/admin/dashboard" class="nav-link" active-class="active">
           <van-icon name="chart-trending-o" size="17" />
-          <span>數據看板</span>
+          <span>数据看板</span>
         </router-link>
         <router-link to="/admin/orders" class="nav-link" active-class="active">
           <van-icon name="orders-o" size="17" />
-          <span>訂單管理</span>
+          <span>订单管理</span>
         </router-link>
         <router-link to="/admin/deliveries" class="nav-link" active-class="active">
           <van-icon name="logistics" size="17" />
-          <span>配送與自提</span>
+          <span>配送与自提</span>
         </router-link>
         <router-link to="/admin/products" class="nav-link" active-class="active">
           <van-icon name="bag-o" size="17" />
-          <span>商品與庫存</span>
+          <span>商品与库存</span>
         </router-link>
         <router-link v-if="adminStore.isOwner" to="/admin/marketing" class="nav-link" active-class="active">
           <van-icon name="coupon-o" size="17" />
-          <span>營銷與運費</span>
+          <span>营销与运费</span>
         </router-link>
         <router-link v-if="adminStore.isOwner" to="/admin/staff" class="nav-link" active-class="active">
           <van-icon name="friends-o" size="17" />
-          <span>賬號與權限</span>
+          <span>账号与权限</span>
         </router-link>
       </nav>
 
       <div class="aside-footer">
-        <button type="button" class="footer-btn" @click="router.push('/')">前往買家商城</button>
-        <button type="button" class="footer-btn danger" @click="handleLogout">登出後台</button>
+        <button type="button" class="footer-btn" @click="router.push('/')">前往买家商城</button>
+        <button type="button" class="footer-btn danger" @click="handleLogout">退出登录后台</button>
       </div>
     </aside>
 
-    <!-- 主內容區 -->
+    <!-- 主工作区（苹果冷灰底 #f5f5f7） -->
     <main class="admin-content">
       <div class="admin-inner">
         <slot />
@@ -78,15 +78,19 @@ function handleLogout() {
 <style scoped>
 .admin-desk {
   min-height: 100vh;
-  background: var(--jcc-canvas);
+  background: var(--bg);
   display: flex;
   flex-direction: column;
 }
 
 .admin-aside {
-  background: var(--jcc-green);
-  color: #ffffff;
-  border-bottom: 2px solid var(--jcc-gold);
+  background: rgba(245, 245, 247, 0.82);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--hairline);
+  position: sticky;
+  top: 0;
+  z-index: 30;
 }
 
 .aside-brand {
@@ -102,9 +106,10 @@ function handleLogout() {
 }
 
 .brand-title {
-  font-size: 17px;
-  font-weight: 900;
-  color: #faf8f2;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
   line-height: 1.2;
 }
 
@@ -113,26 +118,25 @@ function handleLogout() {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #c9ddd1;
-  margin-top: 3px;
+  color: var(--text-2);
+  margin-top: 2px;
 }
 
 .role-chip {
   font-size: 10px;
-  font-weight: 700;
-  padding: 1px 6px;
-  border-radius: 3px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
 }
 
 .role-chip.owner {
-  background: rgba(224, 178, 76, 0.24);
-  color: #f3cf78;
-  border: 1px solid rgba(224, 178, 76, 0.45);
+  background: var(--accent-tint);
+  color: var(--accent);
 }
 
 .role-chip.staff {
-  background: rgba(255, 255, 255, 0.14);
-  color: #e2eee7;
+  background: var(--fill-2);
+  color: var(--text-2);
 }
 
 .mobile-actions {
@@ -140,46 +144,47 @@ function handleLogout() {
   gap: 6px;
 }
 
-.ghost-btn {
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  background: transparent;
-  color: #faf8f2;
+.pill-btn {
+  border: none;
+  background: var(--fill-2);
+  color: var(--text);
   font-size: 12px;
-  padding: 4px 10px;
-  border-radius: 5px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: var(--r-pill);
   cursor: pointer;
 }
 
-.ghost-btn.danger {
-  border-color: rgba(248, 180, 180, 0.5);
-  color: #fecaca;
+.pill-btn.danger {
+  background: var(--red-bg);
+  color: var(--red);
 }
 
 .aside-nav {
-  background: #ffffff;
   display: flex;
   overflow-x: auto;
-  padding: 0 8px;
-  gap: 4px;
-  border-top: 1px solid var(--jcc-line);
+  padding: 4px 12px 10px;
+  gap: 6px;
 }
 
 .nav-link {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 11px 12px;
+  padding: 7px 13px;
+  border-radius: var(--r-pill);
   font-size: 13px;
-  font-weight: 600;
-  color: var(--jcc-muted);
+  font-weight: 500;
+  color: var(--text-2);
   text-decoration: none;
   white-space: nowrap;
-  border-bottom: 2.5px solid transparent;
+  transition: background 0.16s var(--ease-out-quart), color 0.16s;
 }
 
 .nav-link.active {
-  color: var(--jcc-green);
-  border-bottom-color: var(--jcc-gold);
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
 }
 
 .aside-footer {
@@ -188,8 +193,7 @@ function handleLogout() {
 
 .admin-content {
   flex: 1;
-  padding: 16px;
-  padding-bottom: 44px;
+  padding: 18px 16px 48px;
 }
 
 .admin-inner {
@@ -197,27 +201,26 @@ function handleLogout() {
   margin: 0 auto;
 }
 
-/* 桌面端切換為左側固定招牌欄 + 右側寬敞工作檯 */
+/* 桌面端：macOS 毛玻璃左侧栏 + 宽阔居中画布 */
 @media (min-width: 860px) {
   .admin-desk {
     flex-direction: row;
   }
 
   .admin-aside {
-    width: 236px;
+    width: 244px;
     flex-shrink: 0;
-    position: sticky;
-    top: 0;
     height: 100vh;
     display: flex;
     flex-direction: column;
     border-bottom: none;
-    border-right: 3px solid var(--jcc-gold);
+    border-right: 1px solid var(--hairline);
+    background: rgba(255, 255, 255, 0.72);
   }
 
   .aside-brand {
-    padding: 20px 18px 18px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 22px 18px 18px;
+    border-bottom: 1px solid var(--hairline);
   }
 
   .mobile-actions {
@@ -226,66 +229,63 @@ function handleLogout() {
 
   .aside-nav {
     flex: 1;
-    background: transparent;
-    border-top: none;
     flex-direction: column;
-    padding: 14px 10px;
+    padding: 14px 12px;
     gap: 4px;
     overflow-x: visible;
   }
 
   .nav-link {
-    padding: 11px 14px;
-    border-radius: 8px;
-    border-bottom: none;
-    border-left: 3px solid transparent;
-    color: #cde0d5;
+    padding: 10px 14px;
+    border-radius: 12px;
     font-size: 14px;
+    color: var(--text-body);
   }
 
   .nav-link:hover {
-    background: rgba(255, 255, 255, 0.08);
-    color: #ffffff;
+    background: var(--fill-2);
+    color: var(--text);
   }
 
   .nav-link.active {
-    background: rgba(224, 178, 76, 0.16);
-    color: #f7dc96;
-    border-left-color: var(--jcc-gold-bright);
+    background: var(--accent-tint);
+    color: var(--accent);
+    font-weight: 600;
   }
 
   .aside-footer {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 14px 14px 18px;
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 14px 14px 20px;
+    border-top: 1px solid var(--hairline);
   }
 
   .footer-btn {
     width: 100%;
     padding: 9px 12px;
-    border-radius: 7px;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    background: rgba(255, 255, 255, 0.06);
-    color: #f4f7f5;
+    border-radius: 10px;
+    border: none;
+    background: var(--fill-2);
+    color: var(--text);
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
     text-align: center;
+    transition: background 0.15s;
   }
 
   .footer-btn:hover {
-    background: rgba(255, 255, 255, 0.14);
+    background: var(--fill);
   }
 
   .footer-btn.danger {
-    border-color: rgba(248, 180, 180, 0.35);
-    color: #fecaca;
+    background: var(--red-bg);
+    color: var(--red);
   }
 
   .admin-content {
-    padding: 24px 28px 48px;
+    padding: 28px 32px 56px;
   }
 }
 </style>

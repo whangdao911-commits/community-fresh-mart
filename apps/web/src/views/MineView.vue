@@ -3,46 +3,46 @@
     <div class="mine-hero">
       <BrandMark :size="48" />
       <div class="mine-info">
-        <div class="mine-name brand-serif">{{ guestStore.profile?.nickname || '金铲铲社區鄰居' }}</div>
+        <div class="mine-name brand-serif">{{ guestStore.profile?.nickname || '金铲铲社区邻居' }}</div>
         <div class="mine-phone">
-          <template v-if="guestStore.profile?.phone">已關聯手機：{{ guestStore.profile.phone }}</template>
-          <template v-else>免註冊即可下單，綁定手機號可跨設備同步訂單與積分</template>
+          <template v-if="guestStore.profile?.phone">已关联手机：{{ guestStore.profile.phone }}</template>
+          <template v-else>免注册即可下单，绑定手机号可跨设备同步订单与积分</template>
         </div>
       </div>
-      <van-button size="mini" round plain color="#f3cf78" @click="recoverVisible = true">
-        {{ guestStore.profile?.phone ? '切換手機' : '綁定找回' }}
+      <van-button size="mini" round plain color="#0071e3" @click="recoverVisible = true">
+        {{ guestStore.profile?.phone ? '切换手机' : '绑定找回' }}
       </van-button>
     </div>
 
-    <!-- 積分與優惠券概覽 -->
+    <!-- 积分与优惠券概览 -->
     <div class="section-pad">
       <div class="fresh-card stat-grid">
         <div class="stat-item" @click="router.push('/mine/points')">
           <div class="stat-num">{{ guestStore.profile?.pointsBalance ?? 0 }}</div>
-          <div class="stat-label">我的積分</div>
+          <div class="stat-label">我的积分</div>
         </div>
         <div class="stat-divider" />
         <div class="stat-item" @click="router.push('/coupons')">
           <div class="stat-num">{{ guestStore.profile?.unusedCouponCount ?? 0 }}</div>
-          <div class="stat-label">可用優惠券</div>
+          <div class="stat-label">可用优惠券</div>
         </div>
       </div>
     </div>
 
-    <!-- 我的訂單快捷 -->
+    <!-- 我的订单快捷 -->
     <div class="section-pad">
       <div class="fresh-card">
-        <van-cell title="我的訂單" is-link value="全部訂單" @click="router.push('/orders')" />
+        <van-cell title="我的订单" is-link value="全部订单" @click="router.push('/orders')" />
         <van-grid :column-num="4" :border="false">
           <van-grid-item
             icon="clock-o"
-            text="待確認"
+            text="待确认"
             :badge="guestStore.profile?.orderCounts.pendingConfirm || undefined"
             @click="router.push({ path: '/orders', query: { status: 'PENDING_CONFIRM' } })"
           />
           <van-grid-item
             icon="bag-o"
-            text="備貨中"
+            text="备货中"
             :badge="guestStore.profile?.orderCounts.preparing || undefined"
             @click="router.push({ path: '/orders', query: { status: 'PREPARING' } })"
           />
@@ -54,7 +54,7 @@
           />
           <van-grid-item
             icon="after-sale"
-            text="售後/取消"
+            text="售后/取消"
             :badge="guestStore.profile?.orderCounts.refundOrCancelled || undefined"
             @click="router.push({ path: '/orders', query: { status: 'AFTER_SALES' } })"
           />
@@ -65,39 +65,39 @@
     <!-- 常用工具入口 -->
     <div class="section-pad">
       <div class="fresh-card">
-        <van-cell title="領券中心 & 我的優惠券" icon="coupon-o" is-link @click="router.push('/coupons')" />
-        <van-cell title="我的積分明細" icon="gold-coin-o" is-link @click="router.push('/mine/points')" />
-        <van-cell title="常用社區收貨地址" icon="location-o" is-link @click="router.push('/mine/addresses')" />
+        <van-cell title="领券中心 & 我的优惠券" icon="coupon-o" is-link @click="router.push('/coupons')" />
+        <van-cell title="我的积分明细" icon="gold-coin-o" is-link @click="router.push('/mine/points')" />
+        <van-cell title="常用社区收货地址" icon="location-o" is-link @click="router.push('/mine/addresses')" />
         <van-cell
-          title="門店聯繫電話"
+          title="门店联系电话"
           icon="phone-o"
           :value="guestStore.storeSettings?.storePhone || '138-0013-8000'"
         />
         <van-cell
-          title="賣家管理後台"
+          title="卖家管理后台"
           icon="manager-o"
-          value="老闆 / 店員登入"
+          value="老板 / 店员登录"
           is-link
           @click="router.push('/admin/login')"
         />
       </div>
     </div>
 
-    <!-- 手機號模擬驗證找回彈窗 -->
+    <!-- 手机号模拟验证找回弹窗 -->
     <van-dialog
       v-model:show="recoverVisible"
-      title="免注冊手機找回 / 綁定"
+      title="免注册手机找回 / 绑定"
       show-cancel-button
       @confirm="handleRecover"
     >
       <div style="padding: 10px 14px">
         <p style="font-size: 12px; color: #64748b; margin: 0 0 10px">
-          輸入下單用手機號與模擬驗證碼（演示碼：<strong>123456</strong>），即可跨設備同步歷史訂單、積分與優惠券。
+          输入下单用手机号与模拟验证码（演示码：<strong>123456</strong>），即可跨设备同步历史订单、积分与优惠券。
         </p>
-        <van-field v-model="phoneInput" label="手機號" type="tel" placeholder="請輸入手機號" />
-        <van-field v-model="codeInput" label="驗證碼" placeholder="演示輸入 123456">
+        <van-field v-model="phoneInput" label="手机号" type="tel" placeholder="请输入手机号" />
+        <van-field v-model="codeInput" label="验证码" placeholder="演示输入 123456">
           <template #button>
-            <van-button size="mini" type="primary" plain @click="sendMockCode">發送模擬碼</van-button>
+            <van-button size="mini" type="primary" plain @click="sendMockCode">发送模拟码</van-button>
           </template>
         </van-field>
       </div>
@@ -122,7 +122,7 @@ const codeInput = ref('');
 
 async function sendMockCode() {
   if (!phoneInput.value.trim() || phoneInput.value.trim().length < 6) {
-    showFailToast('請先輸入手機號');
+    showFailToast('请先输入手机号');
     return;
   }
   try {
@@ -131,18 +131,18 @@ async function sendMockCode() {
       body: { phone: phoneInput.value.trim() },
     });
     codeInput.value = data.previewCode;
-    showSuccessToast(`模擬驗證碼已填入：${data.previewCode}`);
+    showSuccessToast(`模拟验证码已填入：${data.previewCode}`);
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '發送失敗');
+    showFailToast(err instanceof Error ? err.message : '发送失败');
   }
 }
 
 async function handleRecover() {
   try {
     await guestStore.recoverAccount(phoneInput.value.trim(), codeInput.value.trim());
-    showSuccessToast('已同步該手機號的訂單與積分！');
+    showSuccessToast('已同步该手机号的订单与积分！');
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '驗證失敗');
+    showFailToast(err instanceof Error ? err.message : '验证失败');
   }
 }
 
@@ -160,13 +160,13 @@ onMounted(async () => {
 
 <style scoped>
 .mine-hero {
-  background: var(--jcc-green);
-  color: #ffffff;
-  padding: 22px 16px 24px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 24px 18px 22px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  border-bottom: 3px solid var(--jcc-gold);
+  gap: 14px;
+  border-bottom: 1px solid var(--hairline);
 }
 
 .avatar {
@@ -193,8 +193,8 @@ onMounted(async () => {
 
 .mine-phone {
   font-size: 12px;
-  opacity: 0.9;
-  margin-top: 4px;
+  color: var(--text-2);
+  margin-top: 3px;
 }
 
 .section-pad {
@@ -214,9 +214,11 @@ onMounted(async () => {
 }
 
 .stat-num {
-  font-size: 22px;
-  font-weight: 800;
-  color: #15803d;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
 }
 
 .stat-label {

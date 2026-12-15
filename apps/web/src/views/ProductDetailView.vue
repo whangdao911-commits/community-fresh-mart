@@ -1,17 +1,17 @@
 <template>
   <div class="detail-page">
-    <van-nav-bar title="商品詳情" left-arrow fixed placeholder @click-left="router.back()" />
+    <van-nav-bar title="商品详情" left-arrow fixed placeholder @click-left="router.back()" />
 
-    <van-loading v-if="loading" vertical style="padding: 60px 0">載入中...</van-loading>
+    <van-loading v-if="loading" vertical style="padding: 60px 0">加载中...</van-loading>
     <template v-else-if="product">
-      <!-- 多圖輪播 -->
-      <van-swipe class="gallery-swipe" indicator-color="#16a34a">
+      <!-- 多图轮播 -->
+      <van-swipe class="gallery-swipe" indicator-color="#0071e3">
         <van-swipe-item v-for="(img, idx) in product.galleryImages" :key="idx">
           <img :src="img" :alt="product.name" class="gallery-img" />
         </van-swipe-item>
       </van-swipe>
 
-      <!-- 價格與庫存區 -->
+      <!-- 价格与库存区 -->
       <div class="fresh-card detail-card">
         <div class="price-row">
           <div>
@@ -31,22 +31,22 @@
             }"
           >
             <template v-if="!activeSku || activeSku.stock <= 0">已售罄</template>
-            <template v-else-if="activeSku.stockBadge === 'LOW_STOCK'">僅剩 {{ activeSku.stock }} 件</template>
-            <template v-else>現貨 {{ activeSku.stock }} 件</template>
+            <template v-else-if="activeSku.stockBadge === 'LOW_STOCK'">仅剩 {{ activeSku.stock }} 件</template>
+            <template v-else>现货 {{ activeSku.stock }} 件</template>
           </span>
         </div>
 
         <h1 class="detail-title">{{ product.name }}</h1>
         <p v-if="product.subtitle" class="detail-sub">{{ product.subtitle }}</p>
         <div class="detail-meta">
-          <span>分類：{{ product.categoryName }}</span>
-          <span>累計已售 {{ product.salesCount }} 份</span>
+          <span>分类：{{ product.categoryName }}</span>
+          <span>累计已售 {{ product.salesCount }} 份</span>
         </div>
       </div>
 
-      <!-- 規格選擇區 -->
+      <!-- 规格选择区 -->
       <div class="fresh-card detail-card">
-        <div class="card-heading">規格選擇</div>
+        <div class="card-heading">规格选择</div>
         <div class="spec-chips">
           <button
             v-for="sku in product.skus"
@@ -66,35 +66,35 @@
         </div>
       </div>
 
-      <!-- 商品詳情介紹 -->
+      <!-- 商品详情介绍 -->
       <div class="fresh-card detail-card">
-        <div class="card-heading">商品介紹與履約說明</div>
-        <p class="desc-text">{{ product.description || '本地社區精選新鮮食材，每日新鮮直達。' }}</p>
+        <div class="card-heading">商品介绍与履约说明</div>
+        <p class="desc-text">{{ product.description || '本地社区精选新鲜食材，每日新鲜直达。' }}</p>
         <div class="service-notes">
-          <div><van-icon name="passed" color="#16a34a" /> 支援「到店自提（0 運費）」與「社區本地配送」</div>
-          <div><van-icon name="clock-o" color="#16a34a" /> 營業時間 08:00–20:00，非營業時間下單自動標記「次日處理」</div>
-          <div><van-icon name="shield-o" color="#16a34a" /> 下單即鎖定庫存不超賣，退款自動回補庫存</div>
+          <div><van-icon name="passed" color="#0071e3" /> 支援「到店自提（0 运费）」与「社区本地配送」</div>
+          <div><van-icon name="clock-o" color="#0071e3" /> 营业时间 08:00–20:00，非营业时间下单自动标记「次日处理」</div>
+          <div><van-icon name="shield-o" color="#0071e3" /> 下单即锁定库存不超卖，退款自动回补库存</div>
         </div>
       </div>
 
-      <!-- 底部操作欄 -->
+      <!-- 底部操作栏 -->
       <van-action-bar class="detail-action-bar" safe-area-inset-bottom>
-        <van-action-bar-icon icon="wap-home-o" text="首頁" @click="router.push('/')" />
+        <van-action-bar-icon icon="wap-home-o" text="首页" @click="router.push('/')" />
         <van-action-bar-icon
           icon="cart-o"
-          text="購物車"
+          text="购物车"
           :badge="guestStore.totalCartQuantity || undefined"
           @click="router.push('/cart')"
         />
         <van-action-bar-button
           type="warning"
-          text="加入購物車"
+          text="加入购物车"
           :disabled="!activeSku || activeSku.stock <= 0"
           @click="pickerVisible = true"
         />
         <van-action-bar-button
           type="primary"
-          text="立即購買"
+          text="立即购买"
           :disabled="!activeSku || activeSku.stock <= 0"
           @click="pickerVisible = true"
         />
@@ -139,7 +139,7 @@ onMounted(async () => {
     const defaultSku = data.skus.find((s) => s.stock > 0) ?? data.skus[0] ?? null;
     selectedSkuId.value = defaultSku?.id ?? null;
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '載入商品詳情失敗');
+    showFailToast(err instanceof Error ? err.message : '加载商品详情失败');
   } finally {
     loading.value = false;
   }
@@ -219,9 +219,9 @@ onMounted(async () => {
 }
 
 .spec-chip.active {
-  border-color: #16a34a;
-  background: #dcfce7;
-  color: #15803d;
+  border-color: #0071e3;
+  background: rgba(0, 113, 227, 0.1);
+  color: #0071e3;
   font-weight: 700;
 }
 

@@ -1,51 +1,41 @@
 <template>
   <div class="login-shell">
-    <div class="login-plaque fresh-card">
-      <div class="plaque-top-bar" />
+    <div class="login-plaque apple-panel">
       <div class="login-head">
-        <BrandMark :size="52" />
-        <h1 class="brand-serif">金铲铲雜貨鋪</h1>
-        <p>社區生鮮與日常好物 · 掌櫃管理後台</p>
+        <BrandMark :size="56" />
+        <h1>金铲铲杂货铺</h1>
+        <p>登录商家管理后台</p>
       </div>
 
       <van-form @submit="onSubmit">
-        <van-cell-group inset class="form-group">
+        <div class="field-group">
           <van-field
             v-model="username"
-            label="賬號"
-            placeholder="請輸入用戶名"
-            :rules="[{ required: true, message: '請輸入用戶名' }]"
+            label="账号"
+            autocomplete="username"
+            placeholder="请输入管理员账号"
+            :rules="[{ required: true, message: '请输入管理员账号' }]"
           />
+          <div class="field-sep" />
           <van-field
             v-model="password"
             type="password"
-            label="密碼"
-            placeholder="請輸入密碼"
-            :rules="[{ required: true, message: '請輸入密碼' }]"
+            label="密码"
+            autocomplete="current-password"
+            placeholder="请输入登录密码"
+            :rules="[{ required: true, message: '请输入登录密码' }]"
           />
-        </van-cell-group>
+        </div>
 
-        <div style="margin: 18px 16px 8px">
-          <van-button block type="primary" native-type="submit" :loading="loading" class="submit-btn">
-            登入管理後台
+        <div style="margin-top: 20px">
+          <van-button block round type="primary" native-type="submit" :loading="loading" class="apple-cta">
+            登录后台
           </van-button>
         </div>
       </van-form>
 
-      <div class="demo-box">
-        <div class="demo-title">演示快捷登入賬號</div>
-        <div class="demo-btns">
-          <button type="button" class="demo-chip owner" @click="fillDemo('owner', 'owner123')">
-            老闆：owner / owner123
-          </button>
-          <button type="button" class="demo-chip staff" @click="fillDemo('staff', 'staff123')">
-            店員：staff / staff123
-          </button>
-        </div>
-      </div>
-
       <div class="back-link">
-        <button type="button" class="text-btn" @click="router.push('/')">返回買家端商城</button>
+        <button type="button" class="text-btn" @click="router.push('/')">返回买家端商城</button>
       </div>
     </div>
   </div>
@@ -61,23 +51,18 @@ import BrandMark from '../../components/BrandMark.vue';
 const router = useRouter();
 const adminStore = useAdminStore();
 
-const username = ref('owner');
-const password = ref('owner123');
+const username = ref('');
+const password = ref('');
 const loading = ref(false);
-
-function fillDemo(u: string, p: string) {
-  username.value = u;
-  password.value = p;
-}
 
 async function onSubmit() {
   loading.value = true;
   try {
     const user = await adminStore.login(username.value, password.value);
-    showSuccessToast(`歡迎回來，${user.displayName}`);
+    showSuccessToast(`欢迎回来，${user.displayName}`);
     router.replace('/admin/dashboard');
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '登入失敗');
+    showFailToast(err instanceof Error ? err.message : '登录失败');
   } finally {
     loading.value = false;
   }
@@ -87,102 +72,75 @@ async function onSubmit() {
 <style scoped>
 .login-shell {
   min-height: 100vh;
-  background: var(--jcc-canvas);
+  background: var(--bg);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 24px;
 }
 
 .login-plaque {
   width: 100%;
-  max-width: 420px;
-  padding-bottom: 22px;
-}
-
-.plaque-top-bar {
-  height: 5px;
-  background: linear-gradient(90deg, var(--jcc-green) 0%, var(--jcc-gold) 100%);
+  max-width: 400px;
+  padding: 36px 26px 28px;
+  border-radius: var(--r-hero);
+  box-shadow: var(--sh-panel);
 }
 
 .login-head {
   text-align: center;
-  padding: 26px 16px 18px;
+  margin-bottom: 24px;
 }
 
 .login-head h1 {
-  margin: 12px 0 4px;
-  font-size: 24px;
-  color: var(--jcc-green);
+  margin: 14px 0 4px;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--text);
 }
 
 .login-head p {
   margin: 0;
-  font-size: 13px;
-  color: var(--jcc-muted);
+  font-size: 14px;
+  color: var(--text-2);
 }
 
-.form-group {
-  border: 1px solid var(--jcc-line);
+.field-group {
+  border-radius: var(--r-sheet);
+  background: var(--bg);
+  overflow: hidden;
+  border: 1px solid var(--hairline);
 }
 
-.submit-btn {
-  border-radius: 8px;
-  font-weight: 700;
+.field-group :deep(.van-cell) {
+  background: transparent;
 }
 
-.demo-box {
-  margin: 16px 16px 0;
-  padding: 12px;
-  background: var(--jcc-canvas);
-  border: 1px solid var(--jcc-line);
-  border-radius: 8px;
+.field-sep {
+  height: 1px;
+  background: var(--hairline);
+  margin: 0 16px;
 }
 
-.demo-title {
-  font-size: 12px;
-  color: var(--jcc-muted);
-  margin-bottom: 8px;
-}
-
-.demo-btns {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.demo-chip {
-  border-radius: 6px;
-  padding: 5px 10px;
-  font-size: 12px;
+.apple-cta {
+  height: 46px;
+  font-size: 15px;
   font-weight: 600;
-  cursor: pointer;
-}
-
-.demo-chip.owner {
-  background: var(--jcc-gold-soft);
-  border: 1px solid var(--jcc-gold-line);
-  color: #7d560b;
-}
-
-.demo-chip.staff {
-  background: var(--jcc-green-soft);
-  border: 1px solid #c3dccb;
-  color: var(--jcc-green);
+  box-shadow: var(--sh-cta);
 }
 
 .back-link {
   text-align: center;
-  margin-top: 16px;
+  margin-top: 20px;
 }
 
 .text-btn {
   border: none;
   background: transparent;
   font-size: 13px;
-  color: var(--jcc-green);
-  font-weight: 600;
+  color: var(--accent);
+  font-weight: 500;
   cursor: pointer;
-  border-bottom: 1px solid rgba(19, 78, 54, 0.35);
 }
 </style>

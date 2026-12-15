@@ -93,7 +93,7 @@ try {
     body: {
       fulfillmentType: 'PICKUP',
       items: [{ skuId: 5, quantity: sku5Initial + 5 }],
-      contactName: '測試買家',
+      contactName: '測试买家',
       contactPhone: '13911112222',
     },
   });
@@ -107,9 +107,9 @@ try {
     body: {
       fulfillmentType: 'PICKUP',
       items: [{ skuId: 5, quantity: 2 }],
-      contactName: '陳女士',
+      contactName: '陈女士',
       contactPhone: '13911112222',
-      buyerRemark: '挑選緊實一點',
+      buyerRemark: '挑选紧实一点',
     },
   });
   assert(pickupOrdRes.status === 201, `Pickup order failed: ${JSON.stringify(pickupOrdRes.json)}`);
@@ -175,7 +175,7 @@ try {
       customerCouponId: couponId,
       contactName: '王先生',
       contactPhone: '13922223333',
-      deliveryAddress: '陽光花園 2 棟 1 單元 301',
+      deliveryAddress: '阳光花园 2 栋 1 单元 301',
     },
   });
   assert(deliveryOrdRes.status === 201, `Delivery order failed: ${JSON.stringify(deliveryOrdRes.json)}`);
@@ -187,7 +187,7 @@ try {
     method: 'PATCH',
     adminToken: staffToken,
     body: {
-      courierName: '劉師傅',
+      courierName: '劉师傅',
       courierPhone: '13800138888',
       status: 'DELIVERING',
     },
@@ -198,10 +198,10 @@ try {
     method: 'PATCH',
     adminToken: staffToken,
     body: {
-      courierName: '劉師傅',
+      courierName: '劉师傅',
       courierPhone: '13800138888',
       status: 'DELIVERED',
-      signRemark: '已當面簽收',
+      signRemark: '已当面签收',
     },
   });
   assert(signRes.status === 200 && signRes.json.data.status === 'COMPLETED', 'Delivery signed -> COMPLETED');
@@ -211,7 +211,7 @@ try {
   const refundReqRes = await req(`/api/v1/orders/${deliveryOrder.id}/refund-request`, {
     method: 'POST',
     guestToken,
-    body: { reason: '蘋果有輕微碰傷申請退款' },
+    body: { reason: '苹果有轻微碰傷申请退款' },
   });
   assert(refundReqRes.status === 200 && refundReqRes.json.data.status === 'REFUND_REQUESTED', 'Refund requested');
   const refundId = refundReqRes.json.data.refunds[0].id;
@@ -226,7 +226,7 @@ try {
   const approveRefundRes = await req(`/api/v1/admin/refunds/${refundId}/approve`, {
     method: 'POST',
     adminToken: ownerToken,
-    body: { handleRemark: '核實同意全額退款' },
+    body: { handleRemark: '核实同意全额退款' },
   });
   assert(approveRefundRes.status === 200 && approveRefundRes.json.data.status === 'REFUNDED', 'Owner approved refund');
 

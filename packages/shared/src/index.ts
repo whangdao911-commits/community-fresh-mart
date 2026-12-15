@@ -380,7 +380,7 @@ export interface HomePayloadDto {
   featuredProducts: ProductListItemDto[];
 }
 
-// ====== 賣家後台 DTO ======
+// ====== 卖家后台 DTO ======
 export interface AdminUserDto {
   id: number;
   username: string;
@@ -504,13 +504,13 @@ export interface TopProductItemDto {
 }
 
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
-  PENDING_CONFIRM: '待確認',
-  PREPARING: '備貨中',
+  PENDING_CONFIRM: '待确认',
+  PREPARING: '备货中',
   DELIVERING: '配送中',
   READY_FOR_PICKUP: '待自提',
   COMPLETED: '已完成',
   CANCELLED: '已取消',
-  REFUND_REQUESTED: '退款審核中',
+  REFUND_REQUESTED: '退款审核中',
   REFUNDED: '已退款',
 };
 

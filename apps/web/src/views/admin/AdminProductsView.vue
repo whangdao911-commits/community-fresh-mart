@@ -1,36 +1,36 @@
 <template>
   <AdminLayout>
     <div class="prod-admin">
-      <!-- 頂部工具列 -->
+      <!-- 顶部工具列 -->
       <div class="fresh-card toolbar">
         <van-search
           v-model="keyword"
-          placeholder="搜索商品名稱"
+          placeholder="搜索商品名称"
           shape="round"
           @search="loadProducts"
           @clear="loadProducts"
         />
         <div class="tool-row">
           <select v-model="categoryFilter" class="select-box" @change="loadProducts">
-            <option value="">全部分類</option>
+            <option value="">全部分类</option>
             <option v-for="c in categories" :key="c.id" :value="String(c.id)">{{ c.name }}</option>
           </select>
 
           <label class="chk-label">
             <input v-model="lowStockOnly" type="checkbox" @change="loadProducts" />
-            <span>僅看低庫存預警</span>
+            <span>仅看低库存预警</span>
           </label>
 
           <div style="margin-left: auto; display: flex; gap: 6px">
-            <van-button size="small" plain type="primary" @click="catPopupVisible = true">分類管理</van-button>
+            <van-button size="small" plain type="primary" @click="catPopupVisible = true">分类管理</van-button>
             <van-button size="small" type="primary" @click="openCreateProduct">+ 新增商品</van-button>
           </div>
         </div>
       </div>
 
       <!-- 商品列表 -->
-      <van-loading v-if="loading" vertical style="padding: 40px 0">載入商品...</van-loading>
-      <van-empty v-else-if="products.length === 0" description="暫無符合條件的商品" />
+      <van-loading v-if="loading" vertical style="padding: 40px 0">加载商品...</van-loading>
+      <van-empty v-else-if="products.length === 0" description="暂无符合条件的商品" />
 
       <div v-else class="prod-list">
         <div v-for="p in products" :key="p.id" class="fresh-card prod-row">
@@ -42,13 +42,13 @@
                 <van-tag :type="p.status === 'ON_SALE' ? 'success' : 'default'">
                   {{ p.status === 'ON_SALE' ? '上架中' : '已下架' }}
                 </van-tag>
-                <van-tag v-if="p.hasLowStock" type="warning">低庫存預警</van-tag>
+                <van-tag v-if="p.hasLowStock" type="warning">低库存预警</van-tag>
               </div>
-              <div class="p-meta">分類：{{ p.categoryName }} · 總庫存 {{ p.totalStock }} · 銷量 {{ p.salesCount }}</div>
+              <div class="p-meta">分类：{{ p.categoryName }} · 总库存 {{ p.totalStock }} · 销量 {{ p.salesCount }}</div>
             </div>
           </div>
 
-          <!-- SKU 列表與快捷調庫存 -->
+          <!-- SKU 列表与快捷调库存 -->
           <div class="sku-table">
             <div v-for="s in p.skus" :key="s.id" class="sku-line">
               <span>{{ s.specName }} · <strong class="price-text">${{ formatYuan(s.priceCents) }}</strong></span>
@@ -61,17 +61,17 @@
                     out: s.stockBadge === 'OUT_OF_STOCK',
                   }"
                 >
-                  庫存 {{ s.stock }}（預警≤{{ s.lowStockThreshold }}）
+                  库存 {{ s.stock }}（预警≤{{ s.lowStockThreshold }}）
                 </span>
                 <van-button size="mini" plain type="primary" @click="openStockModal(p.name, s)">
-                  調庫存
+                  调库存
                 </van-button>
               </span>
             </div>
           </div>
 
           <div class="p-ops">
-            <van-button size="mini" plain type="primary" @click="openEditProduct(p)">編輯商品/SKU</van-button>
+            <van-button size="mini" plain type="primary" @click="openEditProduct(p)">编辑商品/SKU</van-button>
             <van-button
               size="mini"
               plain
@@ -87,23 +87,23 @@
               type="danger"
               @click="deleteProduct(p.id)"
             >
-              刪除
+              删除
             </van-button>
           </div>
         </div>
       </div>
 
-      <!-- 快捷調庫存彈窗 -->
-      <van-dialog v-model:show="stockModalVisible" title="調整庫存與預警閾值" show-cancel-button @confirm="saveStock">
+      <!-- 快捷调库存弹窗 -->
+      <van-dialog v-model:show="stockModalVisible" title="调整库存与预警阈值" show-cancel-button @confirm="saveStock">
         <div style="padding: 12px 14px">
           <div style="font-size: 13px; font-weight: 700; margin-bottom: 8px">{{ stockTargetLabel }}</div>
-          <van-field v-model.number="stockForm.stock" type="digit" label="新庫存" />
-          <van-field v-model.number="stockForm.lowStockThreshold" type="digit" label="預警閾值" />
-          <van-field v-model="stockForm.remark" label="調整備註" placeholder="如：今晨補貨入庫" />
+          <van-field v-model.number="stockForm.stock" type="digit" label="新库存" />
+          <van-field v-model.number="stockForm.lowStockThreshold" type="digit" label="预警阈值" />
+          <van-field v-model="stockForm.remark" label="调整备注" placeholder="如：今晨补货入库" />
         </div>
       </van-dialog>
 
-      <!-- 新增 / 編輯商品彈窗 -->
+      <!-- 新增 / 编辑商品弹窗 -->
       <van-popup
         v-model:show="formVisible"
         position="bottom"
@@ -112,10 +112,10 @@
         :style="{ maxHeight: '90vh', maxWidth: '680px', margin: '0 auto', left: 0, right: 0 }"
       >
         <div class="form-drawer">
-          <h3 style="margin: 0 0 12px">{{ editingId ? '編輯商品' : '新增商品' }}</h3>
-          <van-field v-model="prodForm.name" label="商品名稱" placeholder="如：本地有機空心菜" required />
-          <van-field v-model="prodForm.subtitle" label="副標題" placeholder="簡短賣點說明" />
-          <van-cell title="所屬分類">
+          <h3 style="margin: 0 0 12px">{{ editingId ? '编辑商品' : '新增商品' }}</h3>
+          <van-field v-model="prodForm.name" label="商品名称" placeholder="如：本地有机空心菜" required />
+          <van-field v-model="prodForm.subtitle" label="副标题" placeholder="简短卖点说明" />
+          <van-cell title="所属分类">
             <template #value>
               <select v-model.number="prodForm.categoryId" class="select-box">
                 <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
@@ -124,28 +124,28 @@
           </van-cell>
           <ImageUploader
             v-model="prodForm.coverImage"
-            label="商品封面圖（本地上傳）"
-            hint="支援 JPG / PNG / WebP，自動壓縮"
+            label="商品封面图（本地上传）"
+            hint="支援 JPG / PNG / WebP，自动压缩"
           />
           <ImageUploader
             v-model="prodForm.galleryImages"
             multiple
             :max-count="5"
-            label="詳情頁輪播圖（可選，最多 5 張）"
-            hint="留空則自動使用封面圖"
+            label="详情页轮播图（可选，最多 5 张）"
+            hint="留空则自动使用封面图"
           />
-          <van-field v-model="prodForm.description" label="商品介紹" type="textarea" rows="2" />
+          <van-field v-model="prodForm.description" label="商品介绍" type="textarea" rows="2" />
 
           <div class="sku-edit-head">
-            <strong>規格 SKU 列表（至少 1 項）</strong>
-            <van-button size="mini" plain type="primary" @click="addSkuRow">+ 新增規格</van-button>
+            <strong>规格 SKU 列表（至少 1 项）</strong>
+            <van-button size="mini" plain type="primary" @click="addSkuRow">+ 新增规格</van-button>
           </div>
           <div v-for="(sku, idx) in prodForm.skus" :key="idx" class="sku-edit-card">
             <div class="sku-edit-grid">
-              <input v-model="sku.specName" placeholder="規格名（如 500g/份）" class="mini-input" />
-              <input v-model.number="sku.priceYuan" type="number" step="0.1" placeholder="售價($)" class="mini-input" />
-              <input v-model.number="sku.stock" type="number" placeholder="庫存" class="mini-input" />
-              <input v-model.number="sku.lowStockThreshold" type="number" placeholder="預警閾值" class="mini-input" />
+              <input v-model="sku.specName" placeholder="规格名（如 500g/份）" class="mini-input" />
+              <input v-model.number="sku.priceYuan" type="number" step="0.1" placeholder="售价($)" class="mini-input" />
+              <input v-model.number="sku.stock" type="number" placeholder="库存" class="mini-input" />
+              <input v-model.number="sku.lowStockThreshold" type="number" placeholder="预警阈值" class="mini-input" />
             </div>
             <van-button
               v-if="prodForm.skus.length > 1"
@@ -155,7 +155,7 @@
               style="margin-top: 6px"
               @click="prodForm.skus.splice(idx, 1)"
             >
-              移除該規格
+              移除该规格
             </van-button>
           </div>
 
@@ -165,7 +165,7 @@
         </div>
       </van-popup>
 
-      <!-- 分類管理彈窗 -->
+      <!-- 分类管理弹窗 -->
       <van-popup
         v-model:show="catPopupVisible"
         position="bottom"
@@ -174,9 +174,9 @@
         :style="{ maxHeight: '75vh', maxWidth: '520px', margin: '0 auto', left: 0, right: 0 }"
       >
         <div class="form-drawer">
-          <h3 style="margin: 0 0 10px">商品分類管理</h3>
+          <h3 style="margin: 0 0 10px">商品分类管理</h3>
           <div style="display: flex; gap: 8px; margin-bottom: 12px">
-            <van-field v-model="newCatName" placeholder="輸入新分類名稱" style="border: 1px solid #dbe5dd; border-radius: 8px" />
+            <van-field v-model="newCatName" placeholder="输入新分类名称" style="border: 1px solid #dbe5dd; border-radius: 8px" />
             <van-button type="primary" size="small" @click="addCategory">新增</van-button>
           </div>
           <div v-for="c in categories" :key="c.id" class="cat-line">
@@ -188,7 +188,7 @@
               type="danger"
               @click="removeCategory(c.id)"
             >
-              刪除
+              删除
             </van-button>
           </div>
         </div>
@@ -219,7 +219,7 @@ const lowStockOnly = ref(route.query.lowStock === '1');
 const stockModalVisible = ref(false);
 const stockTargetSkuId = ref<number | null>(null);
 const stockTargetLabel = ref('');
-const stockForm = reactive({ stock: 0, lowStockThreshold: 10, remark: '補貨入庫' });
+const stockForm = reactive({ stock: 0, lowStockThreshold: 10, remark: '补货入库' });
 
 const formVisible = ref(false);
 const editingId = ref<number | null>(null);
@@ -265,7 +265,7 @@ async function loadProducts() {
     });
     products.value = data;
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '載入商品失敗');
+    showFailToast(err instanceof Error ? err.message : '加载商品失败');
   } finally {
     loading.value = false;
   }
@@ -276,7 +276,7 @@ function openStockModal(prodName: string, sku: ProductSkuDto) {
   stockTargetLabel.value = `${prodName} · ${sku.specName}`;
   stockForm.stock = sku.stock;
   stockForm.lowStockThreshold = sku.lowStockThreshold;
-  stockForm.remark = '後台庫存調整';
+  stockForm.remark = '后台库存调整';
   stockModalVisible.value = true;
 }
 
@@ -287,10 +287,10 @@ async function saveStock() {
       method: 'PATCH',
       body: { ...stockForm },
     });
-    showSuccessToast('庫存已更新並記錄流水');
+    showSuccessToast('库存已更新并记录流水');
     await loadProducts();
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '調整庫存失敗');
+    showFailToast(err instanceof Error ? err.message : '调整库存失败');
   }
 }
 
@@ -326,7 +326,7 @@ function openEditProduct(p: AdminProductDto) {
       lowStockThreshold: s.lowStockThreshold,
     }));
   if (prodForm.skus.length === 0) {
-    prodForm.skus = [{ specName: '默認規格', priceYuan: 9.9, stock: 10, lowStockThreshold: 5 }];
+    prodForm.skus = [{ specName: '默认规格', priceYuan: 9.9, stock: 10, lowStockThreshold: 5 }];
   }
   formVisible.value = true;
 }
@@ -337,7 +337,7 @@ function addSkuRow() {
 
 async function submitProduct() {
   if (!prodForm.name.trim()) {
-    showFailToast('請填寫商品名稱');
+    showFailToast('请填写商品名称');
     return;
   }
   const cover = prodForm.coverImage.trim() || prodForm.galleryImages[0] || '/images/prod-bokchoy.svg';
@@ -354,7 +354,7 @@ async function submitProduct() {
       status: prodForm.status,
       skus: prodForm.skus.map((s) => ({
         id: s.id,
-        specName: s.specName || '標準份',
+        specName: s.specName || '标准份',
         priceCents: Math.round(Number(s.priceYuan || 0) * 100),
         stock: Number(s.stock || 0),
         lowStockThreshold: Number(s.lowStockThreshold || 10),
@@ -370,7 +370,7 @@ async function submitProduct() {
     showSuccessToast(editingId.value ? '商品已更新' : '商品已新增');
     await loadProducts();
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '保存商品失敗');
+    showFailToast(err instanceof Error ? err.message : '保存商品失败');
   } finally {
     savingProduct.value = false;
   }
@@ -383,15 +383,15 @@ async function toggleStatus(p: AdminProductDto) {
     showSuccessToast(next === 'ON_SALE' ? '已上架' : '已下架');
     await loadProducts();
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '操作失敗');
+    showFailToast(err instanceof Error ? err.message : '操作失败');
   }
 }
 
 async function deleteProduct(id: number) {
   try {
-    await showConfirmDialog({ title: '刪除商品', message: '確定要軟刪除該商品嗎？（歷史訂單快照會保留）' });
+    await showConfirmDialog({ title: '删除商品', message: '确定要软删除该商品吗？（历史订单快照会保留）' });
     await adminRequest(`/api/v1/admin/products/${id}`, { method: 'DELETE' });
-    showSuccessToast('商品已刪除');
+    showSuccessToast('商品已删除');
     await loadProducts();
   } catch (err) {
     if (err instanceof Error) showFailToast(err.message);
@@ -403,20 +403,20 @@ async function addCategory() {
   try {
     await adminRequest('/api/v1/admin/categories', { method: 'POST', body: { name: newCatName.value.trim() } });
     newCatName.value = '';
-    showSuccessToast('分類已新增');
+    showSuccessToast('分类已新增');
     await loadCategories();
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '新增失敗');
+    showFailToast(err instanceof Error ? err.message : '新增失败');
   }
 }
 
 async function removeCategory(id: number) {
   try {
     await adminRequest(`/api/v1/admin/categories/${id}`, { method: 'DELETE' });
-    showSuccessToast('分類已刪除');
+    showSuccessToast('分类已删除');
     await loadCategories();
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '無法刪除');
+    showFailToast(err instanceof Error ? err.message : '无法删除');
   }
 }
 

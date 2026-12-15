@@ -2,7 +2,7 @@
 -- Community Fresh Mart - Cloudflare D1 (SQLite) Schema (19 tables)
 PRAGMA foreign_keys = ON;
 
--- 1. 門店與營運配置表（單店固定 id = 1）
+-- 1. 门店与运营配置表（单店固定 id = 1）
 CREATE TABLE IF NOT EXISTS store_settings (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   store_name TEXT NOT NULL,
@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS store_settings (
   updated_at TEXT NOT NULL
 );
 
--- 2. 賣家後台賬號表
+-- 2. 卖家后台账号表
 CREATE TABLE IF NOT EXISTS admin_users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   username TEXT NOT NULL UNIQUE,
@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS admin_users (
   updated_at TEXT NOT NULL
 );
 
--- 3. 買家免注冊訪客表
+-- 3. 买家免注册访客表
 CREATE TABLE IF NOT EXISTS customers (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   guest_token TEXT NOT NULL UNIQUE,
@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS customers (
   updated_at TEXT NOT NULL
 );
 
--- 4. 買家常用收貨地址表
+-- 4. 买家常用收货地址表
 CREATE TABLE IF NOT EXISTS customer_addresses (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS customer_addresses (
   updated_at TEXT NOT NULL
 );
 
--- 5. 商品分類表
+-- 5. 商品分类表
 CREATE TABLE IF NOT EXISTS categories (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
@@ -84,7 +84,7 @@ CREATE TABLE IF NOT EXISTS products (
   updated_at TEXT NOT NULL
 );
 
--- 7. 商品規格表 SKU
+-- 7. 商品规格表 SKU
 CREATE TABLE IF NOT EXISTS product_skus (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
@@ -99,7 +99,7 @@ CREATE TABLE IF NOT EXISTS product_skus (
   updated_at TEXT NOT NULL
 );
 
--- 8. 優惠券模板表
+-- 8. 优惠券模板表
 CREATE TABLE IF NOT EXISTS coupons (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
@@ -118,7 +118,7 @@ CREATE TABLE IF NOT EXISTS coupons (
   updated_at TEXT NOT NULL
 );
 
--- 9. 購物車明細表
+-- 9. 购物车明细表
 CREATE TABLE IF NOT EXISTS cart_items (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
@@ -130,7 +130,7 @@ CREATE TABLE IF NOT EXISTS cart_items (
   UNIQUE(customer_id, sku_id)
 );
 
--- 10. 訂單主表
+-- 10. 订单主表
 CREATE TABLE IF NOT EXISTS orders (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   order_no TEXT NOT NULL UNIQUE,
@@ -172,7 +172,7 @@ CREATE TABLE IF NOT EXISTS orders (
   updated_at TEXT NOT NULL
 );
 
--- 11. 買家優惠券領取表
+-- 11. 买家优惠券领取表
 CREATE TABLE IF NOT EXISTS customer_coupons (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
@@ -184,7 +184,7 @@ CREATE TABLE IF NOT EXISTS customer_coupons (
   used_at TEXT
 );
 
--- 12. 訂單商品明細表
+-- 12. 订单商品明细表
 CREATE TABLE IF NOT EXISTS order_items (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
@@ -198,7 +198,7 @@ CREATE TABLE IF NOT EXISTS order_items (
   subtotal_cents INTEGER NOT NULL CHECK (subtotal_cents >= 0)
 );
 
--- 13. 庫存變動流水表
+-- 13. 库存变动流水表
 CREATE TABLE IF NOT EXISTS inventory_logs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   sku_id INTEGER NOT NULL REFERENCES product_skus(id),
@@ -211,7 +211,7 @@ CREATE TABLE IF NOT EXISTS inventory_logs (
   created_at TEXT NOT NULL
 );
 
--- 14. 積分變動流水表
+-- 14. 积分变动流水表
 CREATE TABLE IF NOT EXISTS point_logs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
@@ -223,7 +223,7 @@ CREATE TABLE IF NOT EXISTS point_logs (
   created_at TEXT NOT NULL
 );
 
--- 15. 本地配送記錄表
+-- 15. 本地配送记录表
 CREATE TABLE IF NOT EXISTS deliveries (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   order_id INTEGER NOT NULL UNIQUE REFERENCES orders(id) ON DELETE CASCADE,
@@ -237,7 +237,7 @@ CREATE TABLE IF NOT EXISTS deliveries (
   updated_at TEXT NOT NULL
 );
 
--- 16. 退款記錄表
+-- 16. 退款记录表
 CREATE TABLE IF NOT EXISTS refunds (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   refund_no TEXT NOT NULL UNIQUE,
@@ -252,7 +252,7 @@ CREATE TABLE IF NOT EXISTS refunds (
   handled_at TEXT
 );
 
--- 17. 訂單操作審計日誌表
+-- 17. 订单操作审计日志表
 CREATE TABLE IF NOT EXISTS order_logs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
@@ -266,7 +266,7 @@ CREATE TABLE IF NOT EXISTS order_logs (
   created_at TEXT NOT NULL
 );
 
--- 18. 首頁輪播圖表
+-- 18. 首页轮播图表
 CREATE TABLE IF NOT EXISTS banners (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT NOT NULL,
@@ -279,7 +279,7 @@ CREATE TABLE IF NOT EXISTS banners (
   updated_at TEXT NOT NULL
 );
 
--- 19. 首頁公告表
+-- 19. 首页公告表
 CREATE TABLE IF NOT EXISTS announcements (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   content TEXT NOT NULL,
@@ -289,7 +289,7 @@ CREATE TABLE IF NOT EXISTS announcements (
   updated_at TEXT NOT NULL
 );
 
--- 關鍵查詢索引
+-- 关键查询索引
 CREATE INDEX IF NOT EXISTS idx_products_category_status ON products(category_id, status, sort_order);
 CREATE INDEX IF NOT EXISTS idx_product_skus_product_active ON product_skus(product_id, is_active);
 CREATE INDEX IF NOT EXISTS idx_product_skus_stock ON product_skus(stock, low_stock_threshold);

@@ -1,14 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 320">
-  <rect width="800" height="320" rx="16" fill="#23302A"/>
-  <rect x="520" y="0" width="280" height="320" fill="#2D3E36"/>
-  <rect x="0" y="312" width="800" height="8" fill="#D4A137"/>
-  <rect x="44" y="42" width="166" height="30" rx="4" fill="none" stroke="#D4A137" stroke-width="1.5"/>
-  <text x="127" y="62" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#D4A137">金铲铲鄰里禮遇</text>
-  <text x="44" y="138" font-family="serif" font-size="44" font-weight="900" fill="#FAF8F2">領券立減 最高省 $10</text>
-  <text x="44" y="186" font-family="sans-serif" font-size="20" fill="#D3DCD6">無門檻體驗券、滿減券免費領取，消費再賺積分</text>
-  <rect x="44" y="224" width="136" height="44" rx="8" fill="#D4A137"/>
-  <text x="112" y="252" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="700" fill="#1B241E">前往領券</text>
-  <circle cx="660" cy="158" r="96" fill="rgba(255,255,255,0.08)" stroke="#D4A137" stroke-opacity="0.35" stroke-width="1.5"/>
-  <text x="635" y="176" text-anchor="middle" font-size="82">🎟️</text>
-  <text x="708" y="206" text-anchor="middle" font-size="54">🧺</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 340">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0071e3"/>
+      <stop offset="100%" stop-color="#5e5ce6"/>
+    </linearGradient>
+    <radialGradient id="gl" cx="78%" cy="50%" r="42%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="340" rx="22" fill="url(#bg)"/>
+  <rect width="800" height="340" rx="22" fill="url(#gl)"/>
+  <rect x="44" y="42" width="188" height="32" rx="16" fill="rgba(255,255,255,0.18)"/>
+  <text x="138" y="63" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="14" font-weight="600" fill="#ffffff">社区专享礼遇</text>
+  <text x="44" y="142" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="44" font-weight="700" letter-spacing="-1" fill="#ffffff">领券立省最高 $10。</text>
+  <text x="44" y="190" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="20" fill="rgba(255,255,255,0.85)">无门槛体验券与满减券免费领取，消费再赚积分。</text>
+  <rect x="44" y="232" width="136" height="44" rx="22" fill="#ffffff"/>
+  <text x="112" y="260" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="600" fill="#0071e3">领取优惠券</text>
+  <text x="635" y="196" text-anchor="middle" font-size="96">🎟️</text>
+  <text x="714" y="222" text-anchor="middle" font-size="56">🛍️</text>
 </svg>

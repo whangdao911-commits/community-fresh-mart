@@ -1,68 +1,68 @@
 <template>
   <div class="detail-page">
-    <van-nav-bar title="訂單詳情" left-arrow fixed placeholder @click-left="router.back()" />
+    <van-nav-bar title="订单详情" left-arrow fixed placeholder @click-left="router.back()" />
 
-    <van-loading v-if="loading" vertical style="padding: 60px 0">載入訂單詳情...</van-loading>
+    <van-loading v-if="loading" vertical style="padding: 60px 0">加载订单详情...</van-loading>
 
     <template v-else-if="order">
-      <!-- 頂部狀態橫幅 -->
+      <!-- 顶部状态横幅 -->
       <div class="status-hero">
         <div class="hero-status">{{ ORDER_STATUS_LABEL[order.status] }}</div>
         <div class="hero-sub">
-          {{ FULFILLMENT_LABEL[order.fulfillmentType] }} · 訂單號 {{ order.orderNo }}
+          {{ FULFILLMENT_LABEL[order.fulfillmentType] }} · 订单号 {{ order.orderNo }}
         </div>
         <div v-if="order.isNextDay" class="hero-next-day">
-          <van-icon name="clock-o" /> 非營業時間下單，已標記「次日處理」（預計 {{ order.scheduledDate }}）
+          <van-icon name="clock-o" /> 非营业时间下单，已标记「次日处理」（预计 {{ order.scheduledDate }}）
         </div>
       </div>
 
-      <!-- 到店自提碼卡片 -->
+      <!-- 到店自提码卡片 -->
       <div v-if="order.fulfillmentType === 'PICKUP' && order.pickupCode" class="section-pad">
         <div class="fresh-card pickup-code-card">
-          <div class="pickup-label">到店自提核銷碼</div>
+          <div class="pickup-label">到店自提核销码</div>
           <div class="pickup-code">{{ order.pickupCode }}</div>
           <div class="pickup-hint">
             <template v-if="order.pickupVerifiedAt">
-              已於 {{ formatTime(order.pickupVerifiedAt) }} 完成核銷取貨
+              已于 {{ formatTime(order.pickupVerifiedAt) }} 完成核销取货
             </template>
             <template v-else>
-              請於備貨完成後，向店員出示此 6 位自提碼快速取貨
+              请于备货完成后，向店员出示此 6 位自提码快速取货
             </template>
           </div>
         </div>
       </div>
 
-      <!-- 本地配送資訊卡片 -->
+      <!-- 本地配送信息卡片 -->
       <div v-if="order.fulfillmentType === 'DELIVERY'" class="section-pad">
         <div class="fresh-card card-pad">
-          <div class="card-title">配送資訊</div>
-          <div class="info-row"><span>收貨人：</span><strong>{{ order.contactName }}（{{ order.contactPhone }}）</strong></div>
-          <div class="info-row"><span>收貨地址：</span><span>{{ order.deliveryAddress }}</span></div>
+          <div class="card-title">配送信息</div>
+          <div class="info-row"><span>收货人：</span><strong>{{ order.contactName }}（{{ order.contactPhone }}）</strong></div>
+          <div class="info-row"><span>收货地址：</span><span>{{ order.deliveryAddress }}</span></div>
           <div v-if="order.delivery" class="delivery-box">
             <div>
-              配送狀態：
+              配送状态：
               <van-tag type="primary" plain>
                 {{
                   order.delivery.status === 'DELIVERED'
-                    ? '已簽收'
+                    ? '已签收'
                     : order.delivery.status === 'DELIVERING'
                       ? '配送中'
-                      : '待指派配送員'
+                      : '待指派配送员'
                 }}
               </van-tag>
             </div>
             <div v-if="order.delivery.courierName">
-              配送員：{{ order.delivery.courierName }}（{{ order.delivery.courierPhone }}）
+              配送员：{{ order.delivery.courierName }}（{{ order.delivery.courierPhone }}）
             </div>
-            <div v-if="order.delivery.signRemark">簽收備註：{{ order.delivery.signRemark }}</div>
+            <div v-if="order.delivery.signRemark">签收备注：{{ order.delivery.signRemark }}</div>
           </div>
         </div>
       </div>
 
-      <!-- 商品與費用明細 -->
+      <!-- 商品与费用明细 -->
       <div class="section-pad">
         <div class="fresh-card card-pad">
-          <div class="card-title">商品與費用明細</div>
+          <div class="card-title">商品与费用明细</div>
           <div v-for="item in order.items" :key="item.id" class="ord-item">
             <img :src="item.coverImage" :alt="item.productName" class="item-img" />
             <div class="item-info">
@@ -73,35 +73,35 @@
           </div>
 
           <div class="fee-lines">
-            <div class="fee-line"><span>商品小計</span><span>${{ formatYuan(order.itemsTotalCents) }}</span></div>
-            <div class="fee-line"><span>運費</span><span>${{ formatYuan(order.deliveryFeeCents) }}</span></div>
+            <div class="fee-line"><span>商品小计</span><span>${{ formatYuan(order.itemsTotalCents) }}</span></div>
+            <div class="fee-line"><span>运费</span><span>${{ formatYuan(order.deliveryFeeCents) }}</span></div>
             <div v-if="order.discountCents > 0" class="fee-line">
-              <span>優惠券抵扣</span>
+              <span>优惠券抵扣</span>
               <span style="color: #dc2626">-${{ formatYuan(order.discountCents) }}</span>
             </div>
-            <div class="fee-line"><span>贈送積分</span><span style="color: #16a34a">+{{ order.earnedPoints }} 分</span></div>
+            <div class="fee-line"><span>赠送积分</span><span style="color: #0071e3">+{{ order.earnedPoints }} 分</span></div>
             <div class="fee-line total">
-              <span>實付金額（模擬支付）</span>
+              <span>实付金额（模拟支付）</span>
               <span class="price-text" style="font-size: 18px">${{ formatYuan(order.payableCents) }}</span>
             </div>
           </div>
 
-          <div v-if="order.buyerRemark" class="remark-box">買家備註：{{ order.buyerRemark }}</div>
-          <div v-if="order.mockPaymentRef" class="meta-ref">支付流水號：{{ order.mockPaymentRef }}</div>
+          <div v-if="order.buyerRemark" class="remark-box">买家备注：{{ order.buyerRemark }}</div>
+          <div v-if="order.mockPaymentRef" class="meta-ref">支付流水号：{{ order.mockPaymentRef }}</div>
         </div>
       </div>
 
-      <!-- 退款記錄（如有） -->
+      <!-- 退款记录（如有） -->
       <div v-if="order.refunds.length > 0" class="section-pad">
         <div class="fresh-card card-pad">
-          <div class="card-title">退款申請記錄</div>
+          <div class="card-title">退款申请记录</div>
           <div v-for="r in order.refunds" :key="r.id" class="refund-row">
             <div><strong>{{ r.refundNo }}</strong> · ${{ formatYuan(r.amountCents) }}</div>
             <div style="font-size: 12px; color: #64748b">原因：{{ r.reason }}</div>
             <div style="font-size: 12px; margin-top: 4px">
-              狀態：
+              状态：
               <van-tag :type="r.status === 'APPROVED' ? 'success' : r.status === 'REJECTED' ? 'danger' : 'warning'">
-                {{ r.status === 'APPROVED' ? '已退款（庫存已回補）' : r.status === 'REJECTED' ? '已駁回' : '等待商家審核' }}
+                {{ r.status === 'APPROVED' ? '已退款（库存已回补）' : r.status === 'REJECTED' ? '已驳回' : '等待商家审核' }}
               </van-tag>
             </div>
             <div v-if="r.handleRemark" style="font-size: 12px; color: #475569; margin-top: 4px">
@@ -111,11 +111,11 @@
         </div>
       </div>
 
-      <!-- 訂單操作時間軸 -->
+      <!-- 订单操作时间轴 -->
       <div class="section-pad">
         <div class="fresh-card card-pad">
-          <div class="card-title">訂單操作記錄</div>
-          <van-steps direction="vertical" :active="order.logs.length - 1" active-color="#16a34a">
+          <div class="card-title">订单操作记录</div>
+          <van-steps direction="vertical" :active="order.logs.length - 1" active-color="#0071e3">
             <van-step v-for="log in order.logs" :key="log.id">
               <div class="log-title">
                 {{ ORDER_STATUS_LABEL[log.toStatus] || log.toStatus }}
@@ -128,7 +128,7 @@
         </div>
       </div>
 
-      <!-- 底部操作按鈕欄 -->
+      <!-- 底部操作按钮栏 -->
       <div v-if="hasAnyAction" class="detail-actions">
         <van-button
           v-if="order.status === 'PENDING_CONFIRM'"
@@ -139,7 +139,7 @@
           :loading="acting"
           @click="handleCancel"
         >
-          取消訂單（退庫存）
+          取消订单（退库存）
         </van-button>
         <van-button
           v-if="canRequestRefund"
@@ -150,7 +150,7 @@
           :loading="acting"
           @click="refundDialogVisible = true"
         >
-          申請退款
+          申请退款
         </van-button>
         <van-button
           v-if="order.status === 'DELIVERING' || order.status === 'READY_FOR_PICKUP'"
@@ -160,14 +160,14 @@
           :loading="acting"
           @click="handleConfirmReceipt"
         >
-          確認收貨
+          确认收货
         </van-button>
       </div>
 
-      <!-- 退款原因彈窗 -->
+      <!-- 退款原因弹窗 -->
       <van-dialog
         v-model:show="refundDialogVisible"
-        title="申請退款"
+        title="申请退款"
         show-cancel-button
         @confirm="submitRefundRequest"
       >
@@ -175,7 +175,7 @@
           v-model="refundReason"
           type="textarea"
           rows="3"
-          placeholder="請輸入退款原因（例如：商品缺貨/不想買了/品相問題）"
+          placeholder="请输入退款原因（例如：商品缺货/不想买了/品相问题）"
           style="padding: 12px 16px"
         />
       </van-dialog>
@@ -224,7 +224,7 @@ const hasAnyAction = computed(() =>
 );
 
 function formatTime(iso: string) {
-  return new Date(iso).toLocaleString('zh-Hant', { hour12: false });
+  return new Date(iso).toLocaleString('zh-CN', { hour12: false });
 }
 
 async function loadDetail() {
@@ -233,7 +233,7 @@ async function loadDetail() {
     const { data } = await apiRequest<OrderDetailDto>(`/api/v1/orders/${route.params.id}`);
     order.value = data;
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '訂單詳情載入失敗');
+    showFailToast(err instanceof Error ? err.message : '订单详情加载失败');
   } finally {
     loading.value = false;
   }
@@ -243,8 +243,8 @@ async function handleCancel() {
   if (!order.value) return;
   try {
     await showConfirmDialog({
-      title: '確認取消訂單',
-      message: '取消後將自動退回商品庫存、已用優惠券並扣回贈送積分，確定取消嗎？',
+      title: '确认取消订单',
+      message: '取消后将自动退回商品库存、已用优惠券并扣回赠送积分，确定取消吗？',
     });
   } catch {
     return;
@@ -253,13 +253,13 @@ async function handleCancel() {
   try {
     const { data } = await apiRequest<OrderDetailDto>(`/api/v1/orders/${order.value.id}/cancel`, {
       method: 'POST',
-      body: { reason: '買家主動取消訂單' },
+      body: { reason: '买家主动取消订单' },
     });
     order.value = data;
     await guestStore.refreshProfile();
-    showSuccessToast('訂單已取消，庫存已自動恢復');
+    showSuccessToast('订单已取消，库存已自动恢复');
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '取消失敗');
+    showFailToast(err instanceof Error ? err.message : '取消失败');
   } finally {
     acting.value = false;
   }
@@ -268,7 +268,7 @@ async function handleCancel() {
 async function submitRefundRequest() {
   if (!order.value) return;
   if (refundReason.value.trim().length < 2) {
-    showFailToast('請簡要填寫退款原因');
+    showFailToast('请简要填写退款原因');
     return;
   }
   acting.value = true;
@@ -282,9 +282,9 @@ async function submitRefundRequest() {
     );
     order.value = data;
     refundReason.value = '';
-    showSuccessToast('退款申請已提交，等待商家處理');
+    showSuccessToast('退款申请已提交，等待商家处理');
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '申請退款失敗');
+    showFailToast(err instanceof Error ? err.message : '申请退款失败');
   } finally {
     acting.value = false;
   }
@@ -299,9 +299,9 @@ async function handleConfirmReceipt() {
       { method: 'POST' },
     );
     order.value = data;
-    showSuccessToast('已確認收貨，感謝您的惠顧！');
+    showSuccessToast('已确认收货，感谢您的惠顾！');
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '操作失敗');
+    showFailToast(err instanceof Error ? err.message : '操作失败');
   } finally {
     acting.value = false;
   }
@@ -316,10 +316,9 @@ onMounted(loadDetail);
 }
 
 .status-hero {
-  background: var(--jcc-green);
+  background: var(--grad-dark);
   color: #ffffff;
-  padding: 20px 16px;
-  border-bottom: 3px solid var(--jcc-gold);
+  padding: 24px 18px;
 }
 
 .hero-status {
@@ -348,24 +347,29 @@ onMounted(loadDetail);
 }
 
 .pickup-code-card {
-  padding: 18px 16px;
+  padding: 22px 18px;
   text-align: center;
-  border: 1.5px dashed var(--jcc-gold);
-  background: var(--jcc-gold-soft);
+  background: var(--surface);
+  border-radius: var(--r-hero);
+  box-shadow: var(--sh-panel);
 }
 
 .pickup-label {
+  display: inline-block;
   font-size: 12px;
-  color: #7d560b;
-  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-tint);
+  padding: 3px 12px;
+  border-radius: var(--r-pill);
+  font-weight: 600;
 }
 
 .pickup-code {
-  font-size: 36px;
-  font-weight: 900;
-  letter-spacing: 6px;
-  color: var(--jcc-green);
-  margin: 8px 0;
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: 8px;
+  color: var(--text);
+  margin: 12px 0 8px;
   font-variant-numeric: tabular-nums;
 }
 

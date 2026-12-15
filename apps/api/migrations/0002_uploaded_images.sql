@@ -1,5 +1,5 @@
 -- 0002_uploaded_images.sql
--- 存儲賣家後台本地上傳的商品圖與首頁廣告圖（免費 D1 方案）
+-- 存储卖家后台本地上传的商品图与首页广告图（免费 D1 方案）
 CREATE TABLE IF NOT EXISTS uploaded_images (
   id TEXT PRIMARY KEY,
   mime_type TEXT NOT NULL,

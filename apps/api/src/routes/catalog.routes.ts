@@ -30,7 +30,7 @@ catalogRoutes.get('/products', async (c) => {
     pageSize: c.req.query('pageSize') || 20,
   });
   if (!parsed.success) {
-    throw new AppError(400, 'VALIDATION_ERROR', '查詢參數格式無效', parsed.error.flatten());
+    throw new AppError(400, 'VALIDATION_ERROR', '查询参数格式无效', parsed.error.flatten());
   }
 
   const service = new CatalogService(c.env.DB);
@@ -45,7 +45,7 @@ catalogRoutes.get('/products', async (c) => {
 catalogRoutes.get('/products/:id', async (c) => {
   const id = Number(c.req.param('id'));
   if (!Number.isInteger(id) || id <= 0) {
-    throw new AppError(400, 'VALIDATION_ERROR', '商品 ID 無效');
+    throw new AppError(400, 'VALIDATION_ERROR', '商品 ID 无效');
   }
   const service = new CatalogService(c.env.DB);
   const detail = await service.getProductDetail(id);

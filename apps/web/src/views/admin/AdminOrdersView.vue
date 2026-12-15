@@ -1,46 +1,46 @@
 <template>
   <AdminLayout>
     <div class="orders-admin">
-      <!-- 篩選區 -->
+      <!-- 筛选区 -->
       <div class="fresh-card filter-bar">
         <van-search
           v-model="keyword"
-          placeholder="搜訂單號或買家手機號"
+          placeholder="搜订单号或买家手机号"
           shape="round"
           @search="loadOrders"
           @clear="loadOrders"
         />
         <div class="filter-controls">
           <select v-model="statusFilter" class="select-box" @change="loadOrders">
-            <option value="ALL">全部狀態</option>
-            <option value="PENDING_CONFIRM">待確認</option>
-            <option value="PREPARING">備貨中</option>
+            <option value="ALL">全部状态</option>
+            <option value="PENDING_CONFIRM">待确认</option>
+            <option value="PREPARING">备货中</option>
             <option value="DELIVERING">配送中</option>
             <option value="READY_FOR_PICKUP">待自提</option>
             <option value="COMPLETED">已完成</option>
-            <option value="REFUND_REQUESTED">退款審核中</option>
+            <option value="REFUND_REQUESTED">退款审核中</option>
             <option value="REFUNDED">已退款</option>
             <option value="CANCELLED">已取消</option>
           </select>
 
           <select v-model="fulfillFilter" class="select-box" @change="loadOrders">
-            <option value="ALL">全部履約方式</option>
+            <option value="ALL">全部履约方式</option>
             <option value="DELIVERY">本地配送</option>
             <option value="PICKUP">到店自提</option>
           </select>
 
           <label class="chk-label">
             <input v-model="onlyNextDay" type="checkbox" @change="loadOrders" />
-            <span>僅看次日處理</span>
+            <span>仅看次日处理</span>
           </label>
 
-          <van-button size="small" type="primary" @click="loadOrders">查詢</van-button>
+          <van-button size="small" type="primary" @click="loadOrders">查询</van-button>
         </div>
       </div>
 
-      <!-- 訂單列表 -->
-      <van-loading v-if="loading" vertical style="padding: 40px 0">載入訂單...</van-loading>
-      <van-empty v-else-if="orders.length === 0" description="暫無符合條件的訂單" />
+      <!-- 订单列表 -->
+      <van-loading v-if="loading" vertical style="padding: 40px 0">加载订单...</van-loading>
+      <van-empty v-else-if="orders.length === 0" description="暂无符合条件的订单" />
 
       <div v-else class="order-cards">
         <div v-for="ord in orders" :key="ord.id" class="fresh-card ord-card">
@@ -48,15 +48,15 @@
             <div class="ord-left">
               <van-tag plain type="primary">{{ FULFILLMENT_LABEL[ord.fulfillmentType] }}</van-tag>
               <strong>{{ ord.orderNo }}</strong>
-              <span v-if="ord.isNextDay" class="next-day-badge">次日處理 {{ ord.scheduledDate }}</span>
+              <span v-if="ord.isNextDay" class="next-day-badge">次日处理 {{ ord.scheduledDate }}</span>
             </div>
             <van-tag :type="statusTagType(ord.status)">{{ ORDER_STATUS_LABEL[ord.status] }}</van-tag>
           </div>
 
           <div class="ord-mid">
-            <div>顧客：{{ ord.contactName }}（{{ ord.contactPhone }}）</div>
-            <div v-if="ord.pickupCode">自提碼：<strong style="color: #15803d">{{ ord.pickupCode }}</strong></div>
-            <div>共 {{ ord.itemCount }} 件 · 實付 <strong class="price-text">${{ formatYuan(ord.payableCents) }}</strong></div>
+            <div>顾客：{{ ord.contactName }}（{{ ord.contactPhone }}）</div>
+            <div v-if="ord.pickupCode">自提码：<strong style="color: #0071e3">{{ ord.pickupCode }}</strong></div>
+            <div>共 {{ ord.itemCount }} 件 · 实付 <strong class="price-text">${{ formatYuan(ord.payableCents) }}</strong></div>
             <div class="mini-items">
               <span v-for="it in ord.itemsPreview" :key="it.id">
                 {{ it.productName }}({{ it.specName }})×{{ it.quantity }}
@@ -65,14 +65,14 @@
           </div>
 
           <div class="ord-actions">
-            <van-button size="mini" plain type="default" @click="openDetail(ord.id)">詳情/日誌</van-button>
+            <van-button size="mini" plain type="default" @click="openDetail(ord.id)">详情/日志</van-button>
             <van-button
               v-if="ord.status === 'PENDING_CONFIRM'"
               size="mini"
               type="primary"
               @click="quickStatus(ord.id, 'CONFIRM')"
             >
-              確認接單→備貨
+              确认接单→备货
             </van-button>
             <van-button
               v-if="ord.status === 'PREPARING' && ord.fulfillmentType === 'PICKUP'"
@@ -80,7 +80,7 @@
               type="success"
               @click="quickStatus(ord.id, 'READY_FOR_PICKUP')"
             >
-              備貨完成→待自提
+              备货完成→待自提
             </van-button>
             <van-button
               v-if="ord.status === 'PREPARING' && ord.fulfillmentType === 'DELIVERY'"
@@ -91,13 +91,13 @@
               前往指派配送
             </van-button>
             <van-button size="mini" plain type="danger" @click="openDeleteModal(ord.id, ord.orderNo)">
-              刪除訂單
+              删除订单
             </van-button>
           </div>
         </div>
       </div>
 
-      <!-- 訂單詳情、備註、退款與操作記錄彈窗 -->
+      <!-- 订单详情、备注、退款与操作记录弹窗 -->
       <van-popup
         v-model:show="detailVisible"
         position="bottom"
@@ -106,51 +106,51 @@
         :style="{ maxHeight: '88vh', maxWidth: '720px', margin: '0 auto', left: 0, right: 0 }"
       >
         <div v-if="activeOrder" class="detail-drawer">
-          <h3 style="margin: 0 0 8px">訂單詳情 · {{ activeOrder.orderNo }}</h3>
+          <h3 style="margin: 0 0 8px">订单详情 · {{ activeOrder.orderNo }}</h3>
           <div class="detail-badges">
             <van-tag :type="statusTagType(activeOrder.status)">{{ ORDER_STATUS_LABEL[activeOrder.status] }}</van-tag>
             <van-tag plain type="primary">{{ FULFILLMENT_LABEL[activeOrder.fulfillmentType] }}</van-tag>
             <span v-if="activeOrder.isNextDay" class="next-day-badge">
-              次日處理（{{ activeOrder.scheduledDate }}）
+              次日处理（{{ activeOrder.scheduledDate }}）
             </span>
           </div>
 
           <div class="info-block">
-            <div>顧客：{{ activeOrder.contactName }}（{{ activeOrder.contactPhone }}）</div>
+            <div>顾客：{{ activeOrder.contactName }}（{{ activeOrder.contactPhone }}）</div>
             <div v-if="activeOrder.deliveryAddress">地址：{{ activeOrder.deliveryAddress }}</div>
-            <div v-if="activeOrder.pickupCode">自提碼：<strong>{{ activeOrder.pickupCode }}</strong></div>
-            <div v-if="activeOrder.buyerRemark">買家備註：{{ activeOrder.buyerRemark }}</div>
+            <div v-if="activeOrder.pickupCode">自提码：<strong>{{ activeOrder.pickupCode }}</strong></div>
+            <div v-if="activeOrder.buyerRemark">买家备注：{{ activeOrder.buyerRemark }}</div>
             <div>
-              商品 ${{ formatYuan(activeOrder.itemsTotalCents) }} + 運費 ${{ formatYuan(activeOrder.deliveryFeeCents) }} - 優惠 ${{ formatYuan(activeOrder.discountCents) }} =
-              <strong class="price-text">實付 ${{ formatYuan(activeOrder.payableCents) }}</strong>
+              商品 ${{ formatYuan(activeOrder.itemsTotalCents) }} + 运费 ${{ formatYuan(activeOrder.deliveryFeeCents) }} - 优惠 ${{ formatYuan(activeOrder.discountCents) }} =
+              <strong class="price-text">实付 ${{ formatYuan(activeOrder.payableCents) }}</strong>
             </div>
           </div>
 
           <div class="info-block">
-            <div class="sub-head">商品明細</div>
+            <div class="sub-head">商品明细</div>
             <div v-for="i in activeOrder.items" :key="i.id" class="item-line">
               <span>{{ i.productName }}（{{ i.specName }}）× {{ i.quantity }}</span>
               <span>${{ formatYuan(i.subtotalCents) }}</span>
             </div>
           </div>
 
-          <!-- 商家備註 -->
+          <!-- 商家备注 -->
           <div class="info-block">
-            <div class="sub-head">商家內部備註</div>
+            <div class="sub-head">商家内部备注</div>
             <div style="display: flex; gap: 8px">
-              <van-field v-model="sellerRemarkInput" placeholder="輸入商家備註..." style="padding: 6px 8px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px" />
+              <van-field v-model="sellerRemarkInput" placeholder="输入商家备注..." style="padding: 6px 8px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px" />
               <van-button size="small" type="primary" @click="saveSellerRemark">保存</van-button>
             </div>
           </div>
 
-          <!-- 老闆退款處理區 -->
+          <!-- 老板退款处理区 -->
           <div v-if="adminStore.isOwner" class="info-block">
-            <div class="sub-head">退款處理（老闆權限，通過自動恢復庫存）</div>
+            <div class="sub-head">退款处理（老板权限，通过自动恢复库存）</div>
             <div v-for="rf in activeOrder.refunds" :key="rf.id" class="rf-inline">
               <div>{{ rf.refundNo }} · {{ rf.reason }}（{{ rf.status }}）</div>
               <div v-if="rf.status === 'PENDING'" style="display: flex; gap: 8px; margin-top: 6px">
-                <van-button size="mini" type="primary" @click="approveRefund(rf.id)">同意退款並回補庫存</van-button>
-                <van-button size="mini" plain type="danger" @click="rejectRefund(rf.id)">駁回申請</van-button>
+                <van-button size="mini" type="primary" @click="approveRefund(rf.id)">同意退款并回补库存</van-button>
+                <van-button size="mini" plain type="danger" @click="rejectRefund(rf.id)">驳回申请</van-button>
               </div>
             </div>
             <van-button
@@ -161,13 +161,13 @@
               style="margin-top: 8px"
               @click="directRefund(activeOrder.id)"
             >
-              老闆主動發起全額退款（自動恢復庫存）
+              老板主动发起全额退款（自动恢复库存）
             </van-button>
           </div>
 
-          <!-- 操作記錄 -->
+          <!-- 操作记录 -->
           <div class="info-block">
-            <div class="sub-head">完整操作審計記錄</div>
+            <div class="sub-head">完整操作审计记录</div>
             <div v-for="log in activeOrder.logs" :key="log.id" class="log-item">
               <div>
                 <strong>{{ ORDER_STATUS_LABEL[log.toStatus] || log.toStatus }}</strong>
@@ -185,30 +185,30 @@
               type="danger"
               @click="openDeleteModal(activeOrder.id, activeOrder.orderNo)"
             >
-              刪除該筆訂單（需輸入驗證碼）
+              删除该笔订单（需输入验证码）
             </van-button>
           </div>
         </div>
       </van-popup>
 
-      <!-- 刪除訂單驗證碼確認彈窗 -->
+      <!-- 删除订单验证码确认弹窗 -->
       <van-dialog
         v-model:show="deleteDialogVisible"
-        title="刪除訂單安全驗證"
+        title="删除订单安全验证"
         show-cancel-button
-        confirm-button-text="確認刪除"
+        confirm-button-text="确认删除"
         confirm-button-color="#c5362a"
         :before-close="handleDeleteBeforeClose"
       >
         <div style="padding: 12px 16px">
           <p style="margin: 0 0 10px; font-size: 13px; color: #475569; line-height: 1.5">
-            即將永久刪除訂單 <strong>{{ deleteTargetOrderNo }}</strong>，刪除後無法復原。請輸入 4 位操作驗證碼以繼續：
+            即将永久删除订单 <strong>{{ deleteTargetOrderNo }}</strong>，删除后无法恢复。请输入 4 位操作验证码以继续：
           </p>
           <van-field
             v-model="deleteVerifyCode"
             type="digit"
             maxlength="4"
-            placeholder="請輸入驗證碼"
+            placeholder="请输入验证码"
             style="border: 1px solid #dbe5dd; border-radius: 8px"
           />
         </div>
@@ -260,7 +260,7 @@ function statusTagType(s: OrderStatus) {
 }
 
 function formatTime(iso: string) {
-  return new Date(iso).toLocaleString('zh-Hant', { hour12: false });
+  return new Date(iso).toLocaleString('zh-CN', { hour12: false });
 }
 
 async function loadOrders() {
@@ -280,7 +280,7 @@ async function loadOrders() {
     });
     orders.value = data;
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '載入訂單失敗');
+    showFailToast(err instanceof Error ? err.message : '加载订单失败');
   } finally {
     loading.value = false;
   }
@@ -293,7 +293,7 @@ async function openDetail(id: number) {
     sellerRemarkInput.value = data.sellerRemark ?? '';
     detailVisible.value = true;
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '無法讀取訂單詳情');
+    showFailToast(err instanceof Error ? err.message : '无法读取订单详情');
   }
 }
 
@@ -303,10 +303,10 @@ async function quickStatus(orderId: number, action: 'CONFIRM' | 'READY_FOR_PICKU
       method: 'PATCH',
       body: { action },
     });
-    showSuccessToast('訂單狀態已更新');
+    showSuccessToast('订单状态已更新');
     await loadOrders();
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '操作失敗');
+    showFailToast(err instanceof Error ? err.message : '操作失败');
   }
 }
 
@@ -321,21 +321,21 @@ async function saveSellerRemark() {
       },
     );
     activeOrder.value = data;
-    showSuccessToast('商家備註已保存');
+    showSuccessToast('商家备注已保存');
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '保存失敗');
+    showFailToast(err instanceof Error ? err.message : '保存失败');
   }
 }
 
 async function approveRefund(refundId: number) {
   try {
-    await showConfirmDialog({ title: '同意退款', message: '確認退款並自動恢復對應商品庫存嗎？' });
+    await showConfirmDialog({ title: '同意退款', message: '确认退款并自动恢复对应商品库存吗？' });
     const { data } = await adminRequest<OrderDetailDto>(`/api/v1/admin/refunds/${refundId}/approve`, {
       method: 'POST',
       body: {},
     });
     activeOrder.value = data;
-    showSuccessToast('已同意退款並恢復庫存');
+    showSuccessToast('已同意退款并恢复库存');
     await loadOrders();
   } catch (err) {
     if (err instanceof Error) showFailToast(err.message);
@@ -343,7 +343,7 @@ async function approveRefund(refundId: number) {
 }
 
 async function rejectRefund(refundId: number) {
-  const remark = window.prompt('請輸入駁回說明：', '已確認無異常');
+  const remark = window.prompt('请输入驳回说明：', '已确认无异常');
   if (!remark) return;
   try {
     const { data } = await adminRequest<OrderDetailDto>(`/api/v1/admin/refunds/${refundId}/reject`, {
@@ -351,15 +351,15 @@ async function rejectRefund(refundId: number) {
       body: { handleRemark: remark },
     });
     activeOrder.value = data;
-    showSuccessToast('已駁回退款');
+    showSuccessToast('已驳回退款');
     await loadOrders();
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '操作失敗');
+    showFailToast(err instanceof Error ? err.message : '操作失败');
   }
 }
 
 async function directRefund(orderId: number) {
-  const reason = window.prompt('請輸入主動退款原因：', '協商退款');
+  const reason = window.prompt('请输入主动退款原因：', '协商退款');
   if (!reason) return;
   try {
     const { data } = await adminRequest<OrderDetailDto>(`/api/v1/admin/orders/${orderId}/refund`, {
@@ -367,10 +367,10 @@ async function directRefund(orderId: number) {
       body: { reason },
     });
     activeOrder.value = data;
-    showSuccessToast('已完成退款並恢復庫存');
+    showSuccessToast('已完成退款并恢复库存');
     await loadOrders();
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '退款失敗');
+    showFailToast(err instanceof Error ? err.message : '退款失败');
   }
 }
 
@@ -386,7 +386,7 @@ async function handleDeleteBeforeClose(action: string): Promise<boolean> {
   if (!deleteTargetOrderId.value) return true;
   const code = deleteVerifyCode.value.trim();
   if (!code) {
-    showFailToast('請輸入刪除驗證碼');
+    showFailToast('请输入删除验证码');
     return false;
   }
   try {
@@ -394,7 +394,7 @@ async function handleDeleteBeforeClose(action: string): Promise<boolean> {
       method: 'DELETE',
       body: { verifyCode: code },
     });
-    showSuccessToast(`訂單 ${deleteTargetOrderNo.value} 已刪除`);
+    showSuccessToast(`订单 ${deleteTargetOrderNo.value} 已删除`);
     if (activeOrder.value?.id === deleteTargetOrderId.value) {
       detailVisible.value = false;
       activeOrder.value = null;
@@ -402,7 +402,7 @@ async function handleDeleteBeforeClose(action: string): Promise<boolean> {
     await loadOrders();
     return true;
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '刪除失敗');
+    showFailToast(err instanceof Error ? err.message : '删除失败');
     return false;
   }
 }
@@ -523,7 +523,7 @@ onMounted(loadOrders);
 
 .sub-head {
   font-weight: 700;
-  color: #15803d;
+  color: #0071e3;
   margin-bottom: 4px;
 }
 

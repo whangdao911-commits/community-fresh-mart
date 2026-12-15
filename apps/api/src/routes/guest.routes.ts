@@ -21,10 +21,10 @@ const recoverSchema = z.object({
 });
 
 const addressCreateSchema = z.object({
-  contactName: z.string().trim().min(1, '請填寫收貨人姓名').max(50),
-  contactPhone: z.string().trim().min(6, '請填寫正確的聯繫電話').max(30),
-  communityName: z.string().trim().min(1, '請填寫社區/小區名稱').max(100),
-  detailAddress: z.string().trim().min(1, '請填寫樓棟與門牌號').max(255),
+  contactName: z.string().trim().min(1, '请填写收货人姓名').max(50),
+  contactPhone: z.string().trim().min(6, '请填写正确的联系电话').max(30),
+  communityName: z.string().trim().min(1, '请填写社区/小区名称').max(100),
+  detailAddress: z.string().trim().min(1, '请填写楼栋与门牌号').max(255),
   isDefault: z.boolean().optional(),
 });
 
@@ -43,7 +43,7 @@ guestRoutes.post('/init', async (c) => {
 guestRoutes.post('/sms-code', async (c) => {
   const parsed = smsSchema.safeParse(await c.req.json().catch(() => ({})));
   if (!parsed.success) {
-    throw new AppError(400, 'VALIDATION_ERROR', '請輸入有效的手機號碼');
+    throw new AppError(400, 'VALIDATION_ERROR', '请输入有效的手机号码');
   }
   const service = new GuestService(c.env.DB);
   const res = await service.sendMockSmsCode(parsed.data.phone);
@@ -61,7 +61,7 @@ guestRoutes.get('/profile', async (c) => {
 guestRoutes.post('/recover', async (c) => {
   const parsed = recoverSchema.safeParse(await c.req.json().catch(() => ({})));
   if (!parsed.success) {
-    throw new AppError(400, 'VALIDATION_ERROR', '請填寫手機號與模擬驗證碼');
+    throw new AppError(400, 'VALIDATION_ERROR', '请填写手机号与模拟验证码');
   }
   const service = new GuestService(c.env.DB);
   const profile = await service.recoverByPhone(c.get('customer'), parsed.data.phone, parsed.data.code);
@@ -89,7 +89,7 @@ guestRoutes.get('/addresses', async (c) => {
 guestRoutes.post('/addresses', async (c) => {
   const parsed = addressCreateSchema.safeParse(await c.req.json().catch(() => ({})));
   if (!parsed.success) {
-    throw new AppError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? '地址格式無效');
+    throw new AppError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? '地址格式无效');
   }
   const service = new GuestService(c.env.DB);
   const addr = await service.createAddress(c.get('customer').id, parsed.data);
@@ -99,11 +99,11 @@ guestRoutes.post('/addresses', async (c) => {
 guestRoutes.patch('/addresses/:id', async (c) => {
   const id = Number(c.req.param('id'));
   if (!Number.isInteger(id) || id <= 0) {
-    throw new AppError(400, 'VALIDATION_ERROR', '地址 ID 無效');
+    throw new AppError(400, 'VALIDATION_ERROR', '地址 ID 无效');
   }
   const parsed = addressUpdateSchema.safeParse(await c.req.json().catch(() => ({})));
   if (!parsed.success) {
-    throw new AppError(400, 'VALIDATION_ERROR', '地址參數無效');
+    throw new AppError(400, 'VALIDATION_ERROR', '地址参数无效');
   }
   const service = new GuestService(c.env.DB);
   const addr = await service.updateAddress(c.get('customer').id, id, parsed.data);
@@ -113,7 +113,7 @@ guestRoutes.patch('/addresses/:id', async (c) => {
 guestRoutes.delete('/addresses/:id', async (c) => {
   const id = Number(c.req.param('id'));
   if (!Number.isInteger(id) || id <= 0) {
-    throw new AppError(400, 'VALIDATION_ERROR', '地址 ID 無效');
+    throw new AppError(400, 'VALIDATION_ERROR', '地址 ID 无效');
   }
   const service = new GuestService(c.env.DB);
   await service.deleteAddress(c.get('customer').id, id);

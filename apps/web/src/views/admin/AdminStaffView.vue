@@ -3,12 +3,12 @@
     <div class="staff-wrap">
       <div class="fresh-card panel-head-bar">
         <div>
-          <h3 style="margin: 0; font-size: 15px">後台賬號與權限管理</h3>
+          <h3 style="margin: 0; font-size: 15px">后台账号与权限管理</h3>
           <div style="font-size: 12px; color: #64748b; margin-top: 3px">
-            老闆（OWNER）擁有全部權限；店員（STAFF）負責商品、接單備貨、配送與自提核銷。
+            老板（OWNER）拥有全部权限；店员（STAFF）负责商品、接单备货、配送与自提核销。
           </div>
         </div>
-        <van-button size="small" type="primary" @click="addVisible = true">+ 新增店員</van-button>
+        <van-button size="small" type="primary" @click="addVisible = true">+ 新增店员</van-button>
       </div>
 
       <div v-for="u in staff" :key="u.id" class="fresh-card staff-card">
@@ -19,18 +19,18 @@
           </div>
           <div style="display: flex; gap: 6px">
             <van-tag :type="u.role === 'OWNER' ? 'warning' : 'primary'">
-              {{ u.role === 'OWNER' ? '老闆' : '店員' }}
+              {{ u.role === 'OWNER' ? '老板' : '店员' }}
             </van-tag>
             <van-tag :type="u.isActive ? 'success' : 'danger'">
-              {{ u.isActive ? '啟用中' : '已停用' }}
+              {{ u.isActive ? '启用中' : '已停用' }}
             </van-tag>
           </div>
         </div>
         <div class="s-meta">
-          手機：{{ u.phone || '未填寫' }} · 最後登入：{{ u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString('zh-Hant') : '尚未登入' }}
+          手机：{{ u.phone || '未填写' }} · 最后登录：{{ u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString('zh-CN') : '尚未登录' }}
         </div>
         <div class="s-ops">
-          <van-button size="mini" plain type="primary" @click="resetPwd(u)">重置密碼</van-button>
+          <van-button size="mini" plain type="primary" @click="resetPwd(u)">重置密码</van-button>
           <van-button
             v-if="u.id !== adminStore.user?.id"
             size="mini"
@@ -38,7 +38,7 @@
             :type="u.isActive ? 'danger' : 'success'"
             @click="toggleActive(u)"
           >
-            {{ u.isActive ? '停用賬號' : '啟用賬號' }}
+            {{ u.isActive ? '停用账号' : '启用账号' }}
           </van-button>
         </div>
       </div>
@@ -51,20 +51,20 @@
         :style="{ maxWidth: '500px', margin: '0 auto', left: 0, right: 0 }"
       >
         <div style="padding: 18px 16px 26px">
-          <h3 style="margin: 0 0 12px">新增後台員工賬號</h3>
-          <van-field v-model="form.username" label="登入賬號" placeholder="如：staff2" required />
-          <van-field v-model="form.password" label="初始密碼" type="password" placeholder="至少 6 位" required />
-          <van-field v-model="form.displayName" label="姓名" placeholder="如：陳小美" required />
-          <van-field v-model="form.phone" label="聯繫手機" placeholder="可選" />
-          <van-cell title="角色權限">
+          <h3 style="margin: 0 0 12px">新增后台员工账号</h3>
+          <van-field v-model="form.username" label="登录账号" placeholder="如：staff2" required />
+          <van-field v-model="form.password" label="初始密码" type="password" placeholder="至少 6 位" required />
+          <van-field v-model="form.displayName" label="姓名" placeholder="如：陈小美" required />
+          <van-field v-model="form.phone" label="联系手机" placeholder="可选" />
+          <van-cell title="角色权限">
             <template #value>
               <select v-model="form.role" class="select-box">
-                <option value="STAFF">店員 (STAFF)</option>
-                <option value="OWNER">老闆 (OWNER)</option>
+                <option value="STAFF">店员 (STAFF)</option>
+                <option value="OWNER">老板 (OWNER)</option>
               </select>
             </template>
           </van-cell>
-          <van-button block round type="primary" style="margin-top: 14px" @click="createStaff">創建賬號</van-button>
+          <van-button block round type="primary" style="margin-top: 14px" @click="createStaff">创建账号</van-button>
         </div>
       </van-popup>
     </div>
@@ -94,7 +94,7 @@ async function loadStaff() {
     const { data } = await adminRequest<AdminUserDto[]>('/api/v1/admin/staff');
     staff.value = data;
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '載入員工列表失敗');
+    showFailToast(err instanceof Error ? err.message : '加载员工列表失败');
   }
 }
 
@@ -106,10 +106,10 @@ async function createStaff() {
     form.password = '';
     form.displayName = '';
     form.phone = '';
-    showSuccessToast('員工賬號已建立');
+    showSuccessToast('员工账号已建立');
     await loadStaff();
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '建立失敗');
+    showFailToast(err instanceof Error ? err.message : '建立失败');
   }
 }
 
@@ -119,24 +119,24 @@ async function toggleActive(u: AdminUserDto) {
       method: 'PATCH',
       body: { isActive: !u.isActive },
     });
-    showSuccessToast('狀態已更新');
+    showSuccessToast('状态已更新');
     await loadStaff();
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '操作失敗');
+    showFailToast(err instanceof Error ? err.message : '操作失败');
   }
 }
 
 async function resetPwd(u: AdminUserDto) {
-  const newPassword = window.prompt(`請輸入 ${u.displayName} 的新密碼（至少 6 位）：`);
+  const newPassword = window.prompt(`请输入 ${u.displayName} 的新密码（至少 6 位）：`);
   if (!newPassword || newPassword.length < 6) return;
   try {
     await adminRequest(`/api/v1/admin/staff/${u.id}`, {
       method: 'PATCH',
       body: { newPassword },
     });
-    showSuccessToast('密碼已重置');
+    showSuccessToast('密码已重置');
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '重置失敗');
+    showFailToast(err instanceof Error ? err.message : '重置失败');
   }
 }
 

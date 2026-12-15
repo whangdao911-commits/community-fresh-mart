@@ -1,14 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 320">
-  <rect width="800" height="320" rx="16" fill="#134E36"/>
-  <rect x="520" y="0" width="280" height="320" fill="#1A5E42"/>
-  <rect x="0" y="312" width="800" height="8" fill="#D4A137"/>
-  <rect x="44" y="42" width="166" height="30" rx="4" fill="none" stroke="#D4A137" stroke-width="1.5"/>
-  <text x="127" y="62" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#D4A137">金铲铲晨採直供</text>
-  <text x="44" y="138" font-family="serif" font-size="44" font-weight="900" fill="#FFFFFF">今晨新鮮葉菜上架</text>
-  <text x="44" y="186" font-family="sans-serif" font-size="20" fill="#D5E5DC">本地配送滿 $39 免運，到店自提免運費</text>
-  <rect x="44" y="224" width="136" height="44" rx="8" fill="#D4A137"/>
-  <text x="112" y="252" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="700" fill="#1B241E">去挑鮮蔬</text>
-  <circle cx="660" cy="158" r="96" fill="rgba(255,255,255,0.08)" stroke="#D4A137" stroke-opacity="0.35" stroke-width="1.5"/>
-  <text x="635" y="176" text-anchor="middle" font-size="82">🥬</text>
-  <text x="708" y="206" text-anchor="middle" font-size="54">🍅</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 340">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1d1d1f"/>
+      <stop offset="100%" stop-color="#2c2c2e"/>
+    </linearGradient>
+    <radialGradient id="gl" cx="78%" cy="50%" r="42%">
+      <stop offset="0%" stop-color="#30d158" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#30d158" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="340" rx="22" fill="url(#bg)"/>
+  <rect width="800" height="340" rx="22" fill="url(#gl)"/>
+  <rect x="44" y="42" width="188" height="32" rx="16" fill="rgba(255,255,255,0.14)"/>
+  <text x="138" y="63" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="14" font-weight="600" fill="#ffffff">金铲铲杂货铺 · 当日鲜采</text>
+  <text x="44" y="142" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="44" font-weight="700" letter-spacing="-1" fill="#ffffff">清晨鲜蔬，直达餐桌。</text>
+  <text x="44" y="190" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="20" fill="#a1a1a6">本地配送满 $39 免运 · 到店自提 $0 运费</text>
+  <rect x="44" y="232" width="136" height="44" rx="22" fill="#0071e3"/>
+  <text x="112" y="260" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="600" fill="#ffffff">立即选购</text>
+  <text x="635" y="196" text-anchor="middle" font-size="96">🥬</text>
+  <text x="714" y="222" text-anchor="middle" font-size="56">🍅</text>
 </svg>

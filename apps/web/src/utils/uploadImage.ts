@@ -14,7 +14,7 @@ async function compressImageFile(
   maxHeight: number,
   quality: number,
 ): Promise<{ blob: Blob; filename: string }> {
-  // SVG 或小型 GIF 直接原樣上傳，保留向量/動圖特性
+  // SVG 或小型 GIF 直接原样上传，保留向量/动图特性
   if ((file.type === 'image/svg+xml' || file.type === 'image/gif') && file.size <= 900_000) {
     return { blob: file, filename: file.name || 'image' };
   }
@@ -24,7 +24,7 @@ async function compressImageFile(
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const el = new Image();
       el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('圖片讀取失敗，請確認檔案未損壞'));
+      el.onerror = () => reject(new Error('图片读取失败，请确认文件未损坏'));
       el.src = objectUrl;
     });
 
@@ -43,7 +43,7 @@ async function compressImageFile(
     }
     ctx.drawImage(img, 0, 0, targetW, targetH);
 
-    // 優先 WebP（體積小清晰度高），不支援則自動回退 JPEG
+    // 优先 WebP（体积小清晰度高），不支援则自动回退 JPEG
     const blob = await new Promise<Blob | null>((resolve) => {
       canvas.toBlob(
         (b) => {
@@ -92,7 +92,7 @@ export async function uploadLocalImage(
 
   const json = (await res.json().catch(() => null)) as ApiResponse<UploadImageResult> | null;
   if (!res.ok || !json || json.code !== 'OK') {
-    throw new Error(json?.message ?? `圖片上傳失敗 (${res.status})`);
+    throw new Error(json?.message ?? `图片上传失败 (${res.status})`);
   }
   return json.data;
 }

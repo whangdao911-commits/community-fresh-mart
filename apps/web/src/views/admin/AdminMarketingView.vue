@@ -1,33 +1,33 @@
 <template>
   <AdminLayout>
-    <van-tabs v-model:active="activeTab" color="#16a34a" @change="loadCurrent">
-      <van-tab title="優惠券管理" name="coupons" />
-      <van-tab title="運費與門店規則" name="settings" />
-      <van-tab title="Banner 與公告" name="content" />
+    <van-tabs v-model:active="activeTab" color="#0071e3" @change="loadCurrent">
+      <van-tab title="优惠券管理" name="coupons" />
+      <van-tab title="运费与门店规则" name="settings" />
+      <van-tab title="Banner 与公告" name="content" />
     </van-tabs>
 
-    <!-- Tab 1: 優惠券管理 -->
+    <!-- Tab 1: 优惠券管理 -->
     <div v-if="activeTab === 'coupons'" class="tab-body">
       <div style="display: flex; justify-content: flex-end">
-        <van-button size="small" type="primary" @click="couponPopupVisible = true">+ 新增優惠券</van-button>
+        <van-button size="small" type="primary" @click="couponPopupVisible = true">+ 新增优惠券</van-button>
       </div>
 
       <div v-for="c in coupons" :key="c.id" class="fresh-card item-card">
         <div class="row-top">
           <strong>{{ c.name }}</strong>
-          <van-tag :type="c.isActive ? 'success' : 'default'">{{ c.isActive ? '發放中' : '已停用' }}</van-tag>
+          <van-tag :type="c.isActive ? 'success' : 'default'">{{ c.isActive ? '发放中' : '已停用' }}</van-tag>
         </div>
         <div class="row-meta">
-          類型：{{ c.type }} · 門檻 ${{ formatYuan(c.minOrderCents) }} ·
+          类型：{{ c.type }} · 门槛 ${{ formatYuan(c.minOrderCents) }} ·
           <template v-if="c.type === 'DISCOUNT'">{{ ((c.discountRate ?? 90) / 10).toFixed(1) }}折</template>
-          <template v-else>減 ${{ formatYuan(c.discountCents ?? 0) }}</template>
+          <template v-else>减 ${{ formatYuan(c.discountCents ?? 0) }}</template>
         </div>
         <div class="row-meta">
-          已領取 {{ c.claimedQuantity }} / {{ c.totalQuantity === -1 ? '不限量' : c.totalQuantity }} · 已核銷 {{ c.usedQuantity }} · 每人限領 {{ c.perUserLimit }}
+          已领取 {{ c.claimedQuantity }} / {{ c.totalQuantity === -1 ? '不限量' : c.totalQuantity }} · 已核销 {{ c.usedQuantity }} · 每人限领 {{ c.perUserLimit }}
         </div>
         <div class="row-ops">
           <van-button size="mini" plain :type="c.isActive ? 'warning' : 'primary'" @click="toggleCoupon(c)">
-            {{ c.isActive ? '停用發放' : '恢復發放' }}
+            {{ c.isActive ? '停用发放' : '恢复发放' }}
           </van-button>
         </div>
       </div>
@@ -40,23 +40,23 @@
         :style="{ maxWidth: '520px', margin: '0 auto', left: 0, right: 0 }"
       >
         <div class="drawer">
-          <h3 style="margin: 0 0 12px">新增優惠券</h3>
-          <van-field v-model="couponForm.name" label="名稱" placeholder="如：滿 $50 減 $8 社區券" required />
-          <van-cell title="類型">
+          <h3 style="margin: 0 0 12px">新增优惠券</h3>
+          <van-field v-model="couponForm.name" label="名称" placeholder="如：满 $50 减 $8 社区券" required />
+          <van-cell title="类型">
             <template #value>
               <select v-model="couponForm.type" class="select-box">
-                <option value="FULL_REDUCTION">滿減券</option>
-                <option value="DIRECT">無門檻立減券</option>
+                <option value="FULL_REDUCTION">满减券</option>
+                <option value="DIRECT">无门槛立减券</option>
                 <option value="DISCOUNT">折扣券</option>
               </select>
             </template>
           </van-cell>
-          <van-field v-model.number="couponForm.minOrderYuan" type="number" label="滿額門檻($)" />
+          <van-field v-model.number="couponForm.minOrderYuan" type="number" label="满额门槛($)" />
           <van-field
             v-if="couponForm.type !== 'DISCOUNT'"
             v-model.number="couponForm.discountYuan"
             type="number"
-            label="減免金額($)"
+            label="减免金额($)"
           />
           <van-field
             v-else
@@ -64,25 +64,25 @@
             type="digit"
             label="折扣(如85=85折)"
           />
-          <van-field v-model.number="couponForm.totalQuantity" type="digit" label="總發放張數" />
-          <van-field v-model.number="couponForm.perUserLimit" type="digit" label="每人限領" />
+          <van-field v-model.number="couponForm.totalQuantity" type="digit" label="总发放张数" />
+          <van-field v-model.number="couponForm.perUserLimit" type="digit" label="每人限领" />
           <van-button block round type="primary" style="margin-top: 14px" @click="createCoupon">
-            保存並上架發放
+            保存并上架发放
           </van-button>
         </div>
       </van-popup>
     </div>
 
-    <!-- Tab 2: 運費、滿額免運與門店營業時間配置 -->
+    <!-- Tab 2: 运费、满额免运与门店营业时间配置 -->
     <div v-else-if="activeTab === 'settings'" class="tab-body">
       <div class="fresh-card" style="padding: 12px">
-        <van-field v-model="settingsForm.storeName" label="門店名稱" />
+        <van-field v-model="settingsForm.storeName" label="门店名称" />
         <van-field v-model="settingsForm.storeAddress" label="自提地址" />
-        <van-field v-model="settingsForm.storePhone" label="客服電話" />
-        <van-field v-model="settingsForm.openTime" label="開始營業" placeholder="08:00" />
-        <van-field v-model="settingsForm.closeTime" label="結束營業" placeholder="20:00" />
-        <van-field v-model.number="settingsForm.baseDeliveryFeeYuan" type="number" step="0.5" label="基礎運費($)" />
-        <van-cell title="開啟滿額免運">
+        <van-field v-model="settingsForm.storePhone" label="客服电话" />
+        <van-field v-model="settingsForm.openTime" label="开始营业" placeholder="08:00" />
+        <van-field v-model="settingsForm.closeTime" label="结束营业" placeholder="20:00" />
+        <van-field v-model.number="settingsForm.baseDeliveryFeeYuan" type="number" step="0.5" label="基础运费($)" />
+        <van-cell title="开启满额免运">
           <template #right-icon>
             <van-switch v-model="settingsForm.freeDeliveryEnabled" size="20px" />
           </template>
@@ -91,33 +91,33 @@
           v-model.number="settingsForm.freeDeliveryThresholdYuan"
           type="number"
           step="1"
-          label="免運門檻($)"
+          label="免运门槛($)"
         />
-        <van-field v-model="settingsForm.deliveryScopeDesc" label="配送說明" type="textarea" rows="2" />
-        <van-field v-model.number="settingsForm.pointsPerYuan" type="digit" label="每 $1 贈送積分" />
+        <van-field v-model="settingsForm.deliveryScopeDesc" label="配送说明" type="textarea" rows="2" />
+        <van-field v-model.number="settingsForm.pointsPerYuan" type="digit" label="每 $1 赠送积分" />
         <div style="padding: 12px 16px 4px">
           <van-button block round type="primary" :loading="savingSettings" @click="saveSettings">
-            保存運費與門店配置
+            保存运费与门店配置
           </van-button>
         </div>
       </div>
     </div>
 
-    <!-- Tab 3: 首頁 Banner 與公告設置 -->
+    <!-- Tab 3: 首页 Banner 与公告设置 -->
     <div v-else class="tab-body">
       <div class="fresh-card item-card">
         <div class="row-top">
-          <strong>首頁輪播 Banner（支援本地上傳替換）</strong>
+          <strong>首页轮播 Banner（支援本地上传替换）</strong>
           <van-button size="mini" type="primary" @click="openCreateBanner">+ 新增 Banner</van-button>
         </div>
         <div v-for="b in banners" :key="b.id" class="sub-row">
           <img :src="b.imageUrl" :alt="b.title" class="b-thumb" />
           <div style="flex: 1; min-width: 0">
             <div style="font-size: 13px; font-weight: 700">{{ b.title }}</div>
-            <div style="font-size: 11px; color: #64748b">排序 {{ b.sortOrder }} · 跳轉 {{ b.linkType }}</div>
+            <div style="font-size: 11px; color: #64748b">排序 {{ b.sortOrder }} · 跳转 {{ b.linkType }}</div>
           </div>
           <label class="replace-upload-btn" :class="{ disabled: replacingBannerId === b.id }">
-            <span>{{ replacingBannerId === b.id ? '上傳中...' : '替換圖片' }}</span>
+            <span>{{ replacingBannerId === b.id ? '上传中...' : '替换图片' }}</span>
             <input
               type="file"
               accept="image/*"
@@ -126,28 +126,28 @@
               @change="(ev) => replaceBannerImage(b, ev)"
             />
           </label>
-          <van-button size="mini" plain type="primary" @click="openEditBanner(b)">編輯</van-button>
-          <van-button size="mini" plain @click="toggleBanner(b)">{{ b.isActive ? '隱藏' : '啟用' }}</van-button>
-          <van-button size="mini" plain type="danger" @click="deleteBanner(b.id)">刪除</van-button>
+          <van-button size="mini" plain type="primary" @click="openEditBanner(b)">编辑</van-button>
+          <van-button size="mini" plain @click="toggleBanner(b)">{{ b.isActive ? '隐藏' : '启用' }}</van-button>
+          <van-button size="mini" plain type="danger" @click="deleteBanner(b.id)">删除</van-button>
         </div>
       </div>
 
       <div class="fresh-card item-card">
         <div class="row-top">
-          <strong>首頁滾動公告</strong>
+          <strong>首页滚动公告</strong>
         </div>
         <div style="display: flex; gap: 8px; margin: 10px 0">
           <van-field
             v-model="newAnnouncement"
-            placeholder="輸入新公告內容..."
+            placeholder="输入新公告内容..."
             style="border: 1px solid #dbe5dd; border-radius: 8px"
           />
-          <van-button type="primary" size="small" @click="addAnnouncement">發佈</van-button>
+          <van-button type="primary" size="small" @click="addAnnouncement">发布</van-button>
         </div>
         <div v-for="a in announcements" :key="a.id" class="sub-row">
           <div style="flex: 1; font-size: 13px">{{ a.content }}</div>
-          <van-button size="mini" plain @click="toggleAnnouncement(a)">{{ a.isActive ? '停用' : '啟用' }}</van-button>
-          <van-button size="mini" plain type="danger" @click="deleteAnnouncement(a.id)">刪除</van-button>
+          <van-button size="mini" plain @click="toggleAnnouncement(a)">{{ a.isActive ? '停用' : '启用' }}</van-button>
+          <van-button size="mini" plain type="danger" @click="deleteAnnouncement(a.id)">删除</van-button>
         </div>
       </div>
 
@@ -159,27 +159,27 @@
         :style="{ maxWidth: '520px', margin: '0 auto', left: 0, right: 0 }"
       >
         <div class="drawer">
-          <h3 style="margin: 0 0 12px">{{ editingBannerId ? '編輯首頁廣告圖' : '新增首頁廣告圖 Banner' }}</h3>
-          <van-field v-model="bannerForm.title" label="廣告標題" placeholder="如：週末新鮮特惠" required />
+          <h3 style="margin: 0 0 12px">{{ editingBannerId ? '编辑首页广告图' : '新增首页广告图 Banner' }}</h3>
+          <van-field v-model="bannerForm.title" label="广告标题" placeholder="如：周末新鲜特惠" required />
           <ImageUploader
             v-model="bannerForm.imageUrl"
             aspect="banner"
-            label="廣告圖（本地上傳）"
-            hint="建議橫圖比例 5:2，自動壓縮"
+            label="广告图（本地上传）"
+            hint="建议横图比例 5:2，自动压缩"
           />
-          <van-cell title="跳轉類型">
+          <van-cell title="跳转类型">
             <template #value>
               <select v-model="bannerForm.linkType" class="select-box">
-                <option value="NONE">不跳轉</option>
-                <option value="COUPON">領券中心</option>
-                <option value="CATEGORY">商品分類</option>
+                <option value="NONE">不跳转</option>
+                <option value="COUPON">领券中心</option>
+                <option value="CATEGORY">商品分类</option>
                 <option value="PRODUCT">指定商品</option>
               </select>
             </template>
           </van-cell>
           <van-field v-model.number="bannerForm.sortOrder" type="digit" label="排序值" />
           <van-button block round type="primary" style="margin-top: 14px" @click="saveBanner">
-            {{ editingBannerId ? '保存修改' : '保存並上架 Banner' }}
+            {{ editingBannerId ? '保存修改' : '保存并上架 Banner' }}
           </van-button>
         </div>
       </van-popup>
@@ -287,7 +287,7 @@ async function loadCurrent() {
     else if (activeTab.value === 'settings') await loadSettings();
     else await loadContent();
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '載入失敗');
+    showFailToast(err instanceof Error ? err.message : '加载失败');
   }
 }
 
@@ -310,10 +310,10 @@ async function createCoupon() {
     });
     couponPopupVisible.value = false;
     couponForm.name = '';
-    showSuccessToast('優惠券已創建');
+    showSuccessToast('优惠券已创建');
     await loadCoupons();
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '創建失敗');
+    showFailToast(err instanceof Error ? err.message : '创建失败');
   }
 }
 
@@ -322,7 +322,7 @@ async function toggleCoupon(c: AdminCouponStatsDto) {
     method: 'PATCH',
     body: { isActive: !c.isActive },
   });
-  showSuccessToast('狀態已更新');
+  showSuccessToast('状态已更新');
   await loadCoupons();
 }
 
@@ -344,9 +344,9 @@ async function saveSettings() {
         pointsPerYuan: settingsForm.pointsPerYuan,
       },
     });
-    showSuccessToast('門店與運費配置已即時生效');
+    showSuccessToast('门店与运费配置已即时生效');
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '保存失敗');
+    showFailToast(err instanceof Error ? err.message : '保存失败');
   } finally {
     savingSettings.value = false;
   }
@@ -372,11 +372,11 @@ function openEditBanner(b: BannerDto) {
 
 async function saveBanner() {
   if (!bannerForm.title.trim()) {
-    showFailToast('請填寫廣告標題');
+    showFailToast('请填写广告标题');
     return;
   }
   if (!bannerForm.imageUrl.trim()) {
-    showFailToast('請先本地上傳廣告圖');
+    showFailToast('请先本地上传广告图');
     return;
   }
   try {
@@ -385,15 +385,15 @@ async function saveBanner() {
         method: 'PATCH',
         body: { ...bannerForm },
       });
-      showSuccessToast('首頁廣告圖已更新');
+      showSuccessToast('首页广告图已更新');
     } else {
       await adminRequest('/api/v1/admin/banners', { method: 'POST', body: { ...bannerForm } });
-      showSuccessToast('首頁廣告圖已新增');
+      showSuccessToast('首页广告图已新增');
     }
     bannerPopupVisible.value = false;
     await loadContent();
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '保存失敗');
+    showFailToast(err instanceof Error ? err.message : '保存失败');
   }
 }
 
@@ -410,10 +410,10 @@ async function replaceBannerImage(b: BannerDto, ev: Event) {
       method: 'PATCH',
       body: { imageUrl: uploaded.url },
     });
-    showSuccessToast('廣告圖已上傳並即時替換');
+    showSuccessToast('广告图已上传并即时替换');
     await loadContent();
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '替換廣告圖失敗');
+    showFailToast(err instanceof Error ? err.message : '替换广告图失败');
   } finally {
     replacingBannerId.value = null;
   }
@@ -436,7 +436,7 @@ async function addAnnouncement() {
     body: { content: newAnnouncement.value.trim() },
   });
   newAnnouncement.value = '';
-  showSuccessToast('公告已發佈');
+  showSuccessToast('公告已发布');
   await loadContent();
 }
 

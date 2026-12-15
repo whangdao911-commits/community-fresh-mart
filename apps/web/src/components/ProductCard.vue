@@ -3,7 +3,7 @@
     <div class="thumb-wrap">
       <img :src="product.coverImage" :alt="product.name" class="thumb-img" />
       <span v-if="product.stockBadge === 'OUT_OF_STOCK'" class="sold-out-mask">已售罄</span>
-      <span v-else-if="product.stockBadge === 'LOW_STOCK'" class="low-tag">僅剩少量</span>
+      <span v-else-if="product.stockBadge === 'LOW_STOCK'" class="low-tag">仅剩少量</span>
     </div>
     <div class="card-body">
       <div class="prod-name">{{ product.name }}</div>
@@ -23,7 +23,7 @@
           type="button"
           class="add-btn"
           :disabled="product.totalStock <= 0"
-          :aria-label="`加入 ${product.name} 到購物車`"
+          :aria-label="`加入 ${product.name} 到购物车`"
           @click.stop="emit('quick-add', product)"
         >
           <van-icon name="plus" size="14" />
@@ -56,18 +56,19 @@ function goDetail() {
   display: flex;
   flex-direction: column;
   cursor: pointer;
+  transition: transform 0.22s var(--ease-out-quart), box-shadow 0.22s var(--ease-out-quart);
 }
 
-.product-card:active {
-  border-color: var(--jcc-gold);
+.product-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sh-lift);
 }
 
 .thumb-wrap {
   position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
-  background: #f5f4ee;
-  border-bottom: 1px solid #efede5;
+  background: var(--bg);
   overflow: hidden;
 }
 
@@ -81,30 +82,31 @@ function goDetail() {
 .sold-out-mask {
   position: absolute;
   inset: 0;
-  background: rgba(27, 36, 30, 0.56);
+  background: rgba(29, 29, 31, 0.52);
+  backdrop-filter: blur(4px);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-weight: 600;
 }
 
 .low-tag {
   position: absolute;
-  top: 8px;
-  left: 8px;
-  background: var(--jcc-gold);
-  color: #ffffff;
+  top: 10px;
+  left: 10px;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(8px);
+  color: #c85200;
   font-size: 10px;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 3px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: var(--r-pill);
 }
 
 .card-body {
-  padding: 10px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -112,8 +114,9 @@ function goDetail() {
 
 .prod-name {
   font-size: 14px;
-  font-weight: 700;
-  color: var(--jcc-ink);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--text);
   line-height: 1.3;
   display: -webkit-box;
   -webkit-line-clamp: 1;
@@ -122,8 +125,8 @@ function goDetail() {
 }
 
 .prod-sub {
-  font-size: 11px;
-  color: var(--jcc-muted);
+  font-size: 12px;
+  color: var(--text-2);
   margin-top: 3px;
   white-space: nowrap;
   overflow: hidden;
@@ -134,13 +137,13 @@ function goDetail() {
   display: flex;
   justify-content: space-between;
   font-size: 11px;
-  color: var(--jcc-subtle);
-  margin-top: 6px;
+  color: var(--text-3);
+  margin-top: 7px;
 }
 
 .card-footer {
   margin-top: auto;
-  padding-top: 9px;
+  padding-top: 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -151,27 +154,23 @@ function goDetail() {
 }
 
 .add-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  border: 1px solid var(--jcc-green);
-  background: var(--jcc-green);
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-pill);
+  border: none;
+  background: var(--accent);
   color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
-}
-
-.add-btn:active {
-  background: var(--jcc-green-deep);
+  transition: transform 0.15s var(--ease-out-quart), opacity 0.15s;
 }
 
 .add-btn:disabled {
-  background: #e5e2d8;
-  border-color: #d6d3c7;
-  color: #9ca39e;
+  background: var(--track);
+  color: var(--text-4);
   cursor: not-allowed;
 }
 </style>

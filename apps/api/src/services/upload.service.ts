@@ -10,7 +10,7 @@ const ALLOWED_MIME_TYPES = new Set([
   'image/svg+xml',
 ]);
 
-// 單張上限 1.2 MB（前端會自動壓縮至 ~100KB，避免觸及 D1 單行上限）
+// 单张上限 1.2 MB（前端会自动压缩至 ~100KB，避免触及 D1 单行上限）
 const MAX_IMAGE_BYTES = 1_258_291;
 
 function bytesToBase64(bytes: Uint8Array): string {
@@ -46,13 +46,13 @@ export class UploadService {
   ): Promise<{ id: string; url: string; mimeType: string; sizeBytes: number }> {
     const normalizedMime = mimeType.toLowerCase().split(';')[0].trim();
     if (!ALLOWED_MIME_TYPES.has(normalizedMime)) {
-      throw new AppError(400, 'VALIDATION_ERROR', '僅支援上傳 JPG、PNG、WebP、GIF 或 SVG 圖片');
+      throw new AppError(400, 'VALIDATION_ERROR', '仅支援上传 JPG、PNG、WebP、GIF 或 SVG 图片');
     }
     if (bytes.byteLength <= 0) {
-      throw new AppError(400, 'VALIDATION_ERROR', '圖片內容不能為空');
+      throw new AppError(400, 'VALIDATION_ERROR', '图片内容不能为空');
     }
     if (bytes.byteLength > MAX_IMAGE_BYTES) {
-      throw new AppError(400, 'VALIDATION_ERROR', '單張圖片壓縮後不可超過 1.2 MB，請更換較小圖片');
+      throw new AppError(400, 'VALIDATION_ERROR', '单张图片压缩后不可超过 1.2 MB，请更换较小图片');
     }
 
     const id = `img_${crypto.randomUUID().replace(/-/g, '')}`;
@@ -81,7 +81,7 @@ export class UploadService {
   ): Promise<{ id: string; url: string; mimeType: string; sizeBytes: number }> {
     const match = /^data:(image\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl.trim());
     if (!match) {
-      throw new AppError(400, 'VALIDATION_ERROR', '圖片 DataURL 格式無效');
+      throw new AppError(400, 'VALIDATION_ERROR', '图片 DataURL 格式无效');
     }
     const [, mimeType, b64] = match;
     const bytes = base64ToBytes(b64);
@@ -90,11 +90,11 @@ export class UploadService {
 
   async getImageBinary(id: string): Promise<{ bytes: Uint8Array; mimeType: string }> {
     if (!/^img_[a-f0-9]{32}$/.test(id)) {
-      throw new AppError(404, 'NOT_FOUND', '圖片不存在');
+      throw new AppError(404, 'NOT_FOUND', '图片不存在');
     }
     const row = await this.repo.findImageById(id);
     if (!row) {
-      throw new AppError(404, 'NOT_FOUND', '圖片不存在');
+      throw new AppError(404, 'NOT_FOUND', '图片不存在');
     }
     return {
       bytes: base64ToBytes(row.data_base64),

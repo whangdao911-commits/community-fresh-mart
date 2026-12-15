@@ -27,7 +27,7 @@ export function generateRefundNo(now: Date = new Date()): string {
 }
 
 export function generatePickupCode(): string {
-  // 6 位數字自提碼，避免以 0 開頭方便口頭報碼
+  // 6 位数字自提码，避免以 0 开头方便口头报码
   const first = String(1 + (crypto.getRandomValues(new Uint8Array(1))[0] % 9));
   return first + randomDigits(5);
 }

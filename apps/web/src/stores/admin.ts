@@ -47,7 +47,7 @@ export async function adminRequest<T>(
       localStorage.removeItem(ADMIN_TOKEN_KEY);
     }
     throw new ApiClientError(
-      json?.message ?? `請求失敗 (${res.status})`,
+      json?.message ?? `请求失败 (${res.status})`,
       json?.code ?? 'INTERNAL_ERROR',
       res.status,
       json?.data ?? null,

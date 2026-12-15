@@ -1,8 +1,8 @@
 <template>
   <AdminLayout>
-    <van-tabs v-model:active="activeTab" color="#16a34a" @change="loadData">
+    <van-tabs v-model:active="activeTab" color="#0071e3" @change="loadData">
       <van-tab title="本地配送管理" name="delivery" />
-      <van-tab title="到店自提核銷" name="pickup" />
+      <van-tab title="到店自提核销" name="pickup" />
     </van-tabs>
 
     <!-- Tab 1: 本地配送管理 -->
@@ -20,55 +20,55 @@
         </van-button>
       </div>
 
-      <van-loading v-if="loading" vertical style="padding: 40px 0">載入配送單...</van-loading>
-      <van-empty v-else-if="deliveries.length === 0" description="暫無本地配送訂單" />
+      <van-loading v-if="loading" vertical style="padding: 40px 0">加载配送单...</van-loading>
+      <van-empty v-else-if="deliveries.length === 0" description="暂无本地配送订单" />
 
       <div v-else class="card-list">
         <div v-for="d in deliveries" :key="d.deliveryId" class="fresh-card deliv-card">
           <div class="card-head">
             <div>
               <strong>{{ d.orderNo }}</strong>
-              <span v-if="d.isNextDay" class="next-day-badge" style="margin-left: 6px">次日處理</span>
+              <span v-if="d.isNextDay" class="next-day-badge" style="margin-left: 6px">次日处理</span>
             </div>
             <van-tag :type="d.status === 'DELIVERED' ? 'success' : d.status === 'DELIVERING' ? 'primary' : 'warning'">
-              {{ d.status === 'DELIVERED' ? '已簽收' : d.status === 'DELIVERING' ? '配送中' : '待指派配送員' }}
+              {{ d.status === 'DELIVERED' ? '已签收' : d.status === 'DELIVERING' ? '配送中' : '待指派配送员' }}
             </van-tag>
           </div>
           <div class="card-lines">
-            <div>收貨人：{{ d.contactName }}（{{ d.contactPhone }}）</div>
+            <div>收货人：{{ d.contactName }}（{{ d.contactPhone }}）</div>
             <div>地址：<strong>{{ d.deliveryAddress }}</strong></div>
-            <div v-if="d.courierName">配送員：{{ d.courierName }}（{{ d.courierPhone }}）</div>
-            <div v-if="d.signRemark">簽收備註：{{ d.signRemark }}</div>
+            <div v-if="d.courierName">配送员：{{ d.courierName }}（{{ d.courierPhone }}）</div>
+            <div v-if="d.signRemark">签收备注：{{ d.signRemark }}</div>
           </div>
           <div v-if="d.status !== 'DELIVERED'" class="card-ops">
             <van-button size="mini" type="primary" @click="openAssign(d)">
-              {{ d.courierName ? '更新配送 / 簽收' : '填寫配送員並發貨' }}
+              {{ d.courierName ? '更新配送 / 签收' : '填写配送员并发货' }}
             </van-button>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Tab 2: 到店自提核銷 -->
+    <!-- Tab 2: 到店自提核销 -->
     <div v-else class="tab-body">
       <div class="fresh-card verify-box">
-        <h3 style="margin: 0 0 8px">自提碼核銷取貨</h3>
+        <h3 style="margin: 0 0 8px">自提码核销取货</h3>
         <p style="font-size: 12px; color: #64748b; margin: 0 0 12px">
-          輸入顧客出示的 6 位自提碼，系統自動核銷並將訂單標記為「已完成」。
+          输入顾客出示的 6 位自提码，系统自动核销并将订单标记为「已完成」。
         </p>
         <div class="verify-row">
           <van-field
             v-model="pickupCodeInput"
-            placeholder="請輸入 6 位自提碼"
+            placeholder="请输入 6 位自提码"
             maxlength="8"
             style="border: 1px solid #dbe5dd; border-radius: 10px"
           />
-          <van-button type="primary" :loading="verifying" @click="verifyPickup">立即核銷</van-button>
+          <van-button type="primary" :loading="verifying" @click="verifyPickup">立即核销</van-button>
         </div>
       </div>
 
-      <div class="sub-section-title">待自提 / 備貨中自提訂單</div>
-      <van-empty v-if="pickupOrders.length === 0" description="目前沒有待自提訂單" />
+      <div class="sub-section-title">待自提 / 备货中自提订单</div>
+      <van-empty v-if="pickupOrders.length === 0" description="目前没有待自提订单" />
       <div v-else class="card-list">
         <div v-for="ord in pickupOrders" :key="ord.id" class="fresh-card deliv-card">
           <div class="card-head">
@@ -78,8 +78,8 @@
             </van-tag>
           </div>
           <div class="card-lines">
-            <div>取貨人：{{ ord.contactName }}（{{ ord.contactPhone }}）</div>
-            <div>自提碼：<strong style="font-size: 16px; color: #15803d">{{ ord.pickupCode }}</strong></div>
+            <div>取货人：{{ ord.contactName }}（{{ ord.contactPhone }}）</div>
+            <div>自提码：<strong style="font-size: 16px; color: #0071e3">{{ ord.pickupCode }}</strong></div>
           </div>
           <div class="card-ops">
             <van-button
@@ -89,7 +89,7 @@
               type="primary"
               @click="markReadyForPickup(ord.id)"
             >
-              標記待自提
+              标记待自提
             </van-button>
             <van-button
               v-if="ord.pickupCode && (ord.status === 'READY_FOR_PICKUP' || ord.status === 'PREPARING')"
@@ -97,14 +97,14 @@
               type="primary"
               @click="pickupCodeInput = ord.pickupCode; verifyPickup()"
             >
-              一鍵核銷
+              一键核销
             </van-button>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- 指派配送員與簽收彈窗 -->
+    <!-- 指派配送员与签收弹窗 -->
     <van-popup
       v-model:show="assignVisible"
       position="bottom"
@@ -113,20 +113,20 @@
       :style="{ maxWidth: '520px', margin: '0 auto', left: 0, right: 0 }"
     >
       <div style="padding: 18px 16px 24px">
-        <h3 style="margin: 0 0 12px">配送員與狀態更新</h3>
-        <van-field v-model="assignForm.courierName" label="配送員" placeholder="如：陳師傅" required />
-        <van-field v-model="assignForm.courierPhone" label="電話" placeholder="如：13800138088" required />
-        <van-cell title="配送狀態">
+        <h3 style="margin: 0 0 12px">配送员与状态更新</h3>
+        <van-field v-model="assignForm.courierName" label="配送员" placeholder="如：陈师傅" required />
+        <van-field v-model="assignForm.courierPhone" label="电话" placeholder="如：13800138088" required />
+        <van-cell title="配送状态">
           <template #value>
             <select v-model="assignForm.status" class="select-box">
-              <option value="DELIVERING">配送中（發貨）</option>
-              <option value="DELIVERED">已簽收（自動結單）</option>
+              <option value="DELIVERING">配送中（发货）</option>
+              <option value="DELIVERED">已签收（自动结单）</option>
             </select>
           </template>
         </van-cell>
-        <van-field v-model="assignForm.signRemark" label="簽收備註" placeholder="可選：已交本人 / 放物業前台" />
+        <van-field v-model="assignForm.signRemark" label="签收备注" placeholder="可选：已交本人 / 放物业前台" />
         <van-button block round type="primary" :loading="savingAssign" style="margin-top: 14px" @click="submitAssign">
-          確認更新配送狀態
+          确认更新配送状态
         </van-button>
       </div>
     </van-popup>
@@ -166,7 +166,7 @@ const assignForm = reactive<{
   status: DeliveryStatus;
   signRemark: string;
 }>({
-  courierName: '張師傅（社區專送）',
+  courierName: '张师傅（社区专送）',
   courierPhone: '13800138099',
   status: 'DELIVERING',
   signRemark: '',
@@ -176,7 +176,7 @@ const deliveryFilters = [
   { label: '全部', val: 'ALL' },
   { label: '待指派', val: 'UNASSIGNED' },
   { label: '配送中', val: 'DELIVERING' },
-  { label: '已簽收', val: 'DELIVERED' },
+  { label: '已签收', val: 'DELIVERED' },
 ];
 
 async function loadDeliveries() {
@@ -187,7 +187,7 @@ async function loadDeliveries() {
     });
     deliveries.value = data;
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '載入配送單失敗');
+    showFailToast(err instanceof Error ? err.message : '加载配送单失败');
   } finally {
     loading.value = false;
   }
@@ -201,7 +201,7 @@ async function loadPickupOrders() {
     });
     pickupOrders.value = data.filter((o) => ['PENDING_CONFIRM', 'PREPARING', 'READY_FOR_PICKUP'].includes(o.status));
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '載入自提訂單失敗');
+    showFailToast(err instanceof Error ? err.message : '加载自提订单失败');
   } finally {
     loading.value = false;
   }
@@ -217,7 +217,7 @@ function loadData() {
 
 function openAssign(d: AdminDeliveryItemDto) {
   activeOrderId.value = d.orderId;
-  assignForm.courierName = d.courierName || '張師傅（社區專送）';
+  assignForm.courierName = d.courierName || '张师傅（社区专送）';
   assignForm.courierPhone = d.courierPhone || '13800138099';
   assignForm.status = d.status === 'DELIVERING' ? 'DELIVERED' : 'DELIVERING';
   assignForm.signRemark = d.signRemark || '';
@@ -233,10 +233,10 @@ async function submitAssign() {
       body: { ...assignForm },
     });
     assignVisible.value = false;
-    showSuccessToast('配送資訊已更新');
+    showSuccessToast('配送信息已更新');
     await loadDeliveries();
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '更新失敗');
+    showFailToast(err instanceof Error ? err.message : '更新失败');
   } finally {
     savingAssign.value = false;
   }
@@ -248,16 +248,16 @@ async function markReadyForPickup(orderId: number) {
       method: 'PATCH',
       body: { action: 'READY_FOR_PICKUP' },
     });
-    showSuccessToast('已標記為待自提');
+    showSuccessToast('已标记为待自提');
     await loadPickupOrders();
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '操作失敗');
+    showFailToast(err instanceof Error ? err.message : '操作失败');
   }
 }
 
 async function verifyPickup() {
   if (!pickupCodeInput.value.trim()) {
-    showFailToast('請輸入自提碼');
+    showFailToast('请输入自提码');
     return;
   }
   verifying.value = true;
@@ -267,10 +267,10 @@ async function verifyPickup() {
       body: { pickupCode: pickupCodeInput.value.trim() },
     });
     pickupCodeInput.value = '';
-    showSuccessToast(`核銷成功！訂單 ${data.orderNo} 已完成`);
+    showSuccessToast(`核销成功！订单 ${data.orderNo} 已完成`);
     await loadPickupOrders();
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '核銷失敗');
+    showFailToast(err instanceof Error ? err.message : '核销失败');
   } finally {
     verifying.value = false;
   }

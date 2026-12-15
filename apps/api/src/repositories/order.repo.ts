@@ -124,7 +124,7 @@ export class OrderRepository {
   async createOrderAtomically(params: CreateOrderAtomicParams): Promise<OrderRow> {
     const stmts: D1PreparedStatement[] = [];
 
-    // 1. 原子扣減庫存（配合 CHECK(stock >= 0) 防止任何並發超賣）
+    // 1. 原子扣减库存（配合 CHECK(stock >= 0) 防止任何并发超卖）
     for (const item of params.items) {
       stmts.push(
         this.db
@@ -133,7 +133,7 @@ export class OrderRepository {
       );
     }
 
-    // 2. 插入訂單主表記錄
+    // 2. 插入订单主表记录
     stmts.push(
       this.db
         .prepare(
@@ -169,7 +169,7 @@ export class OrderRepository {
         ),
     );
 
-    // 3. 插入訂單明細、庫存流水、累計銷量
+    // 3. 插入订单明细、库存流水、累计销量
     for (const item of params.items) {
       stmts.push(
         this.db
@@ -212,7 +212,7 @@ export class OrderRepository {
             -item.quantity,
             item.skuId,
             params.orderNo,
-            `下單扣減庫存 (${params.orderNo})`,
+            `下单扣减库存 (${params.orderNo})`,
             params.now,
           ),
       );
@@ -224,7 +224,7 @@ export class OrderRepository {
       );
     }
 
-    // 4. 若為本地配送，建立配送記錄
+    // 4. 若为本地配送，建立配送记录
     if (params.fulfillmentType === 'DELIVERY') {
       stmts.push(
         this.db
@@ -236,7 +236,7 @@ export class OrderRepository {
       );
     }
 
-    // 5. 若使用優惠券，標記已核銷
+    // 5. 若使用优惠券，标记已核销
     if (params.customerCouponId) {
       stmts.push(
         this.db
@@ -251,7 +251,7 @@ export class OrderRepository {
       );
     }
 
-    // 6. 贈送消費積分
+    // 6. 赠送消费积分
     if (params.earnedPoints > 0) {
       stmts.push(
         this.db
@@ -275,16 +275,16 @@ export class OrderRepository {
             params.earnedPoints,
             params.customerId,
             params.orderNo,
-            `訂單 ${params.orderNo} 消費獲贈積分`,
+            `订单 ${params.orderNo} 消费获赠积分`,
             params.now,
           ),
       );
     }
 
-    // 7. 寫入訂單操作日誌
+    // 7. 写入订单操作日志
     const createRemark = params.isNextDay
-      ? `模擬支付成功（非營業時間，已標記次日處理：${params.scheduledDate}）`
-      : '模擬支付成功，等待門店確認';
+      ? `模拟支付成功（非营业时间，已标记次日处理：${params.scheduledDate}）`
+      : '模拟支付成功，等待门店确认';
     stmts.push(
       this.db
         .prepare(
@@ -298,7 +298,7 @@ export class OrderRepository {
         .bind(params.orderNo, params.customerId, params.contactName, createRemark, params.now),
     );
 
-    // 8. 清理已下單購物車項
+    // 8. 清理已下单购物车项
     if (params.clearCartSkuIds.length > 0) {
       const placeholders = params.clearCartSkuIds.map(() => '?').join(',');
       stmts.push(
@@ -417,7 +417,7 @@ export class OrderRepository {
   ): Promise<void> {
     const stmts: D1PreparedStatement[] = [];
 
-    // 1. 更新訂單為已取消
+    // 1. 更新订单为已取消
     stmts.push(
       this.db
         .prepare(
@@ -428,7 +428,7 @@ export class OrderRepository {
         .bind(now, now, order.id),
     );
 
-    // 2. 恢復每個 SKU 庫存與銷量並寫入庫存流水
+    // 2. 恢复每个 SKU 库存与销量并写入库存流水
     for (const item of items) {
       stmts.push(
         this.db
@@ -446,11 +446,11 @@ export class OrderRepository {
             `INSERT INTO inventory_logs (sku_id, change_type, delta, stock_after, order_id, remark, created_at)
              VALUES (?, 'ORDER_CANCEL', ?, (SELECT stock FROM product_skus WHERE id = ?), ?, ?, ?)`,
           )
-          .bind(item.sku_id, item.quantity, item.sku_id, order.id, `買家取消訂單回補庫存 (${order.order_no})`, now),
+          .bind(item.sku_id, item.quantity, item.sku_id, order.id, `买家取消订单回补库存 (${order.order_no})`, now),
       );
     }
 
-    // 3. 退回已使用的優惠券（如未過期）
+    // 3. 退回已使用的优惠券（如未过期）
     if (order.customer_coupon_id) {
       stmts.push(
         this.db
@@ -465,7 +465,7 @@ export class OrderRepository {
       );
     }
 
-    // 4. 扣回該筆訂單贈送的積分
+    // 4. 扣回该笔订单赠送的积分
     if (order.earned_points > 0) {
       stmts.push(
         this.db
@@ -483,13 +483,13 @@ export class OrderRepository {
             -order.earned_points,
             order.customer_id,
             order.id,
-            `取消訂單 ${order.order_no} 扣回贈送積分`,
+            `取消订单 ${order.order_no} 扣回赠送积分`,
             now,
           ),
       );
     }
 
-    // 5. 寫入訂單操作記錄
+    // 5. 写入订单操作记录
     stmts.push(
       this.db
         .prepare(
@@ -546,7 +546,7 @@ export class OrderRepository {
       this.db
         .prepare(
           `INSERT INTO order_logs (order_id, operator_role, operator_id, operator_name, action, from_status, to_status, remark, created_at)
-           VALUES (?, 'CUSTOMER', ?, ?, 'CONFIRM_RECEIPT', ?, 'COMPLETED', '買家確認收貨', ?)`,
+           VALUES (?, 'CUSTOMER', ?, ?, 'CONFIRM_RECEIPT', ?, 'COMPLETED', '买家确认收货', ?)`,
         )
         .bind(order.id, order.customer_id, customerName, order.status, now),
     ];

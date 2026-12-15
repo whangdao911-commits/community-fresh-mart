@@ -24,7 +24,7 @@ export const router = createRouter({
   history: createWebHistory(),
   scrollBehavior: () => ({ top: 0 }),
   routes: [
-    // 買家端
+    // 买家端
     { path: '/', name: 'home', component: HomeView, meta: { showTabbar: true } },
     { path: '/categories', name: 'categories', component: CategoriesView, meta: { showTabbar: true } },
     { path: '/search', name: 'search', component: SearchView },
@@ -38,7 +38,7 @@ export const router = createRouter({
     { path: '/mine/points', name: 'points', component: PointsView },
     { path: '/mine/addresses', name: 'addresses', component: AddressesView },
 
-    // 賣家後台
+    // 卖家后台
     { path: '/admin', redirect: '/admin/dashboard' },
     { path: '/admin/login', name: 'admin-login', component: AdminLoginView, meta: { isAdmin: true } },
     { path: '/admin/dashboard', name: 'admin-dashboard', component: AdminDashboardView, meta: { isAdmin: true, requiresAdmin: true } },

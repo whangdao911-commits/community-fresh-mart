@@ -1,6 +1,6 @@
 <template>
   <div class="cart-page">
-    <van-nav-bar title="購物車">
+    <van-nav-bar title="购物车">
       <template #right>
         <span
           v-if="guestStore.cart.items.length > 0"
@@ -12,23 +12,23 @@
       </template>
     </van-nav-bar>
 
-    <!-- 滿額免運進度提示條 -->
+    <!-- 满额免运进度提示条 -->
     <div v-if="guestStore.cart.freeDeliveryEnabled && guestStore.cart.items.length > 0" class="free-bar">
-      <van-icon name="logistics" color="#16a34a" />
+      <van-icon name="logistics" color="#0071e3" />
       <span v-if="guestStore.cart.freeDeliveryRemainingCents > 0">
-        選擇本地配送，再買 <strong>${{ formatYuan(guestStore.cart.freeDeliveryRemainingCents) }}</strong> 即享滿 ${{ formatYuan(guestStore.cart.freeDeliveryThresholdCents) }} 免運費（到店自提 0 運費）
+        选择本地配送，再买 <strong>${{ formatYuan(guestStore.cart.freeDeliveryRemainingCents) }}</strong> 即享满 ${{ formatYuan(guestStore.cart.freeDeliveryThresholdCents) }} 免运费（到店自提 0 运费）
       </span>
       <span v-else>
-        太棒了！已滿足本地配送滿 ${{ formatYuan(guestStore.cart.freeDeliveryThresholdCents) }} 免運費條件 🎉
+        太棒了！已满足本地配送满 ${{ formatYuan(guestStore.cart.freeDeliveryThresholdCents) }} 免运费条件 🎉
       </span>
     </div>
 
     <div class="cart-list">
       <van-empty
         v-if="guestStore.cart.items.length === 0"
-        description="購物車還是空的，去挑選今日新鮮蔬果吧"
+        description="购物车还是空的，去挑选今日新鲜蔬果吧"
       >
-        <van-button round type="primary" @click="router.push('/')">去首頁逛逛</van-button>
+        <van-button round type="primary" @click="router.push('/')">去首页逛逛</van-button>
       </van-empty>
 
       <div
@@ -40,7 +40,7 @@
         <van-checkbox
           :model-value="item.isSelected"
           :disabled="!item.isAvailable"
-          checked-color="#16a34a"
+          checked-color="#0071e3"
           @update:model-value="(val) => toggleSelect(item.id, val)"
         />
         <img
@@ -82,10 +82,10 @@
       </div>
     </div>
 
-    <!-- 底部結算欄（位於 Tabbar 上方） -->
+    <!-- 底部结算栏（位于 Tabbar 上方） -->
     <div v-if="guestStore.cart.items.length > 0" class="cart-submit-bar">
       <div class="sum-left">
-        <div class="sum-label">已選 {{ guestStore.cart.selectedCount }} 件，合計：</div>
+        <div class="sum-label">已选 {{ guestStore.cart.selectedCount }} 件，合计：</div>
         <div class="price-text" style="font-size: 20px">
           <span class="price-yuan">$</span>{{ formatYuan(guestStore.cart.selectedTotalCents) }}
         </div>
@@ -97,7 +97,7 @@
         style="padding: 0 24px"
         @click="router.push('/checkout')"
       >
-        去結算 ({{ guestStore.cart.selectedCount }})
+        去结算 ({{ guestStore.cart.selectedCount }})
       </van-button>
     </div>
   </div>
@@ -118,7 +118,7 @@ async function toggleSelect(itemId: number, isSelected: boolean) {
   try {
     await guestStore.updateCartItem(itemId, { isSelected });
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '操作失敗');
+    showFailToast(err instanceof Error ? err.message : '操作失败');
   }
 }
 
@@ -126,7 +126,7 @@ async function changeQty(itemId: number, quantity: number) {
   try {
     await guestStore.updateCartItem(itemId, { quantity });
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '庫存不足');
+    showFailToast(err instanceof Error ? err.message : '库存不足');
     await guestStore.fetchCart();
   }
 }
@@ -135,13 +135,13 @@ async function removeItem(itemId: number) {
   try {
     await guestStore.removeCartItem(itemId);
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '刪除失敗');
+    showFailToast(err instanceof Error ? err.message : '删除失败');
   }
 }
 
 async function confirmClear() {
   try {
-    await showConfirmDialog({ title: '清空購物車', message: '確定要清空所有購物車商品嗎？' });
+    await showConfirmDialog({ title: '清空购物车', message: '确定要清空所有购物车商品吗？' });
     await apiRequest('/api/v1/cart/clear', { method: 'DELETE' });
     await guestStore.fetchCart();
   } catch {
@@ -160,14 +160,14 @@ onMounted(() => {
 }
 
 .free-bar {
-  background: #ecfdf5;
-  color: #166534;
+  background: rgba(0, 113, 227, 0.08);
+  color: #0066cc;
   font-size: 12px;
   padding: 9px 12px;
   display: flex;
   align-items: center;
   gap: 6px;
-  border-bottom: 1px solid #d1fae5;
+  border-bottom: 1px solid rgba(0, 113, 227, 0.14);
 }
 
 .cart-list {
