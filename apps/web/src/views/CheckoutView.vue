@@ -163,7 +163,7 @@
           style="padding: 0 24px"
           @click="openMockPayDialog"
         >
-          提交订单并支付
+          提交订单
         </van-button>
       </div>
 
@@ -338,13 +338,12 @@ async function openMockPayDialog() {
 
   try {
     await showConfirmDialog({
-      title: '模拟支付确认',
+      title: '确认订单',
       message:
-        `本系统使用模拟支付（预留真实支付对接位）。\n` +
         `履约方式：${fulfillmentType.value === 'PICKUP' ? '到店自提' : '本地配送'}\n` +
-        `实付金额：$${formatYuan(preview.value.payableCents)}` +
+        `订单金额：$${formatYuan(preview.value.payableCents)}` +
         (preview.value.isNextDay ? '\n（非营业时间，订单将标记为「次日处理」）' : ''),
-      confirmButtonText: '确认模拟支付',
+      confirmButtonText: '确认订单',
       cancelButtonText: '再检查一下',
     });
   } catch {
@@ -366,7 +365,7 @@ async function openMockPayDialog() {
       },
     });
     await Promise.all([guestStore.fetchCart(), guestStore.refreshProfile()]);
-    showSuccessToast('下单并模拟支付成功！');
+    showSuccessToast('订单提交成功！');
     router.replace(`/orders/${data.id}`);
   } catch (err) {
     showFailToast(err instanceof Error ? err.message : '下单失败');
