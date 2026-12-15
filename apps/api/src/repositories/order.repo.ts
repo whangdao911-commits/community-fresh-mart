@@ -100,6 +100,7 @@ export interface CreateOrderAtomicParams {
   pickupCode: string | null;
   contactName: string;
   contactPhone: string;
+  clientIp: string | null;
   deliveryAddress: string | null;
   buyerRemark: string | null;
   mockPaymentRef: string;
@@ -141,9 +142,9 @@ export class OrderRepository {
              order_no, customer_id, fulfillment_type, status, is_next_day, scheduled_date,
              items_total_cents, delivery_fee_cents, discount_cents, payable_cents,
              customer_coupon_id, earned_points, pickup_code, contact_name, contact_phone,
-             delivery_address, buyer_remark, payment_status, mock_payment_ref, paid_at,
+             client_ip, delivery_address, buyer_remark, payment_status, mock_payment_ref, paid_at,
              created_at, updated_at
-           ) VALUES (?, ?, ?, 'PENDING_CONFIRM', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'MOCK_PAID', ?, ?, ?, ?)`,
+           ) VALUES (?, ?, ?, 'PENDING_CONFIRM', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'MOCK_PAID', ?, ?, ?, ?)`,
         )
         .bind(
           params.orderNo,
@@ -160,6 +161,7 @@ export class OrderRepository {
           params.pickupCode,
           params.contactName,
           params.contactPhone,
+          params.clientIp,
           params.deliveryAddress,
           params.buyerRemark,
           params.mockPaymentRef,

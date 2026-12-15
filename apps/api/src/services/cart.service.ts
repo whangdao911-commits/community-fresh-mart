@@ -4,16 +4,19 @@ import { nowIso } from '../lib/time';
 import { CartRepository } from '../repositories/cart.repo';
 import { CatalogRepository } from '../repositories/catalog.repo';
 import { StoreRepository } from '../repositories/store.repo';
+import { RiskService } from './risk.service';
 
 export class CartService {
   private readonly cartRepo: CartRepository;
   private readonly catalogRepo: CatalogRepository;
   private readonly storeRepo: StoreRepository;
+  private readonly riskService: RiskService;
 
   constructor(db: D1Database) {
     this.cartRepo = new CartRepository(db);
     this.catalogRepo = new CatalogRepository(db);
     this.storeRepo = new StoreRepository(db);
+    this.riskService = new RiskService(db);
   }
 
   async getCartSummary(customerId: number): Promise<CartSummaryDto> {
@@ -85,6 +88,7 @@ export class CartService {
 
     const existing = await this.cartRepo.findByCustomerAndSku(customerId, skuId);
     const nextQty = (existing?.quantity ?? 0) + quantity;
+    await this.riskService.assertCartQuantityAllowed(nextQty, sku.product_name);
     if (nextQty > sku.stock) {
       throw new AppError(409, 'OUT_OF_STOCK', `商品【${sku.product_name} ${sku.spec_name}】库存不足，剩余 ${sku.stock} 件`, {
         skuId: sku.id,
@@ -112,6 +116,7 @@ export class CartService {
         await this.cartRepo.deleteItem(customerId, itemId);
         return this.getCartSummary(customerId);
       }
+      await this.riskService.assertCartQuantityAllowed(input.quantity, target.product_name);
       if (input.quantity > target.stock) {
         throw new AppError(409, 'OUT_OF_STOCK', `库存不足，最多可购 ${target.stock} 件`, {
           skuId: target.sku_id,

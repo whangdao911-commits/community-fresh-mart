@@ -5,6 +5,7 @@ import { created, ok } from '../lib/response';
 import { adminAuthMiddleware, requireRole } from '../middleware/admin-auth';
 import type { AppEnv } from '../middleware/guest-auth';
 import { AdminService } from '../services/admin.service';
+import { RiskService } from '../services/risk.service';
 import { UploadService } from '../services/upload.service';
 
 export const adminRoutes = new Hono<AppEnv>();
@@ -586,4 +587,53 @@ adminRoutes.get('/dashboard/customer-stats', async (c) => {
       limit: Number.isFinite(limit) ? limit : 100,
     }),
   );
+});
+
+// ====== 防刷库存风控管理（仅老板） ======
+const riskSettingsSchema = z.object({
+  enabled: z.boolean(),
+  maxQtyPerSkuPerOrder: z.coerce.number().int().min(1).max(99),
+  maxTotalQtyPerOrder: z.coerce.number().int().min(1).max(500),
+  maxPendingOrdersPerUser: z.coerce.number().int().min(1).max(50),
+  orderCooldownSeconds: z.coerce.number().int().min(0).max(3600),
+  maxOrdersPerHour: z.coerce.number().int().min(1).max(200),
+  maxOrdersPerDay: z.coerce.number().int().min(1).max(500),
+  maxCancelsPerDay: z.coerce.number().int().min(1).max(50),
+});
+
+const riskBlacklistSchema = z.object({
+  targetType: z.enum(['IP', 'PHONE']),
+  targetValue: z.string().trim().min(2, '请填写有效的 IP 或手机号').max(80),
+  reason: z.string().trim().max(200).nullable().optional(),
+});
+
+adminRoutes.get('/risk/overview', requireRole('OWNER'), async (c) => {
+  const service = new RiskService(c.env.DB);
+  return ok(c, await service.getOverview());
+});
+
+adminRoutes.put('/risk/settings', requireRole('OWNER'), async (c) => {
+  const parsed = riskSettingsSchema.safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) {
+    throw new AppError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? '风控参数无效');
+  }
+  const service = new RiskService(c.env.DB);
+  return ok(c, await service.updateSettings(parsed.data));
+});
+
+adminRoutes.post('/risk/blacklist', requireRole('OWNER'), async (c) => {
+  const parsed = riskBlacklistSchema.safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) {
+    throw new AppError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? '黑名单参数无效');
+  }
+  const service = new RiskService(c.env.DB);
+  return created(c, await service.addBlacklist(c.get('admin'), parsed.data));
+});
+
+adminRoutes.delete('/risk/blacklist/:id', requireRole('OWNER'), async (c) => {
+  const id = Number(c.req.param('id'));
+  if (!Number.isInteger(id) || id <= 0) throw new AppError(400, 'VALIDATION_ERROR', '记录 ID 无效');
+  const service = new RiskService(c.env.DB);
+  await service.removeBlacklist(id);
+  return ok(c, { deleted: true });
 });

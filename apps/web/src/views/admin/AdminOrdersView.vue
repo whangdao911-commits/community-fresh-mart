@@ -202,7 +202,7 @@
       >
         <div style="padding: 12px 16px">
           <p style="margin: 0 0 10px; font-size: 13px; color: #475569; line-height: 1.5">
-            即将永久删除订单 <strong>{{ deleteTargetOrderNo }}</strong>，删除后无法恢复。请输入 4 位操作验证码以继续：
+            即将永久删除订单 <strong>{{ deleteTargetOrderNo }}</strong>，删除后无法恢复（未取消/未退款的订单将自动回补商品库存）。请输入 4 位操作验证码以继续：
           </p>
           <van-field
             v-model="deleteVerifyCode"
@@ -390,11 +390,19 @@ async function handleDeleteBeforeClose(action: string): Promise<boolean> {
     return false;
   }
   try {
-    await adminRequest(`/api/v1/admin/orders/${deleteTargetOrderId.value}`, {
+    const { data } = await adminRequest<{
+      deletedOrderNo: string;
+      stockRestored: boolean;
+      restoredQty: number;
+    }>(`/api/v1/admin/orders/${deleteTargetOrderId.value}`, {
       method: 'DELETE',
       body: { verifyCode: code },
     });
-    showSuccessToast(`订单 ${deleteTargetOrderNo.value} 已删除`);
+    showSuccessToast(
+      data.stockRestored && data.restoredQty > 0
+        ? `订单 ${data.deletedOrderNo} 已删除，已自动回补 ${data.restoredQty} 件库存`
+        : `订单 ${data.deletedOrderNo} 已删除`,
+    );
     if (activeOrder.value?.id === deleteTargetOrderId.value) {
       detailVisible.value = false;
       activeOrder.value = null;

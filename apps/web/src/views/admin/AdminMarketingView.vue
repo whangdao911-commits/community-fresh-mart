@@ -1,9 +1,10 @@
 <template>
   <AdminLayout>
-    <van-tabs v-model:active="activeTab" color="#0071e3" @change="loadCurrent">
+    <van-tabs v-model:active="activeTab" color="#b8710b" @change="loadCurrent">
       <van-tab title="优惠券管理" name="coupons" />
       <van-tab title="运费与门店规则" name="settings" />
       <van-tab title="Banner 与公告" name="content" />
+      <van-tab title="防刷风控" name="risk" />
     </van-tabs>
 
     <!-- Tab 1: 优惠券管理 -->
@@ -109,7 +110,7 @@
     </div>
 
     <!-- Tab 3: 首页 Banner 与公告设置 -->
-    <div v-else class="tab-body">
+    <div v-else-if="activeTab === 'content'" class="tab-body">
       <div class="fresh-card item-card">
         <div class="row-top">
           <strong>首页轮播 Banner（支持本地上传替换）</strong>
@@ -222,6 +223,156 @@
         </div>
       </van-popup>
     </div>
+
+    <!-- Tab 4: 防刷库存风控 -->
+    <div v-else class="tab-body">
+      <div class="fresh-card item-card">
+        <div class="row-top">
+          <strong>防刷库存风控规则</strong>
+          <van-tag :type="riskForm.enabled ? 'success' : 'warning'">
+            {{ riskForm.enabled ? '防护运行中' : '已暂停防护' }}
+          </van-tag>
+        </div>
+        <div class="row-meta" style="margin-bottom: 10px">
+          近 24 小时已拦截异常请求 <strong>{{ riskBlocked24h }}</strong> 次 · 当前黑名单 <strong>{{ riskBlacklist.length }}</strong> 条
+        </div>
+
+        <van-cell title="开启防刷库存风控" label="跨访客 / 手机号 / 客户端 IP 联合防护">
+          <template #right-icon>
+            <van-switch v-model="riskForm.enabled" size="20px" />
+          </template>
+        </van-cell>
+        <van-field
+          v-model.number="riskForm.maxQtyPerSkuPerOrder"
+          type="digit"
+          label="单品单单限购"
+          placeholder="如 5（加购与下单同步限制）"
+        />
+        <van-field
+          v-model.number="riskForm.maxTotalQtyPerOrder"
+          type="digit"
+          label="单笔总件数上限"
+          placeholder="如 20"
+        />
+        <van-field
+          v-model.number="riskForm.maxPendingOrdersPerUser"
+          type="digit"
+          label="待确认单上限"
+          placeholder="同 IP/手机未确认订单并发上限，如 2"
+        />
+        <van-field
+          v-model.number="riskForm.orderCooldownSeconds"
+          type="digit"
+          label="下单冷却(秒)"
+          placeholder="如 20（防脚本连点）"
+        />
+        <van-field
+          v-model.number="riskForm.maxOrdersPerHour"
+          type="digit"
+          label="每小时单数上限"
+          placeholder="同 IP/手机 1 小时上限，如 5"
+        />
+        <van-field
+          v-model.number="riskForm.maxOrdersPerDay"
+          type="digit"
+          label="每日单数上限"
+          placeholder="同 IP/手机 24 小时上限，如 10"
+        />
+        <van-field
+          v-model.number="riskForm.maxCancelsPerDay"
+          type="digit"
+          label="每日取消上限"
+          placeholder="防反复下单取消锁库，如 3"
+        />
+        <div style="padding: 12px 16px 4px">
+          <van-button block round type="primary" :loading="savingRisk" @click="saveRiskSettings">
+            保存风控规则（实时生效）
+          </van-button>
+        </div>
+      </div>
+
+      <!-- 黑名单管理 -->
+      <div class="fresh-card item-card">
+        <div class="row-top">
+          <strong>IP / 手机号黑名单</strong>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0">
+          <select v-model="blacklistForm.targetType" class="select-box">
+            <option value="PHONE">拉黑手机号</option>
+            <option value="IP">拉黑 IP</option>
+          </select>
+          <input
+            v-model="blacklistForm.targetValue"
+            :placeholder="blacklistForm.targetType === 'IP' ? '输入 IP 地址' : '输入手机号'"
+            class="select-box"
+            style="flex: 1; min-width: 140px"
+          />
+          <input
+            v-model="blacklistForm.reason"
+            placeholder="原因（可选）"
+            class="select-box"
+            style="flex: 1; min-width: 120px"
+          />
+          <van-button size="small" type="danger" @click="addRiskBlacklist">添加拉黑</van-button>
+        </div>
+
+        <van-empty v-if="riskBlacklist.length === 0" description="暂无黑名单记录" />
+        <div v-for="bl in riskBlacklist" :key="bl.id" class="sub-row">
+          <div style="flex: 1; min-width: 0">
+            <div style="font-size: 13px; font-weight: 700">
+              <van-tag :type="bl.targetType === 'IP' ? 'warning' : 'danger'" plain style="margin-right: 6px">
+                {{ bl.targetType === 'IP' ? 'IP' : '手机号' }}
+              </van-tag>
+              <span>{{ bl.targetValue }}</span>
+            </div>
+            <div style="font-size: 11px; color: #796e60; margin-top: 2px">
+              {{ bl.reason || '恶意刷单拉黑' }} · {{ formatRiskTime(bl.createdAt) }}
+            </div>
+          </div>
+          <van-button size="mini" plain @click="removeRiskBlacklist(bl.id)">移除</van-button>
+        </div>
+      </div>
+
+      <!-- 最近风控拦截日志 -->
+      <div class="fresh-card item-card">
+        <div class="row-top">
+          <strong>最近风控拦截记录</strong>
+          <van-button size="mini" plain type="primary" @click="loadRisk">刷新</van-button>
+        </div>
+        <van-empty v-if="riskEvents.length === 0" description="暂无风控拦截记录" />
+        <div v-for="ev in riskEvents" :key="ev.id" class="sub-row" style="align-items: flex-start">
+          <div style="flex: 1; min-width: 0">
+            <div style="font-size: 12.5px; font-weight: 700">
+              <van-tag type="danger" plain style="margin-right: 6px">{{ formatRuleCode(ev.ruleCode) }}</van-tag>
+              <span>{{ ev.reason }}</span>
+            </div>
+            <div style="font-size: 11px; color: #796e60; margin-top: 3px">
+              IP: {{ ev.clientIp || '-' }} · 手机: {{ ev.contactPhone || '-' }} · {{ formatRiskTime(ev.createdAt) }}
+            </div>
+          </div>
+          <div style="display: flex; gap: 4px; flex-shrink: 0">
+            <van-button
+              v-if="ev.clientIp"
+              size="mini"
+              plain
+              type="danger"
+              @click="quickBlacklist('IP', ev.clientIp, ev.ruleCode)"
+            >
+              拉黑IP
+            </van-button>
+            <van-button
+              v-if="ev.contactPhone"
+              size="mini"
+              plain
+              type="warning"
+              @click="quickBlacklist('PHONE', ev.contactPhone, ev.ruleCode)"
+            >
+              拉黑手机
+            </van-button>
+          </div>
+        </div>
+      </div>
+    </div>
   </AdminLayout>
 </template>
 
@@ -235,6 +386,9 @@ import {
   type BannerDto,
   type BannerLinkType,
   type CouponType,
+  type RiskBlacklistItemDto,
+  type RiskEventDto,
+  type RiskOverviewDto,
   type StoreSettingsDto,
 } from '@fresh/shared';
 import AdminLayout from '../../components/AdminLayout.vue';
@@ -242,7 +396,7 @@ import ImageUploader from '../../components/ImageUploader.vue';
 import { adminRequest } from '../../stores/admin';
 import { uploadLocalImage } from '../../utils/uploadImage';
 
-const activeTab = ref<'coupons' | 'settings' | 'content'>('coupons');
+const activeTab = ref<'coupons' | 'settings' | 'content' | 'risk'>('coupons');
 
 const coupons = ref<AdminCouponStatsDto[]>([]);
 const couponPopupVisible = ref(false);
@@ -320,6 +474,116 @@ function formatBannerLink(b: BannerDto): string {
 }
 const newAnnouncement = ref('');
 
+const savingRisk = ref(false);
+const riskBlocked24h = ref(0);
+const riskBlacklist = ref<RiskBlacklistItemDto[]>([]);
+const riskEvents = ref<RiskEventDto[]>([]);
+const riskForm = reactive({
+  enabled: true,
+  maxQtyPerSkuPerOrder: 5,
+  maxTotalQtyPerOrder: 20,
+  maxPendingOrdersPerUser: 2,
+  orderCooldownSeconds: 20,
+  maxOrdersPerHour: 5,
+  maxOrdersPerDay: 10,
+  maxCancelsPerDay: 3,
+});
+const blacklistForm = reactive<{ targetType: 'IP' | 'PHONE'; targetValue: string; reason: string }>({
+  targetType: 'PHONE',
+  targetValue: '',
+  reason: '',
+});
+
+function formatRiskTime(iso: string) {
+  return new Date(iso).toLocaleString('zh-CN', { hour12: false });
+}
+
+function formatRuleCode(code: string) {
+  const map: Record<string, string> = {
+    BLACKLISTED: '黑名单',
+    MAX_QTY_PER_SKU: '单品限购',
+    MAX_TOTAL_QTY: '总件数超限',
+    MAX_PENDING_ORDERS: '待确认单超限',
+    ORDER_COOLDOWN: '下单冷却',
+    MAX_HOURLY_ORDERS: '小时频控',
+    MAX_DAILY_ORDERS: '日单上限',
+    MAX_DAILY_CANCELS: '高频取消',
+  };
+  return map[code] || code;
+}
+
+async function loadRisk() {
+  const { data } = await adminRequest<RiskOverviewDto>('/api/v1/admin/risk/overview');
+  riskForm.enabled = data.settings.enabled;
+  riskForm.maxQtyPerSkuPerOrder = data.settings.maxQtyPerSkuPerOrder;
+  riskForm.maxTotalQtyPerOrder = data.settings.maxTotalQtyPerOrder;
+  riskForm.maxPendingOrdersPerUser = data.settings.maxPendingOrdersPerUser;
+  riskForm.orderCooldownSeconds = data.settings.orderCooldownSeconds;
+  riskForm.maxOrdersPerHour = data.settings.maxOrdersPerHour;
+  riskForm.maxOrdersPerDay = data.settings.maxOrdersPerDay;
+  riskForm.maxCancelsPerDay = data.settings.maxCancelsPerDay;
+  riskBlacklist.value = data.blacklist;
+  riskEvents.value = data.recentEvents;
+  riskBlocked24h.value = data.blockedLast24h;
+}
+
+async function saveRiskSettings() {
+  savingRisk.value = true;
+  try {
+    await adminRequest('/api/v1/admin/risk/settings', {
+      method: 'PUT',
+      body: { ...riskForm },
+    });
+    showSuccessToast('风控规则已保存并实时生效');
+  } catch (err) {
+    showFailToast(err instanceof Error ? err.message : '保存失败');
+  } finally {
+    savingRisk.value = false;
+  }
+}
+
+async function addRiskBlacklist() {
+  if (!blacklistForm.targetValue.trim()) {
+    showFailToast('请填写要拉黑的 IP 或手机号');
+    return;
+  }
+  try {
+    await adminRequest('/api/v1/admin/risk/blacklist', {
+      method: 'POST',
+      body: {
+        targetType: blacklistForm.targetType,
+        targetValue: blacklistForm.targetValue.trim(),
+        reason: blacklistForm.reason.trim() || undefined,
+      },
+    });
+    blacklistForm.targetValue = '';
+    blacklistForm.reason = '';
+    showSuccessToast('已加入风控黑名单');
+    await loadRisk();
+  } catch (err) {
+    showFailToast(err instanceof Error ? err.message : '添加失败');
+  }
+}
+
+async function quickBlacklist(targetType: 'IP' | 'PHONE', targetValue: string, ruleCode: string) {
+  try {
+    await adminRequest('/api/v1/admin/risk/blacklist', {
+      method: 'POST',
+      body: { targetType, targetValue, reason: `触发风控(${formatRuleCode(ruleCode)})一键拉黑` },
+    });
+    showSuccessToast(`已拉黑 ${targetValue}`);
+    await loadRisk();
+  } catch (err) {
+    showFailToast(err instanceof Error ? err.message : '拉黑失败');
+  }
+}
+
+async function removeRiskBlacklist(id: number) {
+  await adminRequest(`/api/v1/admin/risk/blacklist/${id}`, { method: 'DELETE' });
+  showSuccessToast('已移出黑名单');
+  await loadRisk();
+}
+
 async function loadCoupons() {
   const { data } = await adminRequest<AdminCouponStatsDto[]>('/api/v1/admin/coupons');
   coupons.value = data;
@@ -353,7 +617,8 @@ async function loadCurrent() {
   try {
     if (activeTab.value === 'coupons') await loadCoupons();
     else if (activeTab.value === 'settings') await loadSettings();
-    else await loadContent();
+    else if (activeTab.value === 'content') await loadContent();
+    else await loadRisk();
   } catch (err) {
     showFailToast(err instanceof Error ? err.message : '加载失败');
   }

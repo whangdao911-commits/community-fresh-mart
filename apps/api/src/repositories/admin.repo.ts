@@ -954,17 +954,57 @@ export class AdminRepository {
       .first<OrderRow>();
   }
 
-  async deleteOrderAtomically(orderId: number): Promise<void> {
-    await this.db.batch([
-      this.db.prepare('UPDATE customer_coupons SET used_order_id = NULL WHERE used_order_id = ?').bind(orderId),
-      this.db.prepare('UPDATE inventory_logs SET order_id = NULL WHERE order_id = ?').bind(orderId),
-      this.db.prepare('UPDATE point_logs SET order_id = NULL WHERE order_id = ?').bind(orderId),
-      this.db.prepare('DELETE FROM order_logs WHERE order_id = ?').bind(orderId),
-      this.db.prepare('DELETE FROM refunds WHERE order_id = ?').bind(orderId),
-      this.db.prepare('DELETE FROM deliveries WHERE order_id = ?').bind(orderId),
-      this.db.prepare('DELETE FROM order_items WHERE order_id = ?').bind(orderId),
-      this.db.prepare('DELETE FROM orders WHERE id = ?').bind(orderId),
-    ]);
+  async deleteOrderAtomically(params: {
+    orderId: number;
+    orderNo: string;
+    restoreStock: boolean;
+    items: Array<{ skuId: number; quantity: number }>;
+    operatorAdminId: number;
+    now: string;
+  }): Promise<void> {
+    const stmts: D1PreparedStatement[] = [];
+
+    if (params.restoreStock) {
+      for (const item of params.items) {
+        stmts.push(
+          this.db
+            .prepare('UPDATE product_skus SET stock = stock + ?, updated_at = ? WHERE id = ?')
+            .bind(item.quantity, params.now, item.skuId),
+        );
+        stmts.push(
+          this.db
+            .prepare(
+              `INSERT INTO inventory_logs (
+                 sku_id, change_type, delta, stock_after, order_id, operator_admin_id, remark, created_at
+               ) VALUES (
+                 ?, 'ORDER_CANCEL', ?, COALESCE((SELECT stock FROM product_skus WHERE id = ?), 0),
+                 NULL, ?, ?, ?
+               )`,
+            )
+            .bind(
+              item.skuId,
+              item.quantity,
+              item.skuId,
+              params.operatorAdminId,
+              `后台删除订单 ${params.orderNo} 自动回补库存`,
+              params.now,
+            ),
+        );
+      }
+    }
+
+    stmts.push(
+      this.db.prepare('UPDATE customer_coupons SET used_order_id = NULL WHERE used_order_id = ?').bind(params.orderId),
+      this.db.prepare('UPDATE inventory_logs SET order_id = NULL WHERE order_id = ?').bind(params.orderId),
+      this.db.prepare('UPDATE point_logs SET order_id = NULL WHERE order_id = ?').bind(params.orderId),
+      this.db.prepare('DELETE FROM order_logs WHERE order_id = ?').bind(params.orderId),
+      this.db.prepare('DELETE FROM refunds WHERE order_id = ?').bind(params.orderId),
+      this.db.prepare('DELETE FROM deliveries WHERE order_id = ?').bind(params.orderId),
+      this.db.prepare('DELETE FROM order_items WHERE order_id = ?').bind(params.orderId),
+      this.db.prepare('DELETE FROM orders WHERE id = ?').bind(params.orderId),
+    );
+
+    await this.db.batch(stmts);
   }
 
   // ====== 退款管理与原子恢复库存 ======

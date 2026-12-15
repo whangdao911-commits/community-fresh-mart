@@ -18,6 +18,7 @@ import { CustomerRepository, type CustomerRow } from '../repositories/customer.r
 import { OrderRepository } from '../repositories/order.repo';
 import { StoreRepository } from '../repositories/store.repo';
 import { calculateCouponDiscount } from './coupon.service';
+import { RiskService } from './risk.service';
 
 export class OrderService {
   private readonly orderRepo: OrderRepository;
@@ -26,6 +27,7 @@ export class OrderService {
   private readonly couponRepo: CouponRepository;
   private readonly customerRepo: CustomerRepository;
   private readonly storeRepo: StoreRepository;
+  private readonly riskService: RiskService;
 
   constructor(
     db: D1Database,
@@ -37,6 +39,7 @@ export class OrderService {
     this.couponRepo = new CouponRepository(db);
     this.customerRepo = new CustomerRepository(db);
     this.storeRepo = new StoreRepository(db);
+    this.riskService = new RiskService(db);
   }
 
   private async resolveCheckoutLines(
@@ -196,7 +199,11 @@ export class OrderService {
     };
   }
 
-  async createOrder(customer: CustomerRow, req: CreateOrderRequest): Promise<OrderDetailDto> {
+  async createOrder(
+    customer: CustomerRow,
+    req: CreateOrderRequest,
+    clientIp: string | null = null,
+  ): Promise<OrderDetailDto> {
     if (req.fulfillmentType === 'DELIVERY') {
       if (!req.deliveryAddress || !req.deliveryAddress.trim()) {
         throw new AppError(400, 'VALIDATION_ERROR', '选择本地配送时必须填写收货地址');
@@ -208,6 +215,19 @@ export class OrderService {
       fulfillmentType: req.fulfillmentType,
       items: req.items,
       customerCouponId: req.customerCouponId,
+    });
+
+    // 防刷库存风控校验（黑名单、单品限购、总件数上限、未确认单上限、冷却与频次、高频取消）
+    await this.riskService.assertOrderAllowed({
+      customerId: customer.id,
+      contactPhone: req.contactPhone.trim(),
+      clientIp,
+      items: preview.items.map((i) => ({
+        skuId: i.skuId,
+        productName: i.productName,
+        specName: i.specName,
+        quantity: i.quantity,
+      })),
     });
 
     const fromCart = !req.items || req.items.length === 0;
@@ -238,6 +258,7 @@ export class OrderService {
         pickupCode,
         contactName: req.contactName.trim(),
         contactPhone: req.contactPhone.trim(),
+        clientIp,
         deliveryAddress: req.fulfillmentType === 'DELIVERY' ? req.deliveryAddress!.trim() : null,
         buyerRemark: req.buyerRemark?.trim() || null,
         mockPaymentRef: mockPayment.paymentRef,

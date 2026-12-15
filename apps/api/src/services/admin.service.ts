@@ -715,7 +715,11 @@ export class AdminService {
     return this.getOrderDetail(orderId);
   }
 
-  async deleteOrder(orderId: number, verifyCode: string, admin: AuthenticatedAdmin): Promise<{ deletedOrderNo: string }> {
+  async deleteOrder(
+    orderId: number,
+    verifyCode: string,
+    admin: AuthenticatedAdmin,
+  ): Promise<{ deletedOrderNo: string; stockRestored: boolean; restoredQty: number }> {
     const ORDER_DELETE_CODE = '8899';
     if (!constantTimeEqual(verifyCode.trim(), ORDER_DELETE_CODE)) {
       throw new AppError(400, 'VALIDATION_ERROR', '删除验证码错误，请输入正确的 4 位验证码');
@@ -724,18 +728,32 @@ export class AdminService {
     if (!detail) {
       throw new AppError(404, 'NOT_FOUND', '订单不存在或已被删除');
     }
-    await this.adminRepo.deleteOrderAtomically(orderId);
+    // 若订单尚未取消或退款，删除时自动把商品库存回补到对应 SKU（避免重复回补）
+    const restoreStock = detail.order.status !== 'CANCELLED' && detail.order.status !== 'REFUNDED';
+    const items = detail.items.map((it) => ({ skuId: it.sku_id, quantity: it.quantity }));
+    const restoredQty = restoreStock ? items.reduce((sum, i) => sum + i.quantity, 0) : 0;
+
+    await this.adminRepo.deleteOrderAtomically({
+      orderId,
+      orderNo: detail.order.order_no,
+      restoreStock,
+      items,
+      operatorAdminId: admin.id,
+      now: nowIso(),
+    });
     console.log(
       JSON.stringify({
         event: 'order_deleted',
         orderId,
         orderNo: detail.order.order_no,
+        stockRestored: restoreStock,
+        restoredQty,
         operatorId: admin.id,
         operatorRole: admin.role,
         operatorName: admin.displayName,
       }),
     );
-    return { deletedOrderNo: detail.order.order_no };
+    return { deletedOrderNo: detail.order.order_no, stockRestored: restoreStock, restoredQty };
   }
 
   // ====== 配送与自提核销 ======

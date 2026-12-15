@@ -29,6 +29,7 @@ export type ApiErrorCode =
   | 'INVALID_ORDER_STATE'
   | 'COUPON_UNAVAILABLE'
   | 'INVALID_PICKUP_CODE'
+  | 'RISK_BLOCKED'
   | 'CONFLICT'
   | 'INTERNAL_ERROR';
 
@@ -560,6 +561,45 @@ export interface InventoryStatsResponseDto {
     outOfStockSkuCount: number;
   };
   byCategory: CategoryInventoryStatDto[];
+}
+
+export interface RiskSettingsDto {
+  enabled: boolean;
+  maxQtyPerSkuPerOrder: number;
+  maxTotalQtyPerOrder: number;
+  maxPendingOrdersPerUser: number;
+  orderCooldownSeconds: number;
+  maxOrdersPerHour: number;
+  maxOrdersPerDay: number;
+  maxCancelsPerDay: number;
+  updatedAt: string;
+}
+
+export interface RiskBlacklistItemDto {
+  id: number;
+  targetType: 'IP' | 'PHONE';
+  targetValue: string;
+  reason: string | null;
+  createdBy: string | null;
+  createdAt: string;
+}
+
+export interface RiskEventDto {
+  id: number;
+  ruleCode: string;
+  clientIp: string | null;
+  contactPhone: string | null;
+  customerId: number | null;
+  reason: string;
+  detail: string | null;
+  createdAt: string;
+}
+
+export interface RiskOverviewDto {
+  settings: RiskSettingsDto;
+  blacklist: RiskBlacklistItemDto[];
+  recentEvents: RiskEventDto[];
+  blockedLast24h: number;
 }
 
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {

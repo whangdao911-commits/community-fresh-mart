@@ -55,13 +55,21 @@ orderRoutes.post('/checkout/preview', async (c) => {
   return ok(c, preview);
 });
 
+function getClientIp(c: { req: { header: (name: string) => string | undefined } }): string | null {
+  const cfIp = c.req.header('CF-Connecting-IP')?.trim();
+  if (cfIp) return cfIp;
+  const xff = c.req.header('X-Forwarded-For')?.split(',')[0]?.trim();
+  if (xff) return xff;
+  return null;
+}
+
 orderRoutes.post('/orders', async (c) => {
   const parsed = createOrderSchema.safeParse(await c.req.json().catch(() => ({})));
   if (!parsed.success) {
     throw new AppError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? '下单信息填写不完整');
   }
   const service = new OrderService(c.env.DB, getTzOffset(c.env));
-  const detail = await service.createOrder(c.get('customer'), parsed.data);
+  const detail = await service.createOrder(c.get('customer'), parsed.data, getClientIp(c));
   return created(c, detail);
 });
 
