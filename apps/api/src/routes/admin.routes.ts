@@ -446,8 +446,9 @@ adminRoutes.patch('/coupons/:id', requireRole('OWNER'), async (c) => {
 const bannerSchema = z.object({
   title: z.string().trim().min(1, '请填写 Banner 标题').max(100),
   imageUrl: z.string().trim().min(1, '请填写图片路径').max(500),
-  linkType: z.enum(['NONE', 'PRODUCT', 'CATEGORY', 'COUPON']).default('NONE'),
+  linkType: z.enum(['NONE', 'PRODUCT', 'CATEGORY', 'COUPON', 'WHATSAPP', 'TELEGRAM', 'URL']).default('NONE'),
   linkTargetId: z.coerce.number().int().positive().nullable().optional(),
+  linkUrl: z.string().trim().max(500).nullable().optional(),
   sortOrder: z.coerce.number().int().min(0).default(10),
   isActive: z.boolean().default(true),
 });

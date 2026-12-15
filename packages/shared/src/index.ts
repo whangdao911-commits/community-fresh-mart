@@ -17,7 +17,7 @@ export type CouponType = 'FULL_REDUCTION' | 'DIRECT' | 'DISCOUNT';
 export type CustomerCouponStatus = 'UNUSED' | 'USED' | 'EXPIRED';
 export type StockBadge = 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK';
 export type ProductStatus = 'ON_SALE' | 'OFF_SALE';
-export type BannerLinkType = 'NONE' | 'PRODUCT' | 'CATEGORY' | 'COUPON';
+export type BannerLinkType = 'NONE' | 'PRODUCT' | 'CATEGORY' | 'COUPON' | 'WHATSAPP' | 'TELEGRAM' | 'URL';
 
 export type ApiErrorCode =
   | 'OK'
@@ -65,6 +65,7 @@ export interface BannerDto {
   imageUrl: string;
   linkType: BannerLinkType;
   linkTargetId: number | null;
+  linkUrl: string | null;
   sortOrder: number;
   isActive: boolean;
 }

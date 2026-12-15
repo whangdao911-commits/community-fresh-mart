@@ -1366,6 +1366,7 @@ export class AdminRepository {
         image_url: string;
         link_type: BannerLinkType;
         link_target_id: number | null;
+        link_url: string | null;
         sort_order: number;
         is_active: number;
       }>();
@@ -1377,20 +1378,22 @@ export class AdminRepository {
     imageUrl: string;
     linkType: BannerLinkType;
     linkTargetId: number | null;
+    linkUrl: string | null;
     sortOrder: number;
     isActive: boolean;
     now: string;
   }) {
     return this.db
       .prepare(
-        `INSERT INTO banners (title, image_url, link_type, link_target_id, sort_order, is_active, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+        `INSERT INTO banners (title, image_url, link_type, link_target_id, link_url, sort_order, is_active, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
       )
       .bind(
         input.title,
         input.imageUrl,
         input.linkType,
         input.linkTargetId,
+        input.linkUrl,
         input.sortOrder,
         input.isActive ? 1 : 0,
         input.now,
@@ -1406,6 +1409,7 @@ export class AdminRepository {
       imageUrl: string;
       linkType: BannerLinkType;
       linkTargetId: number | null;
+      linkUrl: string | null;
       sortOrder: number;
       isActive: boolean;
     }>,
@@ -1420,13 +1424,14 @@ export class AdminRepository {
         image_url: string;
         link_type: BannerLinkType;
         link_target_id: number | null;
+        link_url: string | null;
         sort_order: number;
         is_active: number;
       }>();
     if (!existing) return null;
     return this.db
       .prepare(
-        `UPDATE banners SET title = ?, image_url = ?, link_type = ?, link_target_id = ?, sort_order = ?, is_active = ?, updated_at = ?
+        `UPDATE banners SET title = ?, image_url = ?, link_type = ?, link_target_id = ?, link_url = ?, sort_order = ?, is_active = ?, updated_at = ?
          WHERE id = ? RETURNING *`,
       )
       .bind(
@@ -1434,6 +1439,7 @@ export class AdminRepository {
         input.imageUrl ?? existing.image_url,
         input.linkType ?? existing.link_type,
         input.linkTargetId === undefined ? existing.link_target_id : input.linkTargetId,
+        input.linkUrl === undefined ? existing.link_url : input.linkUrl,
         input.sortOrder ?? existing.sort_order,
         input.isActive === undefined ? existing.is_active : input.isActive ? 1 : 0,
         now,

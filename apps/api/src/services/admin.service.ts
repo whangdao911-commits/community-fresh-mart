@@ -1019,6 +1019,7 @@ export class AdminService {
       imageUrl: b.image_url,
       linkType: b.link_type,
       linkTargetId: b.link_target_id,
+      linkUrl: b.link_url ?? null,
       sortOrder: b.sort_order,
       isActive: b.is_active === 1,
     }));
@@ -1029,6 +1030,7 @@ export class AdminService {
     imageUrl: string;
     linkType: BannerLinkType;
     linkTargetId?: number | null;
+    linkUrl?: string | null;
     sortOrder?: number;
     isActive?: boolean;
   }) {
@@ -1037,6 +1039,7 @@ export class AdminService {
       imageUrl: input.imageUrl.trim(),
       linkType: input.linkType,
       linkTargetId: input.linkTargetId ?? null,
+      linkUrl: input.linkUrl?.trim() || null,
       sortOrder: input.sortOrder ?? 10,
       isActive: input.isActive ?? true,
       now: nowIso(),
@@ -1050,11 +1053,16 @@ export class AdminService {
       imageUrl: string;
       linkType: BannerLinkType;
       linkTargetId: number | null;
+      linkUrl: string | null;
       sortOrder: number;
       isActive: boolean;
     }>,
   ) {
-    const updated = await this.adminRepo.updateBanner(id, input, nowIso());
+    const cleanInput = {
+      ...input,
+      linkUrl: input.linkUrl === undefined ? undefined : input.linkUrl?.trim() || null,
+    };
+    const updated = await this.adminRepo.updateBanner(id, cleanInput, nowIso());
     if (!updated) throw new AppError(404, 'NOT_FOUND', 'Banner 不存在');
     return updated;
   }

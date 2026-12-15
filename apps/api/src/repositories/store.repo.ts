@@ -22,6 +22,7 @@ export interface BannerRow {
   image_url: string;
   link_type: BannerLinkType;
   link_target_id: number | null;
+  link_url: string | null;
   sort_order: number;
   is_active: number;
 }
@@ -45,7 +46,7 @@ export class StoreRepository {
   async listActiveBanners(): Promise<BannerRow[]> {
     const res = await this.db
       .prepare(
-        'SELECT id, title, image_url, link_type, link_target_id, sort_order, is_active FROM banners WHERE is_active = 1 ORDER BY sort_order ASC, id ASC',
+        'SELECT id, title, image_url, link_type, link_target_id, link_url, sort_order, is_active FROM banners WHERE is_active = 1 ORDER BY sort_order ASC, id ASC',
       )
       .all<BannerRow>();
     return res.results;

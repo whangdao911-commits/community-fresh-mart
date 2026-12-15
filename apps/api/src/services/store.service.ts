@@ -60,6 +60,7 @@ export class StoreService {
         imageUrl: b.image_url,
         linkType: b.link_type,
         linkTargetId: b.link_target_id,
+        linkUrl: b.link_url ?? null,
         sortOrder: b.sort_order,
         isActive: b.is_active === 1,
       })),

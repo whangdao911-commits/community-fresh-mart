@@ -180,6 +180,13 @@ async function loadHome() {
   }
 }
 
+function openExternalLink(url: string) {
+  const win = window.open(url, '_blank', 'noopener,noreferrer');
+  if (!win) {
+    window.location.href = url;
+  }
+}
+
 function handleBannerClick(b: BannerDto) {
   if (b.linkType === 'PRODUCT' && b.linkTargetId) {
     router.push(`/products/${b.linkTargetId}`);
@@ -187,6 +194,32 @@ function handleBannerClick(b: BannerDto) {
     router.push({ path: '/categories', query: { categoryId: String(b.linkTargetId) } });
   } else if (b.linkType === 'COUPON') {
     router.push('/coupons');
+  } else if (b.linkType === 'WHATSAPP' && b.linkUrl) {
+    const raw = b.linkUrl.trim();
+    if (/^https?:\/\//i.test(raw)) {
+      openExternalLink(raw);
+    } else {
+      const digits = raw.replace(/\D/g, '');
+      if (digits) {
+        const text = encodeURIComponent(`你好，我想咨询「${b.title}」相关服务`);
+        openExternalLink(`https://wa.me/${digits}?text=${text}`);
+      }
+    }
+  } else if (b.linkType === 'TELEGRAM' && b.linkUrl) {
+    const raw = b.linkUrl.trim();
+    if (/^(https?:\/\/|tg:\/\/)/i.test(raw)) {
+      openExternalLink(raw);
+    } else {
+      const handle = raw.replace(/^@+/, '').replace(/^t\.me\//i, '');
+      if (handle) {
+        openExternalLink(`https://t.me/${handle}`);
+      }
+    }
+  } else if (b.linkType === 'URL' && b.linkUrl) {
+    const raw = b.linkUrl.trim();
+    if (/^javascript:/i.test(raw)) return;
+    const url = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+    openExternalLink(url);
   }
 }
 

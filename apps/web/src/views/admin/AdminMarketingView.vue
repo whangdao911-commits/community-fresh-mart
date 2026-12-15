@@ -112,14 +112,16 @@
     <div v-else class="tab-body">
       <div class="fresh-card item-card">
         <div class="row-top">
-          <strong>首页轮播 Banner（支援本地上传替换）</strong>
+          <strong>首页轮播 Banner（支持本地上传替换）</strong>
           <van-button size="mini" type="primary" @click="openCreateBanner">+ 新增 Banner</van-button>
         </div>
         <div v-for="b in banners" :key="b.id" class="sub-row">
           <img :src="b.imageUrl" :alt="b.title" class="b-thumb" />
           <div style="flex: 1; min-width: 0">
             <div style="font-size: 13px; font-weight: 700">{{ b.title }}</div>
-            <div style="font-size: 11px; color: #64748b">排序 {{ b.sortOrder }} · 跳转 {{ b.linkType }}</div>
+            <div style="font-size: 11px; color: #64748b; word-break: break-all">
+              排序 {{ b.sortOrder }} · {{ formatBannerLink(b) }}
+            </div>
           </div>
           <label class="replace-upload-btn" :class="{ disabled: replacingBannerId === b.id }">
             <span>{{ replacingBannerId === b.id ? '上传中...' : '替换图片' }}</span>
@@ -176,12 +178,43 @@
             <template #value>
               <select v-model="bannerForm.linkType" class="select-box">
                 <option value="NONE">不跳转</option>
+                <option value="WHATSAPP">指定 WhatsApp</option>
+                <option value="TELEGRAM">指定 Telegram</option>
+                <option value="URL">指定网址 (URL)</option>
                 <option value="COUPON">领券中心</option>
                 <option value="CATEGORY">商品分类</option>
                 <option value="PRODUCT">指定商品</option>
               </select>
             </template>
           </van-cell>
+          <van-field
+            v-if="bannerForm.linkType === 'WHATSAPP'"
+            v-model="bannerForm.linkUrl"
+            label="WhatsApp"
+            placeholder="填国际区号手机号如 +14155551234 或 wa.me 链接"
+            required
+          />
+          <van-field
+            v-else-if="bannerForm.linkType === 'TELEGRAM'"
+            v-model="bannerForm.linkUrl"
+            label="Telegram"
+            placeholder="填 @用户名、用户名或 https://t.me/xxx"
+            required
+          />
+          <van-field
+            v-else-if="bannerForm.linkType === 'URL'"
+            v-model="bannerForm.linkUrl"
+            label="目标网址"
+            placeholder="如 https://example.com"
+            required
+          />
+          <van-field
+            v-else-if="bannerForm.linkType === 'CATEGORY' || bannerForm.linkType === 'PRODUCT'"
+            v-model="bannerForm.linkTargetId"
+            type="digit"
+            :label="bannerForm.linkType === 'CATEGORY' ? '分类 ID' : '商品 ID'"
+            placeholder="填写对应数字 ID"
+          />
           <van-field v-model.number="bannerForm.sortOrder" type="digit" label="排序值" />
           <van-button block round type="primary" style="margin-top: 14px" @click="saveBanner">
             {{ editingBannerId ? '保存修改' : '保存并上架 Banner' }}
@@ -251,12 +284,40 @@ const announcements = ref<AnnouncementDto[]>([]);
 const bannerPopupVisible = ref(false);
 const editingBannerId = ref<number | null>(null);
 const replacingBannerId = ref<number | null>(null);
-const bannerForm = reactive<{ title: string; imageUrl: string; linkType: BannerLinkType; sortOrder: number }>({
+const bannerForm = reactive<{
+  title: string;
+  imageUrl: string;
+  linkType: BannerLinkType;
+  linkTargetId: string;
+  linkUrl: string;
+  sortOrder: number;
+}>({
   title: '',
   imageUrl: '',
   linkType: 'COUPON',
+  linkTargetId: '',
+  linkUrl: '',
   sortOrder: 10,
 });
+
+function formatBannerLink(b: BannerDto): string {
+  switch (b.linkType) {
+    case 'WHATSAPP':
+      return `跳转 WhatsApp${b.linkUrl ? `（${b.linkUrl}）` : ''}`;
+    case 'TELEGRAM':
+      return `跳转 Telegram${b.linkUrl ? `（${b.linkUrl}）` : ''}`;
+    case 'URL':
+      return `跳转网址${b.linkUrl ? `（${b.linkUrl}）` : ''}`;
+    case 'COUPON':
+      return '跳转领券中心';
+    case 'CATEGORY':
+      return `跳转分类${b.linkTargetId ? ` #${b.linkTargetId}` : ''}`;
+    case 'PRODUCT':
+      return `跳转商品${b.linkTargetId ? ` #${b.linkTargetId}` : ''}`;
+    default:
+      return '不跳转';
+  }
+}
 const newAnnouncement = ref('');
 
 async function loadCoupons() {
@@ -364,7 +425,9 @@ function openCreateBanner() {
   editingBannerId.value = null;
   bannerForm.title = '';
   bannerForm.imageUrl = '';
-  bannerForm.linkType = 'COUPON';
+  bannerForm.linkType = 'WHATSAPP';
+  bannerForm.linkTargetId = '';
+  bannerForm.linkUrl = '';
   bannerForm.sortOrder = 10;
   bannerPopupVisible.value = true;
 }
@@ -374,6 +437,8 @@ function openEditBanner(b: BannerDto) {
   bannerForm.title = b.title;
   bannerForm.imageUrl = b.imageUrl;
   bannerForm.linkType = b.linkType;
+  bannerForm.linkTargetId = b.linkTargetId ? String(b.linkTargetId) : '';
+  bannerForm.linkUrl = b.linkUrl ?? '';
   bannerForm.sortOrder = b.sortOrder;
   bannerPopupVisible.value = true;
 }
@@ -387,15 +452,37 @@ async function saveBanner() {
     showFailToast('请先本地上传广告图');
     return;
   }
+  const isExternal = ['WHATSAPP', 'TELEGRAM', 'URL'].includes(bannerForm.linkType);
+  if (isExternal && !bannerForm.linkUrl.trim()) {
+    showFailToast(
+      bannerForm.linkType === 'WHATSAPP'
+        ? '请填写 WhatsApp 号码或链接'
+        : bannerForm.linkType === 'TELEGRAM'
+          ? '请填写 Telegram 用户名或链接'
+          : '请填写跳转网址',
+    );
+    return;
+  }
+  const payload = {
+    title: bannerForm.title.trim(),
+    imageUrl: bannerForm.imageUrl.trim(),
+    linkType: bannerForm.linkType,
+    linkTargetId:
+      bannerForm.linkType === 'CATEGORY' || bannerForm.linkType === 'PRODUCT'
+        ? Number(bannerForm.linkTargetId) || null
+        : null,
+    linkUrl: isExternal ? bannerForm.linkUrl.trim() : null,
+    sortOrder: Number(bannerForm.sortOrder) || 0,
+  };
   try {
     if (editingBannerId.value) {
       await adminRequest(`/api/v1/admin/banners/${editingBannerId.value}`, {
         method: 'PATCH',
-        body: { ...bannerForm },
+        body: payload,
       });
       showSuccessToast('首页广告图已更新');
     } else {
-      await adminRequest('/api/v1/admin/banners', { method: 'POST', body: { ...bannerForm } });
+      await adminRequest('/api/v1/admin/banners', { method: 'POST', body: payload });
       showSuccessToast('首页广告图已新增');
     }
     bannerPopupVisible.value = false;
