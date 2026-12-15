@@ -1,6 +1,86 @@
 <template>
   <AdminLayout>
     <div class="prod-admin">
+      <!-- 商品与库存数量/金额统计面板 -->
+      <section class="inv-stats-wrap">
+        <div class="inv-kpi-grid">
+          <div class="inv-kpi-card value-hero">
+            <div class="inv-kpi-label">库存总金额（货值）</div>
+            <div class="inv-kpi-val tabular-num">
+              <template v-if="adminStore.isOwner && invStats?.summary.totalValueCents !== null">
+                ${{ formatYuan(invStats?.summary.totalValueCents ?? 0) }}
+              </template>
+              <template v-else>仅老板可见</template>
+            </div>
+            <div class="inv-kpi-sub tabular-num">
+              <template v-if="adminStore.isOwner && invStats?.summary.onSaleValueCents !== null">
+                在售货值 ${{ formatYuan(invStats?.summary.onSaleValueCents ?? 0) }}
+              </template>
+              <template v-else>按当前售价 × 库存实时核算</template>
+            </div>
+          </div>
+
+          <div class="fresh-card inv-kpi-card">
+            <div class="inv-kpi-label">库存总数量</div>
+            <div class="inv-kpi-val tabular-num">{{ invStats?.summary.totalStock ?? 0 }}</div>
+            <div class="inv-kpi-sub tabular-num">
+              在售库存 {{ invStats?.summary.onSaleStock ?? 0 }} 件
+            </div>
+          </div>
+
+          <div class="fresh-card inv-kpi-card">
+            <div class="inv-kpi-label">商品 / 规格总数</div>
+            <div class="inv-kpi-val tabular-num">{{ invStats?.summary.totalProducts ?? 0 }}</div>
+            <div class="inv-kpi-sub tabular-num">
+              上架 {{ invStats?.summary.onSaleProducts ?? 0 }} · 下架 {{ invStats?.summary.offSaleProducts ?? 0 }} · {{ invStats?.summary.totalSkus ?? 0 }} SKU
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="fresh-card inv-kpi-card warn-card"
+            @click="toggleLowStockQuick"
+          >
+            <div class="inv-kpi-label">低库存 / 售罄</div>
+            <div class="inv-kpi-val tabular-num">
+              {{ (invStats?.summary.lowStockSkuCount ?? 0) + (invStats?.summary.outOfStockSkuCount ?? 0) }}
+            </div>
+            <div class="inv-kpi-sub tabular-num">
+              低库存 {{ invStats?.summary.lowStockSkuCount ?? 0 }} · 售罄 {{ invStats?.summary.outOfStockSkuCount ?? 0 }}
+            </div>
+          </button>
+        </div>
+
+        <div v-if="invStats && invStats.byCategory.length > 0" class="fresh-card cat-stat-box">
+          <button type="button" class="cat-stat-toggle" @click="showCatBreakdown = !showCatBreakdown">
+            <span>按分类统计库存数量与金额（{{ invStats.byCategory.length }} 个分类有商品）</span>
+            <span class="cat-stat-arrow">{{ showCatBreakdown ? '收起 ▲' : '展开明细 ▼' }}</span>
+          </button>
+
+          <div v-if="showCatBreakdown" class="cat-stat-list">
+            <button
+              v-for="row in invStats.byCategory"
+              :key="row.categoryId"
+              type="button"
+              class="cat-stat-row"
+              :class="{ active: categoryFilter === String(row.categoryId) }"
+              @click="filterByCategoryStat(row.categoryId)"
+            >
+              <div class="cs-name">
+                <strong>{{ row.categoryName }}</strong>
+                <span class="cs-sub tabular-num">{{ row.productCount }} 款 / {{ row.skuCount }} SKU</span>
+              </div>
+              <div class="cs-nums tabular-num">
+                <span class="cs-qty">库存 {{ row.totalStock }} 件</span>
+                <strong v-if="adminStore.isOwner && row.totalValueCents !== null" class="price-text">
+                  ${{ formatYuan(row.totalValueCents) }}
+                </strong>
+              </div>
+            </button>
+          </div>
+        </div>
+      </section>
+
       <!-- 顶部工具列 -->
       <div class="fresh-card toolbar">
         <van-search
@@ -278,7 +358,13 @@
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { showConfirmDialog, showFailToast, showSuccessToast } from 'vant';
-import { formatYuan, type AdminProductDto, type CategoryDto, type ProductSkuDto } from '@fresh/shared';
+import {
+  formatYuan,
+  type AdminProductDto,
+  type CategoryDto,
+  type InventoryStatsResponseDto,
+  type ProductSkuDto,
+} from '@fresh/shared';
 import AdminLayout from '../../components/AdminLayout.vue';
 import ImageUploader from '../../components/ImageUploader.vue';
 import { adminRequest, useAdminStore } from '../../stores/admin';
@@ -289,6 +375,8 @@ const adminStore = useAdminStore();
 const loading = ref(true);
 const categories = ref<CategoryDto[]>([]);
 const products = ref<AdminProductDto[]>([]);
+const invStats = ref<InventoryStatsResponseDto | null>(null);
+const showCatBreakdown = ref(false);
 const keyword = ref('');
 const categoryFilter = ref('');
 const lowStockOnly = ref(route.query.lowStock === '1');
@@ -366,6 +454,26 @@ async function loadCategories() {
   categories.value = data;
 }
 
+async function loadInventoryStats() {
+  try {
+    const { data } = await adminRequest<InventoryStatsResponseDto>('/api/v1/admin/products/inventory-stats');
+    invStats.value = data;
+  } catch {
+    // 静默忽略统计加载失败，不阻塞列表
+  }
+}
+
+async function toggleLowStockQuick() {
+  lowStockOnly.value = !lowStockOnly.value;
+  await loadProducts();
+}
+
+async function filterByCategoryStat(catId: number) {
+  const strId = String(catId);
+  categoryFilter.value = categoryFilter.value === strId ? '' : strId;
+  await loadProducts();
+}
+
 async function loadProducts() {
   loading.value = true;
   try {
@@ -402,7 +510,7 @@ async function saveStock() {
       body: { ...stockForm },
     });
     showSuccessToast('库存已更新并记录流水');
-    await loadProducts();
+    await Promise.all([loadProducts(), loadInventoryStats()]);
   } catch (err) {
     showFailToast(err instanceof Error ? err.message : '调整库存失败');
   }
@@ -482,7 +590,7 @@ async function submitProduct() {
     }
     formVisible.value = false;
     showSuccessToast(editingId.value ? '商品已更新' : '商品已新增');
-    await loadProducts();
+    await Promise.all([loadProducts(), loadInventoryStats(), loadCategories()]);
   } catch (err) {
     showFailToast(err instanceof Error ? err.message : '保存商品失败');
   } finally {
@@ -495,7 +603,7 @@ async function toggleStatus(p: AdminProductDto) {
   try {
     await adminRequest(`/api/v1/admin/products/${p.id}/status`, { method: 'PATCH', body: { status: next } });
     showSuccessToast(next === 'ON_SALE' ? '已上架' : '已下架');
-    await loadProducts();
+    await Promise.all([loadProducts(), loadInventoryStats()]);
   } catch (err) {
     showFailToast(err instanceof Error ? err.message : '操作失败');
   }
@@ -506,7 +614,7 @@ async function deleteProduct(id: number) {
     await showConfirmDialog({ title: '删除商品', message: '确定要软删除该商品吗？（历史订单快照会保留）' });
     await adminRequest(`/api/v1/admin/products/${id}`, { method: 'DELETE' });
     showSuccessToast('商品已删除');
-    await loadProducts();
+    await Promise.all([loadProducts(), loadInventoryStats(), loadCategories()]);
   } catch (err) {
     if (err instanceof Error) showFailToast(err.message);
   }
@@ -584,7 +692,7 @@ async function removeCategory(id: number) {
 }
 
 onMounted(async () => {
-  await loadCategories();
+  await Promise.all([loadCategories(), loadInventoryStats()]);
   await loadProducts();
 });
 </script>
@@ -594,6 +702,149 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.inv-stats-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.inv-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 10px;
+}
+
+.inv-kpi-card {
+  padding: 14px 16px;
+  border-radius: 16px;
+  text-align: left;
+  border: none;
+}
+
+.value-hero {
+  background: linear-gradient(135deg, #0f3825 0%, #165035 100%);
+  color: #ffffff;
+  box-shadow: 0 10px 24px rgba(15, 56, 37, 0.2);
+}
+
+.value-hero .inv-kpi-label {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.value-hero .inv-kpi-val {
+  color: #ffffff;
+}
+
+.value-hero .inv-kpi-sub {
+  color: rgba(255, 255, 255, 0.76);
+}
+
+.inv-kpi-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.inv-kpi-val {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-top: 5px;
+  color: var(--text);
+}
+
+.inv-kpi-sub {
+  font-size: 11px;
+  color: var(--text-3);
+  margin-top: 4px;
+}
+
+.warn-card {
+  cursor: pointer;
+}
+
+.warn-card .inv-kpi-val {
+  color: var(--heat);
+}
+
+.cat-stat-box {
+  padding: 0;
+}
+
+.cat-stat-toggle {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.cat-stat-arrow {
+  font-size: 11px;
+  color: var(--accent);
+}
+
+.cat-stat-list {
+  border-top: 1px solid var(--hairline);
+  padding: 4px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cat-stat-row {
+  width: 100%;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  padding: 8px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.cat-stat-row:hover {
+  background: #f5f5f7;
+}
+
+.cat-stat-row.active {
+  background: rgba(0, 113, 227, 0.08);
+}
+
+.cs-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.cs-sub {
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.cs-nums {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.cs-qty {
+  font-size: 12px;
+  color: var(--text-2);
 }
 
 .toolbar {

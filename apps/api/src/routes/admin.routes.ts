@@ -188,6 +188,11 @@ adminRoutes.get('/products', async (c) => {
   return ok(c, res.items, { page: res.page, pageSize: res.pageSize, total: res.total });
 });
 
+adminRoutes.get('/products/inventory-stats', async (c) => {
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(c, await service.getInventoryStats(c.get('admin')));
+});
+
 adminRoutes.get('/products/:id', async (c) => {
   const id = Number(c.req.param('id'));
   if (!Number.isInteger(id) || id <= 0) throw new AppError(400, 'VALIDATION_ERROR', '商品 ID 无效');

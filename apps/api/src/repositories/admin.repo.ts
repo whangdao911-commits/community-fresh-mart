@@ -1608,8 +1608,80 @@ export class AdminRepository {
     return res.results;
   }
 
+  async getInventoryStats() {
+    const [prodSummary, skuSummary, byCategory] = await Promise.all([
+      this.db
+        .prepare(
+          `SELECT
+             COUNT(*) as total_products,
+             COALESCE(SUM(CASE WHEN status = 'ON_SALE' THEN 1 ELSE 0 END), 0) as on_sale_products,
+             COALESCE(SUM(CASE WHEN status = 'OFF_SALE' THEN 1 ELSE 0 END), 0) as off_sale_products
+           FROM products
+           WHERE deleted_at IS NULL`,
+        )
+        .first<{ total_products: number; on_sale_products: number; off_sale_products: number }>(),
+      this.db
+        .prepare(
+          `SELECT
+             COUNT(s.id) as total_skus,
+             COALESCE(SUM(s.stock), 0) as total_stock,
+             COALESCE(SUM(s.stock * s.price_cents), 0) as total_value_cents,
+             COALESCE(SUM(CASE WHEN p.status = 'ON_SALE' THEN s.stock ELSE 0 END), 0) as on_sale_stock,
+             COALESCE(SUM(CASE WHEN p.status = 'ON_SALE' THEN s.stock * s.price_cents ELSE 0 END), 0) as on_sale_value_cents,
+             COALESCE(SUM(CASE WHEN s.stock > 0 AND s.stock <= s.low_stock_threshold THEN 1 ELSE 0 END), 0) as low_stock_sku_count,
+             COALESCE(SUM(CASE WHEN s.stock <= 0 THEN 1 ELSE 0 END), 0) as out_of_stock_sku_count
+           FROM product_skus s
+           INNER JOIN products p ON p.id = s.product_id
+           WHERE p.deleted_at IS NULL AND s.is_active = 1`,
+        )
+        .first<{
+          total_skus: number;
+          total_stock: number;
+          total_value_cents: number;
+          on_sale_stock: number;
+          on_sale_value_cents: number;
+          low_stock_sku_count: number;
+          out_of_stock_sku_count: number;
+        }>(),
+      this.db
+        .prepare(
+          `SELECT
+             c.id as category_id,
+             c.name as category_name,
+             COUNT(DISTINCT p.id) as product_count,
+             COUNT(s.id) as sku_count,
+             COALESCE(SUM(s.stock), 0) as total_stock,
+             COALESCE(SUM(s.stock * s.price_cents), 0) as total_value_cents,
+             COALESCE(SUM(CASE WHEN s.stock > 0 AND s.stock <= s.low_stock_threshold THEN 1 ELSE 0 END), 0) as low_stock_sku_count,
+             COALESCE(SUM(CASE WHEN s.stock <= 0 THEN 1 ELSE 0 END), 0) as out_of_stock_sku_count
+           FROM categories c
+           INNER JOIN products p ON p.category_id = c.id AND p.deleted_at IS NULL
+           INNER JOIN product_skus s ON s.product_id = p.id AND s.is_active = 1
+           GROUP BY c.id, c.name
+           ORDER BY total_value_cents DESC, total_stock DESC, c.sort_order ASC`,
+        )
+        .all<{
+          category_id: number;
+          category_name: string;
+          product_count: number;
+          sku_count: number;
+          total_stock: number;
+          total_value_cents: number;
+          low_stock_sku_count: number;
+          out_of_stock_sku_count: number;
+        }>(),
+    ]);
+
+    return {
+      prodSummary,
+      skuSummary,
+      byCategory: byCategory.results,
+    };
+  }
+
   async getCustomerOrderStats(params: {
     sinceIso: string | null;
+    todayUtcStart: string;
     keyword?: string;
     sort: 'spent' | 'orders' | 'recent';
     limit: number;
@@ -1635,8 +1707,12 @@ export class AdminRepository {
           ? 'last_order_at DESC, total_spent_cents DESC'
           : 'total_spent_cents DESC, valid_orders DESC, last_order_at DESC';
 
-    const [totalCustomersRow, rowsRes] = await Promise.all([
+    const [totalCustomersRow, todayVisitorsRow, rowsRes] = await Promise.all([
       this.db.prepare('SELECT COUNT(*) as cnt FROM customers').first<{ cnt: number }>(),
+      this.db
+        .prepare('SELECT COUNT(*) as cnt FROM customers WHERE created_at >= ?')
+        .bind(params.todayUtcStart)
+        .first<{ cnt: number }>(),
       this.db
         .prepare(
           `SELECT
@@ -1680,6 +1756,7 @@ export class AdminRepository {
 
     return {
       totalCustomers: totalCustomersRow?.cnt ?? 0,
+      todayVisitors: todayVisitorsRow?.cnt ?? 0,
       rows: rowsRes.results,
     };
   }

@@ -14,7 +14,9 @@
         <div class="kpi-card green-hero">
           <div class="kpi-label">已下单用户数</div>
           <div class="kpi-value tabular-num">{{ stats?.summary.orderedCustomers ?? 0 }}</div>
-          <div class="kpi-foot">门店累计访客 {{ stats?.summary.totalCustomers ?? 0 }} 人</div>
+          <div class="kpi-foot tabular-num">
+            真实累计访客 {{ stats?.summary.totalCustomers ?? 0 }} 人 · 今日访客 {{ stats?.summary.todayVisitors ?? 0 }} 人
+          </div>
         </div>
 
         <div class="apple-panel kpi-card">

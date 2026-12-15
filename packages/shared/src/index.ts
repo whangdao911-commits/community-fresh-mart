@@ -526,12 +526,40 @@ export interface CustomerOrderStatDto {
 export interface CustomerOrderStatsResponseDto {
   summary: {
     totalCustomers: number;
+    todayVisitors: number;
     orderedCustomers: number;
     repeatCustomers: number;
     totalValidOrders: number;
     totalSpentCents: number | null;
   };
   items: CustomerOrderStatDto[];
+}
+
+export interface CategoryInventoryStatDto {
+  categoryId: number;
+  categoryName: string;
+  productCount: number;
+  skuCount: number;
+  totalStock: number;
+  totalValueCents: number | null;
+  lowStockSkuCount: number;
+  outOfStockSkuCount: number;
+}
+
+export interface InventoryStatsResponseDto {
+  summary: {
+    totalProducts: number;
+    onSaleProducts: number;
+    offSaleProducts: number;
+    totalSkus: number;
+    totalStock: number;
+    totalValueCents: number | null;
+    onSaleStock: number;
+    onSaleValueCents: number | null;
+    lowStockSkuCount: number;
+    outOfStockSkuCount: number;
+  };
+  byCategory: CategoryInventoryStatDto[];
 }
 
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {

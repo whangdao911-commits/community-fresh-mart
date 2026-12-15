@@ -7,7 +7,9 @@ import { OrderService } from '../services/order.service';
 
 export const orderRoutes = new Hono<AppEnv>();
 
-orderRoutes.use('*', guestAuthMiddleware);
+orderRoutes.use('/checkout/*', guestAuthMiddleware);
+orderRoutes.use('/orders', guestAuthMiddleware);
+orderRoutes.use('/orders/*', guestAuthMiddleware);
 
 function getTzOffset(env: Env): number {
   const parsed = Number(env.STORE_TIMEZONE_OFFSET_MINUTES ?? 480);

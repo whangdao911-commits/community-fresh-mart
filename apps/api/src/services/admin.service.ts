@@ -16,6 +16,7 @@ import {
   type DashboardSummaryDto,
   type DeliveryStatus,
   type InventoryLogDto,
+  type InventoryStatsResponseDto,
   type LowStockSkuDto,
   type OrderDetailDto,
   type OrderListItemDto,
@@ -1183,6 +1184,36 @@ export class AdminService {
     }));
   }
 
+  async getInventoryStats(admin: AuthenticatedAdmin): Promise<InventoryStatsResponseDto> {
+    const isOwner = admin.role === 'OWNER';
+    const { prodSummary, skuSummary, byCategory } = await this.adminRepo.getInventoryStats();
+
+    return {
+      summary: {
+        totalProducts: Number(prodSummary?.total_products ?? 0),
+        onSaleProducts: Number(prodSummary?.on_sale_products ?? 0),
+        offSaleProducts: Number(prodSummary?.off_sale_products ?? 0),
+        totalSkus: Number(skuSummary?.total_skus ?? 0),
+        totalStock: Number(skuSummary?.total_stock ?? 0),
+        totalValueCents: isOwner ? Number(skuSummary?.total_value_cents ?? 0) : null,
+        onSaleStock: Number(skuSummary?.on_sale_stock ?? 0),
+        onSaleValueCents: isOwner ? Number(skuSummary?.on_sale_value_cents ?? 0) : null,
+        lowStockSkuCount: Number(skuSummary?.low_stock_sku_count ?? 0),
+        outOfStockSkuCount: Number(skuSummary?.out_of_stock_sku_count ?? 0),
+      },
+      byCategory: byCategory.map((c) => ({
+        categoryId: c.category_id,
+        categoryName: c.category_name,
+        productCount: Number(c.product_count ?? 0),
+        skuCount: Number(c.sku_count ?? 0),
+        totalStock: Number(c.total_stock ?? 0),
+        totalValueCents: isOwner ? Number(c.total_value_cents ?? 0) : null,
+        lowStockSkuCount: Number(c.low_stock_sku_count ?? 0),
+        outOfStockSkuCount: Number(c.out_of_stock_sku_count ?? 0),
+      })),
+    };
+  }
+
   async getCustomerOrderStats(
     admin: AuthenticatedAdmin,
     query: {
@@ -1192,12 +1223,14 @@ export class AdminService {
       limit?: number;
     },
   ): Promise<CustomerOrderStatsResponseDto> {
+    const timeStatus = getStoreTimeStatus('08:00', '20:00', this.timezoneOffsetMinutes);
+    const localDayStartMs =
+      Date.parse(`${timeStatus.todayLocalDate}T00:00:00.000Z`) - this.timezoneOffsetMinutes * 60_000;
+    const todayUtcStart = new Date(localDayStartMs).toISOString();
+
     let sinceIso: string | null = null;
     if (query.range === 'today') {
-      const timeStatus = getStoreTimeStatus('08:00', '20:00', this.timezoneOffsetMinutes);
-      const localDayStartMs =
-        Date.parse(`${timeStatus.todayLocalDate}T00:00:00.000Z`) - this.timezoneOffsetMinutes * 60_000;
-      sinceIso = new Date(localDayStartMs).toISOString();
+      sinceIso = todayUtcStart;
     } else if (query.range === '7d') {
       sinceIso = new Date(Date.now() - 7 * 86_400_000).toISOString();
     } else if (query.range === '30d') {
@@ -1206,8 +1239,9 @@ export class AdminService {
 
     const isOwner = admin.role === 'OWNER';
     const limit = Math.min(200, Math.max(1, query.limit ?? 100));
-    const { totalCustomers, rows } = await this.adminRepo.getCustomerOrderStats({
+    const { totalCustomers, todayVisitors, rows } = await this.adminRepo.getCustomerOrderStats({
       sinceIso,
+      todayUtcStart,
       keyword: query.keyword,
       sort: query.sort,
       limit,
@@ -1245,6 +1279,7 @@ export class AdminService {
     return {
       summary: {
         totalCustomers,
+        todayVisitors,
         orderedCustomers: items.length,
         repeatCustomers,
         totalValidOrders,
