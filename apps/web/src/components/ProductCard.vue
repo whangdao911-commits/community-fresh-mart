@@ -1,34 +1,29 @@
 <template>
-  <article class="product-card fresh-card" @click="goDetail">
-    <div class="thumb-wrap">
-      <img :src="product.coverImage" :alt="product.name" class="thumb-img" />
-      <span v-if="product.stockBadge === 'OUT_OF_STOCK'" class="sold-out-mask">已售罄</span>
+  <article class="jcc-item" @click="goDetail">
+    <div class="jcc-thumb-wrap">
+      <img :src="product.coverImage" :alt="product.name" class="jcc-photo" loading="lazy" />
+      <span v-if="product.stockBadge === 'OUT_OF_STOCK'" class="sold-out-mask">暂时缺货</span>
       <span v-else-if="product.stockBadge === 'LOW_STOCK'" class="low-tag">仅剩少量</span>
     </div>
-    <div class="card-body">
-      <div class="prod-name">{{ product.name }}</div>
-      <div class="prod-sub">{{ product.subtitle || product.defaultSpecName }}</div>
-      <div class="prod-meta tabular-num">
-        <span>已售 {{ product.salesCount }}</span>
-        <span v-if="product.defaultSpecName">{{ product.defaultSpecName }}</span>
+    <div class="jcc-item-name">{{ product.name }}</div>
+    <div class="jcc-item-sub">{{ product.defaultSpecName || product.subtitle }}</div>
+    <div class="jcc-buyline">
+      <div class="jcc-price-wrap">
+        <strong class="jcc-price"><small>$</small>{{ formatYuan(product.minPriceCents) }}</strong>
+        <span v-if="product.minOriginalPriceCents" class="orig-price">
+          ${{ formatYuan(product.minOriginalPriceCents) }}
+        </span>
       </div>
-      <div class="card-footer">
-        <div class="price-wrap">
-          <span class="price-text"><span class="price-yuan">$</span>{{ formatYuan(product.minPriceCents) }}</span>
-          <span v-if="product.minOriginalPriceCents" class="orig-price">
-            ${{ formatYuan(product.minOriginalPriceCents) }}
-          </span>
-        </div>
-        <button
-          type="button"
-          class="add-btn"
-          :disabled="product.totalStock <= 0"
-          :aria-label="`加入 ${product.name} 到购物车`"
-          @click.stop="emit('quick-add', product)"
-        >
-          <van-icon name="plus" size="14" />
-        </button>
-      </div>
+      <button
+        v-if="product.totalStock > 0"
+        type="button"
+        class="jcc-roundplus"
+        :aria-label="`加入 ${product.name} 到购物车`"
+        @click.stop="emit('quick-add', product)"
+      >
+        <van-icon name="plus" size="16" />
+      </button>
+      <span v-else class="out-txt">暂时缺货</span>
     </div>
   </article>
 </template>
@@ -52,27 +47,32 @@ function goDetail() {
 </script>
 
 <style scoped>
-.product-card {
+.jcc-item {
+  background: #ffffff;
+  border-radius: 17px;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
+  min-width: 0;
   cursor: pointer;
-  transition: transform 0.22s var(--ease-out-quart), box-shadow 0.22s var(--ease-out-quart);
+  box-shadow: var(--sh-card);
+  transition: transform 0.16s;
 }
 
-.product-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--sh-lift);
+.jcc-item:active {
+  transform: scale(0.985);
 }
 
-.thumb-wrap {
+.jcc-thumb-wrap {
   position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
-  background: var(--bg);
+  background: #f3ebdf;
   overflow: hidden;
+  margin-bottom: 10px;
 }
 
-.thumb-img {
+.jcc-photo {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -82,95 +82,95 @@ function goDetail() {
 .sold-out-mask {
   position: absolute;
   inset: 0;
-  background: rgba(29, 29, 31, 0.52);
-  backdrop-filter: blur(4px);
+  background: rgba(53, 41, 28, 0.52);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .low-tag {
   position: absolute;
-  top: 10px;
-  left: 10px;
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(8px);
-  color: #c85200;
-  font-size: 10px;
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: var(--r-pill);
+  top: 8px;
+  left: 8px;
+  background: rgba(255, 240, 200, 0.94);
+  color: #874308;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
 }
 
-.card-body {
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-}
-
-.prod-name {
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  color: var(--text);
-  line-height: 1.3;
+.jcc-item-name {
+  margin: 0 12px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.35;
   display: -webkit-box;
   -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-.prod-sub {
-  font-size: 12px;
-  color: var(--text-2);
-  margin-top: 3px;
+.jcc-item-sub {
+  margin: 3px 12px 0;
+  font-size: 12.5px;
+  color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.prod-meta {
-  display: flex;
-  justify-content: space-between;
-  font-size: 11px;
-  color: var(--text-3);
-  margin-top: 7px;
-}
-
-.card-footer {
+.jcc-buyline {
   margin-top: auto;
-  padding-top: 10px;
+  padding: 6px 10px 10px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
 }
 
-.price-wrap {
-  font-size: 16px;
+.jcc-price-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
 }
 
-.add-btn {
-  width: 30px;
-  height: 30px;
-  border-radius: var(--r-pill);
+.jcc-price {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1px;
+  color: var(--price);
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.jcc-price small {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.jcc-roundplus {
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
   border: none;
-  background: var(--accent);
-  color: #ffffff;
+  background: var(--gold);
+  color: #462a06;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
   flex-shrink: 0;
-  transition: transform 0.15s var(--ease-out-quart), opacity 0.15s;
+  cursor: pointer;
 }
 
-.add-btn:disabled {
-  background: var(--track);
-  color: var(--text-4);
-  cursor: not-allowed;
+.out-txt {
+  font-size: 11.5px;
+  color: var(--muted);
 }
 </style>

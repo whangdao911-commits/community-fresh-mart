@@ -1,7 +1,7 @@
 <template>
   <div class="coupons-page">
     <van-nav-bar title="优惠券" left-arrow fixed placeholder @click-left="router.back()" />
-    <van-tabs v-model:active="activeTab" sticky color="#0071e3" @change="loadData">
+    <van-tabs v-model:active="activeTab" sticky color="#ffc23d" @change="loadData">
       <van-tab title="领券中心" name="CENTER" />
       <van-tab title="未使用" name="UNUSED" />
       <van-tab title="已使用" name="USED" />
@@ -28,16 +28,14 @@
             </div>
             <div class="ticket-meta">有效期至 {{ c.endAt.slice(0, 10) }}</div>
             <div class="ticket-act">
-              <van-button
-                size="mini"
-                round
-                type="primary"
-                :disabled="!c.canClaim"
-                :loading="claimingId === c.id"
+              <button
+                type="button"
+                class="jcc-coupon-chip"
+                :disabled="!c.canClaim || claimingId === c.id"
                 @click="claim(c.id)"
               >
-                {{ c.canClaim ? '立即领取' : '已达上限/领完' }}
-              </van-button>
+                {{ c.canClaim ? '领取' : '已领完' }}
+              </button>
             </div>
           </div>
         </div>
@@ -66,16 +64,14 @@
             <div class="ticket-name">{{ mc.name }}</div>
             <div class="ticket-meta">有效期至 {{ mc.expiresAt.slice(0, 10) }}</div>
             <div class="ticket-act">
-              <van-button
+              <button
                 v-if="mc.status === 'UNUSED'"
-                size="mini"
-                round
-                plain
-                type="primary"
+                type="button"
+                class="jcc-coupon-chip"
                 @click="router.push('/')"
               >
                 去使用
-              </van-button>
+              </button>
               <van-tag v-else plain>{{ mc.status === 'USED' ? '已使用' : '已过期' }}</van-tag>
             </div>
           </div>
@@ -172,9 +168,10 @@ onMounted(async () => {
 }
 
 .ticket-left {
-  width: 108px;
-  background: var(--grad-cta);
-  color: #ffffff;
+  width: 104px;
+  background: #fff9ec;
+  color: var(--price);
+  border-right: 1px dashed #eed2a3;
   padding: 16px 8px;
   display: flex;
   flex-direction: column;
@@ -186,13 +183,14 @@ onMounted(async () => {
 
 .ticket-val {
   font-size: 24px;
-  font-weight: 900;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
 .ticket-cond {
   font-size: 11px;
   margin-top: 4px;
-  opacity: 0.92;
+  color: var(--muted);
 }
 
 .ticket-right {
@@ -206,16 +204,35 @@ onMounted(async () => {
 .ticket-name {
   font-size: 14px;
   font-weight: 700;
+  color: var(--ink);
 }
 
 .ticket-meta {
   font-size: 11px;
-  color: #64748b;
+  color: var(--muted);
 }
 
 .ticket-act {
   margin-top: 6px;
   display: flex;
   justify-content: flex-end;
+}
+
+.jcc-coupon-chip {
+  border: none;
+  border-radius: 99px;
+  padding: 6px 14px;
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.jcc-coupon-chip:disabled {
+  background: #fff0cd;
+  color: var(--muted);
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 </style>

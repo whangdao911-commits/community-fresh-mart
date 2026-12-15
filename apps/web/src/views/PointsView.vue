@@ -2,14 +2,19 @@
   <div class="points-page">
     <van-nav-bar title="我的积分" left-arrow fixed placeholder @click-left="router.back()" />
 
-    <div class="points-hero">
-      <div class="hero-label">当前可用积分</div>
-      <div class="hero-val">{{ pointsBalance }}</div>
-      <div class="hero-sub">每笔订单消费满 $1 自动累积积分，退款或取消将同步扣回</div>
-    </div>
-
     <div class="list-pad">
-      <div class="fresh-card">
+      <div class="gold-points-card">
+        <div class="gp-top">
+          <div>
+            <div class="hero-label">可用积分</div>
+            <div class="hero-val tabular-num">{{ pointsBalance }}</div>
+          </div>
+          <JccArt :id="14" :size="82" />
+        </div>
+        <div class="hero-sub">订单完成后每满 $1 商品实付金额积 1 分，退款或取消同步扣回</div>
+      </div>
+
+      <div class="fresh-card" style="margin-top: 12px">
         <van-cell title="积分变动明细" />
         <van-loading v-if="loading" vertical style="padding: 30px 0">加载中...</van-loading>
         <van-empty v-else-if="logs.length === 0" description="暂无积分记录，快去下单累积吧" />
@@ -36,6 +41,7 @@ import { showFailToast } from 'vant';
 import type { PointLogDto } from '@fresh/shared';
 import { apiRequest } from '../api/client';
 import { useGuestStore } from '../stores/guest';
+import JccArt from '../components/JccArt.vue';
 
 const router = useRouter();
 const guestStore = useGuestStore();
@@ -65,27 +71,36 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.points-hero {
-  background: var(--grad-cta);
-  color: #ffffff;
-  padding: 28px 18px;
-  text-align: center;
+.gold-points-card {
+  background: linear-gradient(115deg, #ffe6a1, #fff4d2);
+  color: var(--ink);
+  border-radius: 18px;
+  padding: 18px 20px;
+  box-shadow: var(--sh-card);
+}
+
+.gp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .hero-label {
   font-size: 13px;
-  opacity: 0.9;
+  color: #76562d;
+  font-weight: 600;
 }
 
 .hero-val {
-  font-size: 40px;
+  font-size: 38px;
   font-weight: 900;
-  margin: 6px 0;
+  margin: 4px 0 6px;
+  color: var(--ink);
 }
 
 .hero-sub {
-  font-size: 11px;
-  opacity: 0.88;
+  font-size: 12px;
+  color: #76562d;
 }
 
 .list-pad {

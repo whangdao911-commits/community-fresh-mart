@@ -68,26 +68,22 @@
       </div>
 
       <div class="sku-actions">
-        <van-button
-          block
-          round
-          type="warning"
-          :disabled="!canSubmit"
-          :loading="submitting"
+        <button
+          type="button"
+          class="jcc-secondary-btn"
+          :disabled="!canSubmit || submitting"
           @click="handleAddCart"
         >
           加入购物车
-        </van-button>
-        <van-button
-          block
-          round
-          type="primary"
-          :disabled="!canSubmit"
-          :loading="submitting"
+        </button>
+        <button
+          type="button"
+          class="jcc-primary-btn"
+          :disabled="!canSubmit || submitting"
           @click="handleBuyNow"
         >
           立即购买
-        </van-button>
+        </button>
       </div>
     </div>
   </van-popup>
@@ -219,19 +215,19 @@ function handleBuyNow() {
 }
 
 .sku-chip {
-  padding: 7px 12px;
-  border-radius: 10px;
-  border: 1px solid #dbe5dd;
-  background: #f8faf8;
-  color: #18221b;
+  padding: 7px 13px;
+  border-radius: 12px;
+  border: 1.5px solid var(--rule);
+  background: #fcfaf6;
+  color: var(--ink);
   font-size: 13px;
   cursor: pointer;
 }
 
 .sku-chip.active {
-  border-color: #0071e3;
-  background: rgba(0, 113, 227, 0.1);
-  color: #0071e3;
+  border-color: #f6b831;
+  background: #fff0c4;
+  color: #884708;
   font-weight: 700;
 }
 

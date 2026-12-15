@@ -14,22 +14,24 @@
 
     <!-- 满额免运进度提示条 -->
     <div v-if="guestStore.cart.freeDeliveryEnabled && guestStore.cart.items.length > 0" class="free-bar">
-      <van-icon name="logistics" color="#0071e3" />
+      <van-icon name="logistics" color="#884708" />
       <span v-if="guestStore.cart.freeDeliveryRemainingCents > 0">
         选择本地配送，再买 <strong>${{ formatYuan(guestStore.cart.freeDeliveryRemainingCents) }}</strong> 即享满 ${{ formatYuan(guestStore.cart.freeDeliveryThresholdCents) }} 免运费（到店自提 0 运费）
       </span>
       <span v-else>
-        太棒了！已满足本地配送满 ${{ formatYuan(guestStore.cart.freeDeliveryThresholdCents) }} 免运费条件 🎉
+        已满足本地配送满 ${{ formatYuan(guestStore.cart.freeDeliveryThresholdCents) }} 免运费条件 🎉
       </span>
     </div>
 
     <div class="cart-list">
-      <van-empty
-        v-if="guestStore.cart.items.length === 0"
-        description="购物车还是空的，去挑选今日新鲜蔬果吧"
-      >
-        <van-button round type="primary" @click="router.push('/')">去首页逛逛</van-button>
-      </van-empty>
+      <div v-if="guestStore.cart.items.length === 0" class="cart-empty">
+        <JccArt :id="12" :size="104" />
+        <h3>购物车还是空的</h3>
+        <p>去挑几样喜欢的好物吧</p>
+        <button type="button" class="jcc-primary-btn" style="margin-top: 14px" @click="router.push('/')">
+          去首页逛逛
+        </button>
+      </div>
 
       <div
         v-for="item in guestStore.cart.items"
@@ -40,7 +42,7 @@
         <van-checkbox
           :model-value="item.isSelected"
           :disabled="!item.isAvailable"
-          checked-color="#0071e3"
+          checked-color="#ffc23d"
           @update:model-value="(val) => toggleSelect(item.id, val)"
         />
         <img
@@ -90,15 +92,15 @@
           <span class="price-yuan">$</span>{{ formatYuan(guestStore.cart.selectedTotalCents) }}
         </div>
       </div>
-      <van-button
-        round
-        type="primary"
+      <button
+        type="button"
+        class="jcc-primary-btn"
         :disabled="guestStore.cart.selectedCount <= 0"
-        style="padding: 0 24px"
+        style="padding: 0 22px"
         @click="router.push('/checkout')"
       >
         去结算 ({{ guestStore.cart.selectedCount }})
-      </van-button>
+      </button>
     </div>
   </div>
 </template>
@@ -110,6 +112,7 @@ import { showConfirmDialog, showFailToast } from 'vant';
 import { formatYuan } from '@fresh/shared';
 import { apiRequest } from '../api/client';
 import { useGuestStore } from '../stores/guest';
+import JccArt from '../components/JccArt.vue';
 
 const router = useRouter();
 const guestStore = useGuestStore();
@@ -234,19 +237,36 @@ onMounted(() => {
 
 .cart-submit-bar {
   position: fixed;
-  bottom: calc(50px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
   left: 0;
   right: 0;
   margin: 0 auto;
   width: 100%;
   max-width: 480px;
   background: #ffffff;
-  border-top: 1px solid #e5ece6;
+  border-top: 1px solid var(--rule);
   padding: 10px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   z-index: 20;
+}
+
+.cart-empty {
+  padding: 50px 12px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.cart-empty h3 {
+  margin: 12px 0 4px;
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.cart-empty p {
+  margin: 0;
+  font-size: 13px;
 }
 
 .sum-left {

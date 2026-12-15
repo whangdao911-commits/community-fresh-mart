@@ -1,122 +1,119 @@
 <template>
-  <div class="page-body">
-    <!-- 深绿色直铺顶部品牌与搜索区 -->
-    <div class="home-green-top">
-      <header class="apple-nav">
-        <div class="nav-brand">
-          <BrandMark :size="30" />
-          <span class="nav-title">{{ home?.store.storeName || '金铲铲杂货铺' }}</span>
-        </div>
-        <div class="nav-right">
-          <span v-if="home?.store.isWithinBusinessHours" class="status-chip open">
-            <span class="live-dot" />
-            <span>营业中</span>
-          </span>
-          <span v-else class="status-chip closed">次日处理</span>
-          <button type="button" class="nav-cta" @click="router.push('/coupons')">领券</button>
-        </div>
-      </header>
-
-      <!-- 门店大标题 + 营业信息 + 搜索框 -->
-      <section class="hero-intro">
-        <h1 class="large-title">{{ home?.store.storeName || '金铲铲杂货铺' }}</h1>
-        <p class="hero-sub tabular-num">
-          营业时间 {{ home?.store.openTime || '08:00' }}–{{ home?.store.closeTime || '20:00' }}
-          ·
-          <template v-if="home?.store.freeDeliveryEnabled">
-            满 <span class="hero-sub-accent">${{ formatYuan(home.store.freeDeliveryThresholdCents) }}</span> 免运配送
-          </template>
-          <template v-else>社区本地配送与到店自提</template>
-        </p>
-
-        <button type="button" class="ios-search" @click="router.push('/search')">
-          <van-icon name="search" size="17" color="#475569" />
-          <span class="search-placeholder">搜索新鲜蔬果、时令水果、日常食品</span>
-          <span class="search-go-pill">搜索</span>
+  <div class="page-body jcc-landing-bg">
+    <!-- 金铲黄顶部品牌栏 + 搜索栏 + 营业状态 -->
+    <header class="homehead">
+      <div class="brand">
+        <h1 class="brand-h1">
+          <JccArt :id="8" :size="40" />
+          <span>{{ home?.store.storeName || '金铲铲杂货铺' }}</span>
+        </h1>
+        <button type="button" class="take-pill" @click="router.push('/coupons')">
+          <JccArt :id="11" :size="24" />
+          <span>领券</span>
         </button>
-      </section>
-    </div>
-
-    <!-- 非营业时间精简提醒 -->
-    <div v-if="home && !home.store.isWithinBusinessHours" class="section-pad">
-      <div class="closed-pill">
-        <van-icon name="clock-o" size="15" />
-        <span>目前 {{ home.store.currentLocalTime }} 为非营业时间，下单将自动标记为「次日处理」。</span>
       </div>
-    </div>
 
-    <!-- 门店公告（静谧单行条） -->
-    <div v-if="announcementText" class="section-pad">
-      <div class="notice-shell">
+      <button type="button" class="jcc-searchbar" @click="router.push('/search')">
+        <van-icon name="search" size="18" color="#7b7163" />
+        <span class="search-ph">搜索水果、茶叶、白酒、零食、日用好物</span>
+        <b class="search-btn">搜索</b>
+      </button>
+
+      <div class="availability">
+        <span class="avail-left">
+          <van-icon name="clock-o" size="15" />
+          <template v-if="home?.store.isWithinBusinessHours">
+            营业中 {{ home?.store.openTime }}–{{ home?.store.closeTime }} · 配送 / 自提
+          </template>
+          <template v-else>
+            非营业时间（{{ home?.store.openTime || '08:00' }}–{{ home?.store.closeTime || '20:00' }}）· 订单次日处理
+          </template>
+        </span>
+        <button type="button" class="avail-more" @click="showDeliveryTip">
+          <span>
+            <template v-if="home?.store.freeDeliveryEnabled">
+              满 ${{ formatYuan(home.store.freeDeliveryThresholdCents) }} 免运
+            </template>
+            <template v-else>配送说明</template>
+          </span>
+          <van-icon name="arrow" size="13" />
+        </button>
+      </div>
+    </header>
+
+    <main class="jcc-pad">
+      <!-- 门店公告 -->
+      <div v-if="announcementText" class="notice-shell">
         <van-notice-bar
           left-icon="volume-o"
-          color="#1d1d1f"
+          color="#884708"
           background="transparent"
           :text="announcementText"
         />
       </div>
-    </div>
 
-    <!-- Apple Store 风格焦点轮播 -->
-    <section class="section-pad">
-      <van-swipe
-        v-if="home?.banners.length"
-        class="apple-swipe"
-        :autoplay="4500"
-        indicator-color="#0071e3"
-      >
-        <van-swipe-item v-for="b in home.banners" :key="b.id" @click="handleBannerClick(b)">
-          <img :src="b.imageUrl" :alt="b.title" class="banner-img" />
-        </van-swipe-item>
-      </van-swipe>
-    </section>
+      <!-- 首页轮播 Banner（完整保留后台上传图片与 WhatsApp / Telegram / 网址跳转） -->
+      <section v-if="home?.banners.length" class="banner-wrap">
+        <van-swipe class="jcc-swipe" :autoplay="4500" indicator-color="#ffc23d">
+          <van-swipe-item v-for="b in home.banners" :key="b.id" @click="handleBannerClick(b)">
+            <img :src="b.imageUrl" :alt="b.title" class="banner-img" />
+          </van-swipe-item>
+        </van-swipe>
+      </section>
 
-    <!-- 统一白色面板：分类入口 + 优惠券/积分（单一面板 + Hairline，遵循 Apple Design Skill） -->
-    <section class="section-pad">
-      <div class="apple-panel">
-        <div class="cat-row">
-          <button
-            v-for="cat in homeCategories"
-            :key="cat.id"
-            type="button"
-            class="cat-btn"
-            @click="router.push({ path: '/categories', query: { categoryId: String(cat.id) } })"
-          >
-            <img :src="cat.iconUrl || '/images/cat-veg.svg'" :alt="cat.name" class="cat-icon" />
-            <span class="cat-label">{{ cat.name }}</span>
-          </button>
-        </div>
+      <!-- 分类快捷入口（后台可勾选，首页最多展示 10 个，3D 金铲黄图集图标） -->
+      <section v-if="homeCategories.length" class="jcc-cats">
+        <button
+          v-for="cat in homeCategories"
+          :key="cat.id"
+          type="button"
+          class="cat-btn"
+          @click="router.push({ path: '/categories', query: { categoryId: String(cat.id) } })"
+        >
+          <img
+            v-if="isCustomUploadedIcon(cat.iconUrl)"
+            :src="cat.iconUrl || ''"
+            :alt="cat.name"
+            class="cat-custom-img"
+          />
+          <JccArt v-else :id="getCategoryArtId(cat.name)" :size="44" />
+          <span class="cat-label">{{ cat.name }}</span>
+        </button>
+      </section>
 
-        <div class="hairline-sep" />
+      <!-- 领券与积分双栏福利卡 -->
+      <section class="jcc-benefits">
+        <button type="button" class="benefit-btn" @click="router.push('/coupons')">
+          <JccArt :id="11" :size="46" />
+          <span>
+            <b>门店优惠券</b>
+            <small>满减券免费领</small>
+          </span>
+        </button>
+        <button type="button" class="benefit-btn" @click="router.push('/mine/points')">
+          <JccArt :id="14" :size="46" />
+          <span>
+            <b>我的积分</b>
+            <small class="tabular-num">{{ guestStore.profile?.pointsBalance ?? 0 }} 分可用</small>
+          </span>
+        </button>
+      </section>
 
-        <div class="utility-split">
-          <button type="button" class="utility-cell" @click="router.push('/coupons')">
-            <div>
-              <div class="u-title">门店优惠券</div>
-              <div class="u-sub">满减券免费领取</div>
-            </div>
-            <van-icon name="coupon-o" size="20" color="#0071e3" />
-          </button>
-          <div class="v-hairline" />
-          <button type="button" class="utility-cell" @click="router.push('/mine/points')">
-            <div>
-              <div class="u-title">我的积分</div>
-              <div class="u-sub tabular-num">{{ guestStore.profile?.pointsBalance ?? 0 }} 分可用</div>
-            </div>
-            <van-icon name="gold-coin-o" size="20" color="#0071e3" />
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- 今日精选商品网格 -->
-    <section class="section-pad prod-section">
-      <div class="sec-head">
-        <h2>今日鲜选</h2>
-        <button type="button" class="see-all" @click="router.push('/categories')">查看全部</button>
+      <!-- 小店精选商品网格（完整使用线上真实商品图） -->
+      <div class="jcc-sec">
+        <h2>小店精选</h2>
+        <button type="button" class="sec-more" @click="router.push('/categories')">
+          <span>查看全部</span>
+          <van-icon name="arrow" size="14" />
+        </button>
       </div>
 
       <van-skeleton v-if="loading" title :row="6" />
+      <div v-else-if="!(home?.featuredProducts?.length)" class="jcc-empty-box">
+        <JccArt :id="18" :size="96" />
+        <h3>暂时没有上架商品</h3>
+        <p>请稍后再来看看</p>
+      </div>
       <div v-else class="prod-grid">
         <ProductCard
           v-for="prod in home?.featuredProducts || []"
@@ -125,7 +122,9 @@
           @quick-add="openQuickAdd"
         />
       </div>
-    </section>
+
+      <div class="jcc-end">{{ home?.store.storeName || '金铲铲杂货铺' }} · 社区精选直达</div>
+    </main>
 
     <SkuPickerPopup
       v-model:show="pickerVisible"
@@ -138,7 +137,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { showFailToast } from 'vant';
+import { showDialog, showFailToast } from 'vant';
 import {
   formatYuan,
   type BannerDto,
@@ -147,7 +146,8 @@ import {
 } from '@fresh/shared';
 import { apiRequest } from '../api/client';
 import { useGuestStore } from '../stores/guest';
-import BrandMark from '../components/BrandMark.vue';
+import { getCategoryArtId, isCustomUploadedIcon } from '../utils/jccArt';
+import JccArt from '../components/JccArt.vue';
 import ProductCard from '../components/ProductCard.vue';
 import SkuPickerPopup from '../components/SkuPickerPopup.vue';
 
@@ -178,6 +178,22 @@ async function loadHome() {
   } finally {
     loading.value = false;
   }
+}
+
+function showDeliveryTip() {
+  const s = home.value?.store;
+  if (!s) return;
+  showDialog({
+    title: '配送与自提说明',
+    message:
+      `营业时间：${s.openTime}–${s.closeTime}（非营业时间下单次日处理）\n` +
+      `基础配送费：$${formatYuan(s.baseDeliveryFeeCents)}` +
+      (s.freeDeliveryEnabled ? `（满 $${formatYuan(s.freeDeliveryThresholdCents)} 免运）` : '') +
+      `\n到店自提：0 运费\n自提地址：${s.storeAddress}` +
+      (s.deliveryScopeDesc ? `\n配送说明：${s.deliveryScopeDesc}` : ''),
+    confirmButtonText: '我知道了',
+    confirmButtonColor: '#b8710b',
+  });
 }
 
 function openExternalLink(url: string) {
@@ -232,169 +248,136 @@ onMounted(loadHome);
 </script>
 
 <style scoped>
-.home-green-top {
-  background: linear-gradient(180deg, #0f3825 0%, #165035 100%);
-  border-radius: 0;
-  padding-bottom: 18px;
+.homehead {
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 0;
 }
 
-.apple-nav {
-  position: sticky;
-  top: 0;
-  z-index: 30;
-  height: 52px;
-  padding: 0 18px;
+.brand {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: rgba(15, 56, 37, 0.92);
-  backdrop-filter: saturate(180%) blur(18px);
-  -webkit-backdrop-filter: saturate(180%) blur(18px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  height: 48px;
+  margin-bottom: 8px;
 }
 
-.nav-brand {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.nav-title {
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: #ffffff;
-}
-
-.nav-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.status-chip {
+.brand-h1 {
+  margin: 0;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: var(--r-pill);
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--ink);
 }
 
-.status-chip.open {
-  background: rgba(48, 209, 88, 0.22);
-  color: #86efac;
-}
-
-.status-chip.closed {
-  background: rgba(255, 196, 86, 0.22);
-  color: #fde68a;
-}
-
-.nav-cta {
+.take-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   border: none;
-  background: #ffffff;
-  color: #12422c;
-  font-size: 12px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.86);
+  color: #914107;
+  font-size: 13.5px;
   font-weight: 700;
-  padding: 6px 14px;
-  border-radius: var(--r-pill);
+  padding: 4px 13px 4px 8px;
+  box-shadow: 0 2px 6px rgba(97, 52, 0, 0.06);
   cursor: pointer;
-  transition: transform 0.15s var(--ease-out-quart), opacity 0.15s;
 }
 
-.hero-intro {
-  padding: 12px 18px 0;
-}
-
-.large-title {
-  margin: 0;
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.18;
-  color: #ffffff;
-}
-
-.hero-sub {
-  margin: 5px 0 13px;
-  font-size: 12.5px;
-  color: rgba(255, 255, 255, 0.82);
-}
-
-.hero-sub-accent {
-  color: #ffffff;
-  font-weight: 700;
-}
-
-.ios-search {
+.jcc-searchbar {
   width: 100%;
-  height: 44px;
-  border: none;
-  border-radius: 999px;
-  background: #ffffff;
-  color: #64748b;
-  padding: 3px 4px 3px 14px;
+  height: 46px;
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13.5px;
+  background: #ffffff;
+  border: 1.6px solid #f6b831;
+  border-radius: 25px;
+  padding: 3px 3px 3px 13px;
+  color: #7b7163;
+  box-shadow: 0 2px 8px rgba(235, 175, 50, 0.1);
   cursor: pointer;
-  text-align: left;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
 }
 
-.search-placeholder {
+.search-ph {
   flex: 1;
+  min-width: 0;
+  text-align: left;
+  font-size: 13.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.search-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--gold);
+  color: #422800;
+  font-size: 14px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.availability {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #746346;
+  min-height: 38px;
+  font-size: 12.5px;
+  padding: 2px 2px 0;
+}
+
+.avail-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #64748b;
 }
 
-.search-go-pill {
-  flex-shrink: 0;
-  height: 36px;
-  padding: 0 18px;
-  border-radius: 999px;
-  background: #165035;
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 700;
+.avail-more {
+  border: none;
+  background: transparent;
+  color: #884708;
+  font-size: 12.5px;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
-.section-pad {
-  padding: 14px 18px 0;
-}
-
-.closed-pill {
-  background: var(--heat-bg);
-  color: #b54700;
-  border-radius: var(--r-sheet);
-  padding: 10px 14px;
-  font-size: 12px;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.jcc-pad {
+  padding: 0 14px;
 }
 
 .notice-shell {
-  background: var(--surface);
-  border-radius: var(--r-sheet);
-  box-shadow: var(--sh-card);
+  background: rgba(255, 240, 196, 0.72);
+  border-radius: 14px;
+  margin-bottom: 10px;
   overflow: hidden;
 }
 
-.apple-swipe {
-  border-radius: var(--r-panel);
+.banner-wrap {
+  margin: 4px 0 12px;
+}
+
+.jcc-swipe {
+  border-radius: 18px;
   overflow: hidden;
-  box-shadow: var(--sh-panel);
+  box-shadow: var(--sh-card);
 }
 
 .banner-img {
@@ -404,12 +387,16 @@ onMounted(loadHome);
   object-fit: cover;
 }
 
-.cat-row {
+.jcc-cats {
+  background: #ffffff;
+  border-radius: 20px;
+  box-shadow: var(--sh-card);
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  padding: 16px 8px 14px;
-  row-gap: 12px;
-  column-gap: 4px;
+  row-gap: 10px;
+  column-gap: 2px;
+  padding: 12px 6px 13px;
+  margin-bottom: 12px;
 }
 
 .cat-btn {
@@ -418,103 +405,123 @@ onMounted(loadHome);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   cursor: pointer;
-  padding: 4px 2px;
-  transition: transform 0.18s var(--ease-out-quart);
+  padding: 2px;
 }
 
-.cat-icon {
-  width: 46px;
-  height: 46px;
-  border-radius: var(--r-thumb);
+.cat-custom-img {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
   object-fit: cover;
 }
 
 .cat-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text);
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--ink);
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.hairline-sep {
-  height: 1px;
-  background: var(--hairline);
-  margin: 0 16px;
-}
-
-.utility-split {
+.jcc-benefits {
+  background: #ffffff;
+  border-radius: 18px;
+  box-shadow: var(--sh-card);
   display: flex;
-  align-items: stretch;
+  align-items: center;
+  padding: 12px 0;
+  margin-bottom: 6px;
 }
 
-.utility-cell {
+.benefit-btn {
   flex: 1;
   border: none;
   background: transparent;
-  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+  padding: 0 10px;
+}
+
+.benefit-btn + .benefit-btn {
+  border-left: 1px solid var(--rule);
+}
+
+.benefit-btn b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.benefit-btn small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: #7c6036;
+}
+
+.jcc-sec {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.15s;
+  height: 50px;
 }
 
-.utility-cell:hover {
-  background: var(--hover);
-}
-
-.v-hairline {
-  width: 1px;
-  background: var(--hairline);
-  margin: 12px 0;
-}
-
-.u-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.u-sub {
-  font-size: 12px;
-  color: var(--text-2);
-  margin-top: 2px;
-}
-
-.prod-section {
-  padding-top: 22px;
-}
-
-.sec-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 14px;
-}
-
-.sec-head h2 {
+.jcc-sec h2 {
   margin: 0;
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  color: var(--text);
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--ink);
+  background: linear-gradient(transparent 68%, #ffe090 68%, #ffe090 96%, transparent 96%);
+  padding: 0 2px;
 }
 
-.see-all {
+.sec-more {
   border: none;
   background: transparent;
-  color: var(--accent);
-  font-size: 14px;
-  font-weight: 500;
+  color: var(--muted);
+  font-size: 13.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   cursor: pointer;
-  padding: 4px 0;
 }
 
 .prod-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.jcc-empty-box {
+  padding: 40px 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+.jcc-empty-box h3 {
+  margin: 10px 0 4px;
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.jcc-empty-box p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.jcc-end {
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  margin: 22px 0 12px;
 }
 </style>

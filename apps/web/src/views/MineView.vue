@@ -1,113 +1,170 @@
 <template>
-  <div class="page-body">
-    <div class="mine-hero">
-      <BrandMark :size="48" />
-      <div class="mine-info">
-        <div class="mine-name brand-serif">{{ guestStore.profile?.nickname || '金铲铲社区邻居' }}</div>
-        <div class="mine-phone">
-          <template v-if="guestStore.profile?.phone">已关联手机：{{ guestStore.profile.phone }}</template>
-          <template v-else>免注册即可下单，绑定手机号可跨设备同步订单与积分</template>
+  <div class="page-body jcc-landing-bg">
+    <!-- 金铲黄个人中心头部 -->
+    <div class="profile-head">
+      <div class="profile-row">
+        <JccArt :id="18" :size="64" />
+        <div class="profile-info">
+          <h1>{{ guestStore.profile?.nickname || '金铲铲社区邻居' }}</h1>
+          <small>
+            <template v-if="guestStore.profile?.phone">已绑定手机 · {{ guestStore.profile.phone }}</template>
+            <template v-else>免注册下单 · 绑定手机号可跨设备同步</template>
+          </small>
         </div>
+        <button type="button" class="profile-chip" @click="recoverVisible = true">
+          {{ guestStore.profile?.phone ? '切换手机' : '绑定找回' }}
+        </button>
       </div>
-      <button type="button" class="mine-bind-btn" @click="recoverVisible = true">
-        {{ guestStore.profile?.phone ? '切换手机' : '绑定找回' }}
-      </button>
+
+      <div class="scores-row">
+        <button type="button" class="score-cell" @click="router.push('/mine/points')">
+          <b class="tabular-num">{{ guestStore.profile?.pointsBalance ?? 0 }}</b>
+          <span>我的积分</span>
+        </button>
+        <button type="button" class="score-cell" @click="router.push('/coupons')">
+          <b class="tabular-num">{{ guestStore.profile?.unusedCouponCount ?? 0 }}</b>
+          <span>可用优惠券</span>
+        </button>
+        <button type="button" class="score-cell" @click="router.push('/orders')">
+          <b class="tabular-num">{{ totalActiveOrders }}</b>
+          <span>进行中订单</span>
+        </button>
+      </div>
     </div>
 
-    <!-- 积分与优惠券概览 -->
-    <div class="section-pad">
-      <div class="fresh-card stat-grid">
-        <div class="stat-item" @click="router.push('/mine/points')">
-          <div class="stat-num">{{ guestStore.profile?.pointsBalance ?? 0 }}</div>
-          <div class="stat-label">我的积分</div>
+    <main class="mine-pad">
+      <!-- 我的订单状态卡 -->
+      <section class="fresh-card status-card">
+        <div class="sec-head">
+          <h2>我的订单</h2>
+          <button type="button" class="sec-more" @click="router.push('/orders')">
+            <span>全部订单</span>
+            <van-icon name="arrow" size="13" />
+          </button>
         </div>
-        <div class="stat-divider" />
-        <div class="stat-item" @click="router.push('/coupons')">
-          <div class="stat-num">{{ guestStore.profile?.unusedCouponCount ?? 0 }}</div>
-          <div class="stat-label">可用优惠券</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 我的订单快捷 -->
-    <div class="section-pad">
-      <div class="fresh-card">
-        <van-cell title="我的订单" is-link value="全部订单" @click="router.push('/orders')" />
-        <van-grid :column-num="4" :border="false">
-          <van-grid-item
-            icon="clock-o"
-            text="待确认"
-            :badge="guestStore.profile?.orderCounts.pendingConfirm || undefined"
+        <div class="statuses-grid">
+          <button
+            type="button"
+            class="status-btn"
             @click="router.push({ path: '/orders', query: { status: 'PENDING_CONFIRM' } })"
-          />
-          <van-grid-item
-            icon="bag-o"
-            text="备货中"
-            :badge="guestStore.profile?.orderCounts.preparing || undefined"
-            @click="router.push({ path: '/orders', query: { status: 'PREPARING' } })"
-          />
-          <van-grid-item
-            icon="logistics"
-            text="配送/自提"
-            :badge="guestStore.profile?.orderCounts.inFulfillment || undefined"
-            @click="router.push({ path: '/orders', query: { status: 'IN_FULFILLMENT' } })"
-          />
-          <van-grid-item
-            icon="after-sale"
-            text="售后/取消"
-            :badge="guestStore.profile?.orderCounts.refundOrCancelled || undefined"
-            @click="router.push({ path: '/orders', query: { status: 'AFTER_SALES' } })"
-          />
-        </van-grid>
-      </div>
-    </div>
+          >
+            <span class="st-ico">
+              <van-icon name="clock-o" size="24" />
+              <i v-if="guestStore.profile?.orderCounts.pendingConfirm" class="st-count">
+                {{ guestStore.profile.orderCounts.pendingConfirm }}
+              </i>
+            </span>
+            <span>待确认</span>
+          </button>
 
-    <!-- 常用工具入口 -->
-    <div class="section-pad">
-      <div class="fresh-card">
-        <van-cell title="领券中心 & 我的优惠券" icon="coupon-o" is-link @click="router.push('/coupons')" />
-        <van-cell title="我的积分明细" icon="gold-coin-o" is-link @click="router.push('/mine/points')" />
-        <van-cell title="常用社区收货地址" icon="location-o" is-link @click="router.push('/mine/addresses')" />
-        <van-cell
-          title="门店联系电话"
-          icon="phone-o"
-          :value="storePhoneDisplay"
-          is-link
-          @click="callStorePhone"
-        />
-        <van-cell
-          v-if="whatsappDigits"
-          title="WhatsApp 联系"
-          icon="chat-o"
-          :value="guestStore.storeSettings?.storeWhatsapp || '点击聊天'"
-          is-link
-          @click="openWhatsappChat"
-        />
-        <van-cell
-          title="卖家管理后台"
-          icon="manager-o"
-          value="老板 / 店员登录"
-          is-link
-          @click="router.push('/admin/login')"
-        />
-      </div>
-    </div>
+          <button
+            type="button"
+            class="status-btn"
+            @click="router.push({ path: '/orders', query: { status: 'PREPARING' } })"
+          >
+            <span class="st-ico">
+              <van-icon name="bag-o" size="24" />
+              <i v-if="guestStore.profile?.orderCounts.preparing" class="st-count">
+                {{ guestStore.profile.orderCounts.preparing }}
+              </i>
+            </span>
+            <span>备货中</span>
+          </button>
+
+          <button
+            type="button"
+            class="status-btn"
+            @click="router.push({ path: '/orders', query: { status: 'IN_FULFILLMENT' } })"
+          >
+            <span class="st-ico">
+              <van-icon name="logistics" size="24" />
+              <i v-if="guestStore.profile?.orderCounts.inFulfillment" class="st-count">
+                {{ guestStore.profile.orderCounts.inFulfillment }}
+              </i>
+            </span>
+            <span>配送/自提</span>
+          </button>
+
+          <button
+            type="button"
+            class="status-btn"
+            @click="router.push({ path: '/orders', query: { status: 'AFTER_SALES' } })"
+          >
+            <span class="st-ico">
+              <van-icon name="after-sale" size="24" />
+              <i v-if="guestStore.profile?.orderCounts.refundOrCancelled" class="st-count">
+                {{ guestStore.profile.orderCounts.refundOrCancelled }}
+              </i>
+            </span>
+            <span>售后/取消</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 常用工具入口 -->
+      <section class="fresh-card opts-card">
+        <button type="button" class="opt-item" @click="router.push('/coupons')">
+          <van-icon name="coupon-o" size="19" color="#9a5a10" />
+          <span class="opt-txt">领券中心 &amp; 我的优惠券</span>
+          <van-icon name="arrow" size="14" color="#9d907f" />
+        </button>
+        <button type="button" class="opt-item" @click="router.push('/mine/points')">
+          <van-icon name="gold-coin-o" size="19" color="#9a5a10" />
+          <span class="opt-txt">我的积分明细</span>
+          <van-icon name="arrow" size="14" color="#9d907f" />
+        </button>
+        <button type="button" class="opt-item" @click="router.push('/mine/addresses')">
+          <van-icon name="location-o" size="19" color="#9a5a10" />
+          <span class="opt-txt">常用社区收货地址</span>
+          <van-icon name="arrow" size="14" color="#9d907f" />
+        </button>
+      </section>
+
+      <!-- 门店联系方式（支持后台动态配置） -->
+      <section class="fresh-card opts-card">
+        <button type="button" class="opt-item" @click="callStorePhone">
+          <van-icon name="phone-o" size="19" color="#9a5a10" />
+          <span class="opt-txt">门店联系电话</span>
+          <small class="opt-val tabular-num">{{ storePhoneDisplay }}</small>
+          <van-icon name="arrow" size="14" color="#9d907f" />
+        </button>
+        <button v-if="whatsappDigits" type="button" class="opt-item" @click="openWhatsappChat">
+          <van-icon name="chat-o" size="19" color="#9a5a10" />
+          <span class="opt-txt">WhatsApp 联系</span>
+          <small class="opt-val tabular-num">{{ guestStore.storeSettings?.storeWhatsapp || '点击聊天' }}</small>
+          <van-icon name="arrow" size="14" color="#9d907f" />
+        </button>
+      </section>
+
+      <!-- 卖家后台入口 -->
+      <section class="fresh-card opts-card">
+        <button type="button" class="opt-item" @click="router.push('/admin/login')">
+          <van-icon name="shop-o" size="19" color="#9a5a10" />
+          <span class="opt-txt">卖家管理后台</span>
+          <small class="opt-val">老板 / 店员登录</small>
+          <van-icon name="arrow" size="14" color="#9d907f" />
+        </button>
+      </section>
+
+      <div class="mine-end">{{ guestStore.storeSettings?.storeName || '金铲铲杂货铺' }}</div>
+    </main>
 
     <!-- 手机号模拟验证找回弹窗 -->
     <van-dialog
       v-model:show="recoverVisible"
       title="免注册手机找回 / 绑定"
       show-cancel-button
+      confirm-button-color="#b8710b"
       @confirm="handleRecover"
     >
       <div style="padding: 10px 14px">
-        <p style="font-size: 12px; color: #64748b; margin: 0 0 10px">
-          输入下单用手机号与模拟验证码（演示码：<strong>123456</strong>），即可跨设备同步历史订单、积分与优惠券。
+        <p style="font-size: 12px; color: #796e60; margin: 0 0 10px">
+          输入下单用手机号与验证码（演示码：<strong>123456</strong>），即可跨设备同步历史订单、积分与优惠券。
         </p>
         <van-field v-model="phoneInput" label="手机号" type="tel" placeholder="请输入手机号" />
         <van-field v-model="codeInput" label="验证码" placeholder="演示输入 123456">
           <template #button>
-            <van-button size="mini" type="primary" plain @click="sendMockCode">发送模拟码</van-button>
+            <van-button size="mini" type="primary" plain @click="sendMockCode">发送验证码</van-button>
           </template>
         </van-field>
       </div>
@@ -121,7 +178,7 @@ import { useRouter } from 'vue-router';
 import { showFailToast, showSuccessToast } from 'vant';
 import { apiRequest } from '../api/client';
 import { useGuestStore } from '../stores/guest';
-import BrandMark from '../components/BrandMark.vue';
+import JccArt from '../components/JccArt.vue';
 
 const router = useRouter();
 const guestStore = useGuestStore();
@@ -137,6 +194,12 @@ const storePhoneDisplay = computed(
 const whatsappDigits = computed(() => {
   const raw = guestStore.storeSettings?.storeWhatsapp ?? '';
   return raw.replace(/\D/g, '');
+});
+
+const totalActiveOrders = computed(() => {
+  const c = guestStore.profile?.orderCounts;
+  if (!c) return 0;
+  return (c.pendingConfirm || 0) + (c.preparing || 0) + (c.inFulfillment || 0);
 });
 
 function callStorePhone() {
@@ -163,7 +226,7 @@ async function sendMockCode() {
       body: { phone: phoneInput.value.trim() },
     });
     codeInput.value = data.previewCode;
-    showSuccessToast(`模拟验证码已填入：${data.previewCode}`);
+    showSuccessToast(`验证码已填入：${data.previewCode}`);
   } catch (err) {
     showFailToast(err instanceof Error ? err.message : '发送失败');
   }
@@ -189,91 +252,196 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.mine-hero {
-  background: linear-gradient(180deg, #0f3825 0%, #165035 100%);
-  color: #ffffff;
-  padding: 26px 18px 24px;
+.profile-head {
+  padding: calc(18px + env(safe-area-inset-top, 0px)) 16px 0;
+}
+
+.profile-row {
   display: flex;
   align-items: center;
-  gap: 14px;
-  border-radius: 0;
+  gap: 10px;
 }
 
-.mine-bind-btn {
-  border: 1px solid rgba(255, 255, 255, 0.38);
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 6px 12px;
-  border-radius: 999px;
-  cursor: pointer;
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-
-.avatar {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.24);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 28px;
-  flex-shrink: 0;
-}
-
-.mine-info {
+.profile-info {
   flex: 1;
   min-width: 0;
 }
 
-.mine-name {
+.profile-info h1 {
+  margin: 0 0 3px;
   font-size: 18px;
-  font-weight: 700;
-  color: #ffffff;
+  font-weight: 800;
+  color: var(--ink);
 }
 
-.mine-phone {
+.profile-info small {
+  display: block;
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.82);
-  margin-top: 4px;
+  color: var(--muted);
 }
 
-.section-pad {
-  padding: 10px 12px 0;
+.profile-chip {
+  border: none;
+  background: rgba(255, 255, 255, 0.85);
+  color: #884708;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: 99px;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgba(102, 54, 10, 0.06);
 }
 
-.stat-grid {
+.scores-row {
   display: flex;
   align-items: center;
-  padding: 14px 0;
+  padding: 18px 0 14px;
 }
 
-.stat-item {
+.score-cell {
   flex: 1;
-  text-align: center;
+  border: none;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: #725122;
+  font-size: 12.5px;
   cursor: pointer;
 }
 
-.stat-num {
-  font-size: 24px;
+.score-cell + .score-cell {
+  border-left: 1px solid #e9d6a6;
+}
+
+.score-cell b {
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.mine-pad {
+  padding: 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.status-card {
+  padding: 0 14px 16px;
+}
+
+.sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+}
+
+.sec-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 750;
+  color: var(--ink);
+}
+
+.sec-more {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.statuses-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.status-btn {
+  border: none;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 12.5px;
+  cursor: pointer;
+  padding: 4px 0;
+}
+
+.st-ico {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 32px;
+  color: #93520b;
+}
+
+.st-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 17px;
+  height: 17px;
+  line-height: 17px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: #c54713;
+  color: #ffffff;
+  font-size: 11px;
+  font-style: normal;
   font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
-.stat-label {
+.opts-card {
+  padding: 0 15px;
+}
+
+.opt-item {
+  width: 100%;
+  min-height: 54px;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  font-size: 15px;
+  color: var(--ink);
+  cursor: pointer;
+  padding: 0;
+}
+
+.opt-item + .opt-item {
+  border-top: 1px solid var(--rule);
+}
+
+.opt-txt {
+  flex: 1;
+  font-weight: 500;
+}
+
+.opt-val {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.mine-end {
+  text-align: center;
+  color: var(--muted);
   font-size: 12px;
-  color: #64748b;
-  margin-top: 3px;
-}
-
-.stat-divider {
-  width: 1px;
-  height: 30px;
-  background: #e5ece6;
+  margin: 10px 0 6px;
 }
 </style>

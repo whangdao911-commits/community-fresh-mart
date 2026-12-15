@@ -1,7 +1,7 @@
 <template>
   <div class="page-body">
     <van-nav-bar title="我的订单" />
-    <van-tabs v-model:active="activeTab" sticky color="#0071e3" @change="loadOrders">
+    <van-tabs v-model:active="activeTab" sticky color="#ffc23d" @change="loadOrders">
       <van-tab title="全部" name="ALL" />
       <van-tab title="待确认" name="PENDING_CONFIRM" />
       <van-tab title="备货中" name="PREPARING" />
@@ -12,9 +12,13 @@
 
     <div class="orders-wrap">
       <van-loading v-if="loading" vertical style="padding: 40px 0">加载订单中...</van-loading>
-      <van-empty v-else-if="orders.length === 0" description="暂无相关订单">
-        <van-button round size="small" type="primary" @click="router.push('/')">去挑选新鲜食材</van-button>
-      </van-empty>
+      <div v-else-if="orders.length === 0" class="orders-empty">
+        <JccArt :id="13" :size="98" />
+        <h3>暂无相关订单</h3>
+        <button type="button" class="jcc-primary-btn" style="margin-top: 14px" @click="router.push('/')">
+          去逛逛
+        </button>
+      </div>
 
       <div
         v-for="ord in orders"
@@ -78,6 +82,7 @@ import {
 } from '@fresh/shared';
 import { apiRequest } from '../api/client';
 import { useGuestStore } from '../stores/guest';
+import JccArt from '../components/JccArt.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -121,6 +126,18 @@ onMounted(async () => {
   gap: 10px;
 }
 
+.orders-empty {
+  padding: 46px 12px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.orders-empty h3 {
+  margin: 10px 0 0;
+  font-size: 15.5px;
+  color: var(--ink);
+}
+
 .order-card {
   padding: 14px;
   cursor: pointer;
@@ -145,7 +162,7 @@ onMounted(async () => {
 .ord-status {
   font-size: 13px;
   font-weight: 700;
-  color: #0071e3;
+  color: #9a4e0f;
 }
 
 .ord-status.cancelled,

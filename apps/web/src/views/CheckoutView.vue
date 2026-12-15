@@ -155,16 +155,15 @@
             <span class="price-yuan">$</span>{{ formatYuan(preview.payableCents) }}
           </div>
         </div>
-        <van-button
-          round
-          type="primary"
-          size="normal"
-          :loading="submitting"
-          style="padding: 0 24px"
+        <button
+          type="button"
+          class="jcc-primary-btn"
+          :disabled="submitting"
+          style="padding: 0 26px"
           @click="openMockPayDialog"
         >
-          提交订单
-        </van-button>
+          {{ submitting ? '提交中...' : '提交订单' }}
+        </button>
       </div>
 
       <!-- 选择优惠券弹窗 -->
@@ -420,7 +419,7 @@ onMounted(async () => {
 .fulfill-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  background: #f1f5f2;
+  background: #f9f4eb;
   padding: 4px;
   gap: 4px;
 }
@@ -429,17 +428,17 @@ onMounted(async () => {
   border: none;
   background: transparent;
   padding: 10px 8px;
-  border-radius: 10px;
-  font-size: 13px;
+  border-radius: 11px;
+  font-size: 13.5px;
   font-weight: 700;
-  color: #64748b;
+  color: var(--muted);
   cursor: pointer;
 }
 
 .fulfill-tab.active {
-  background: #ffffff;
-  color: #0071e3;
-  box-shadow: 0 2px 6px rgba(22, 101, 52, 0.1);
+  background: var(--gold);
+  color: #382511;
+  box-shadow: 0 2px 6px rgba(102, 54, 10, 0.08);
 }
 
 .fulfill-body {
@@ -465,32 +464,33 @@ onMounted(async () => {
 .pickup-store-box {
   margin: 8px 14px;
   padding: 12px;
-  border-radius: 10px;
-  background: rgba(0, 113, 227, 0.07);
-  border: 1px solid rgba(0, 113, 227, 0.18);
+  border-radius: 12px;
+  background: #fff6de;
+  border: 1px solid #f0e0b6;
 }
 
 .pickup-title {
   font-size: 12px;
   font-weight: 700;
-  color: #0066cc;
+  color: #884708;
 }
 
 .pickup-addr {
   font-size: 14px;
   font-weight: 700;
+  color: var(--ink);
   margin-top: 4px;
 }
 
 .pickup-sub {
-  font-size: 11px;
-  color: #475569;
+  font-size: 11.5px;
+  color: var(--muted);
   margin-top: 4px;
 }
 
 .pickup-tip {
-  font-size: 11px;
-  color: #0071e3;
+  font-size: 11.5px;
+  color: #884708;
   margin-top: 6px;
   font-weight: 600;
 }

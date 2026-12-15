@@ -1,103 +1,105 @@
 /* ════════════════════════════════════════════════════════════════
-   Apple Design Skill (HIG + Liquid Glass) Token System
-   Grounded in dickwu/apple-design-skill & naplesblue/apple-design-skill
+   金铲铲杂货铺 · 金铲黄手机商城主题（同步 JCC711-Mobile 设计系统）
    ════════════════════════════════════════════════════════════════ */
 
 :root {
-  /* ── Cool Neutral Interface Skeleton ── */
-  --bg: #f5f5f7;
-  --outer-bg: #ebebf0;
+  /* ── 金铲黄核心色盘 ── */
+  --paper: #fffaf2;
+  --gold: #ffc23d;
+  --pale: #fff0c4;
+  --ink: #35291c;
+  --accent: #884708;
+  --muted: #796e60;
+  --rule: #f0e9de;
+  --price: #c04412;
+
+  /* ── 兼容现有与后台页面变量 ── */
+  --bg: #fffaf2;
+  --outer-bg: #f1f0ed;
   --surface: #ffffff;
-  --hover: #fbfbfd;
-  --fill: rgba(120, 120, 128, 0.16);
-  --fill-2: rgba(118, 118, 128, 0.12);
-  --track: #e8e8ed;
+  --hover: #fff8eb;
+  --fill: rgba(136, 71, 8, 0.14);
+  --fill-2: rgba(136, 71, 8, 0.08);
+  --track: #f0e9de;
 
-  --text: #1d1d1f;
-  --text-body: #424245;
-  --text-2: #6e6e73;
-  --text-3: #86868b;
-  --text-4: #aeaeb2;
-  --faint: #d2d2d7;
-  --hairline: rgba(0, 0, 0, 0.07);
+  --text: #35291c;
+  --text-body: #4b3e30;
+  --text-2: #796e60;
+  --text-3: #968978;
+  --text-4: #b9ad9d;
+  --faint: #e8dfd1;
+  --hairline: #f0e9de;
 
-  /* ── Single Primary Accent + Semantic Signals ── */
-  --accent: #0071e3;
-  --accent-link: #0066cc;
-  --accent-tint: rgba(0, 113, 227, 0.1);
-  --indigo: #5e5ce6;
-  --live: #30d158;
-  --heat: #ff6b00;
-  --heat-bg: rgba(255, 107, 0, 0.1);
-  --red: #ff3b30;
-  --red-bg: rgba(255, 59, 48, 0.1);
-  --green-bg: rgba(48, 209, 88, 0.12);
+  --accent-link: #884708;
+  --accent-tint: rgba(255, 194, 61, 0.24);
+  --indigo: #b8710b;
+  --live: #2fa84f;
+  --heat: #c04412;
+  --heat-bg: #fff0c8;
+  --red: #c54713;
+  --red-bg: rgba(197, 71, 19, 0.1);
+  --green-bg: rgba(47, 168, 79, 0.12);
 
-  /* ── Signature Gradients (Hero CTA / Brand Mark ONLY) ── */
-  --grad-cta: linear-gradient(135deg, #0071e3 0%, #5e5ce6 100%);
-  --grad-dark: linear-gradient(180deg, #1d1d1f 0%, #2c2c2e 100%);
+  --grad-cta: linear-gradient(135deg, #c87e12 0%, #9b5608 100%);
+  --grad-dark: linear-gradient(180deg, #35291c 0%, #4b3926 100%);
 
-  /* ── Apple System Typography ── */
-  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text',
-    'Helvetica Neue', 'PingFang TC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --font: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-  /* ── Semantic Radius Tiers ── */
   --r-pill: 999px;
-  --r-chip: 8px;
+  --r-chip: 10px;
   --r-thumb: 12px;
   --r-sheet: 16px;
   --r-card: 18px;
-  --r-panel: 22px;
-  --r-hero: 26px;
+  --r-panel: 20px;
+  --r-hero: 24px;
 
-  /* ── Two-Layer Apple Shadows ── */
-  --sh-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.05);
-  --sh-panel: 0 1px 3px rgba(0, 0, 0, 0.05), 0 14px 40px rgba(0, 0, 0, 0.05);
-  --sh-lift: 0 12px 32px rgba(0, 0, 0, 0.09);
-  --sh-cta: 0 16px 40px rgba(0, 113, 227, 0.24);
-  --sh-overlay: 0 2px 8px rgba(0, 0, 0, 0.1), 0 30px 80px rgba(0, 0, 0, 0.22);
+  --sh-card: 0 3px 12px rgba(102, 54, 10, 0.04), 0 0.5px 1px rgba(103, 57, 8, 0.06);
+  --sh-panel: 0 3px 14px rgba(102, 54, 10, 0.05), 0 1px 2px rgba(103, 57, 8, 0.06);
+  --sh-lift: 0 8px 24px rgba(102, 54, 10, 0.09);
+  --sh-cta: 0 10px 24px rgba(184, 113, 11, 0.24);
+  --sh-overlay: 0 2px 8px rgba(40, 23, 6, 0.12), 0 24px 60px rgba(40, 23, 6, 0.2);
 
-  /* ── Fluid Spring Easing ── */
   --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
 
-  /* ── Vant 4 Semantic Overrides ── */
-  --van-primary-color: #0071e3;
-  --van-success-color: #30d158;
-  --van-warning-color: #ff9500;
-  --van-danger-color: #ff3b30;
-  --van-text-color: #1d1d1f;
-  --van-border-color: rgba(0, 0, 0, 0.07);
+  /* ── Vant 4 金铲黄覆盖 ── */
+  --van-primary-color: #b8710b;
+  --van-success-color: #2fa84f;
+  --van-warning-color: #e68a00;
+  --van-danger-color: #c54713;
+  --van-text-color: #35291c;
+  --van-border-color: #f0e9de;
   --van-background-2: #ffffff;
   --van-radius-md: 12px;
   --van-radius-lg: 18px;
-  --van-nav-bar-background: rgba(245, 245, 247, 0.78);
-  --van-nav-bar-title-text-color: #1d1d1f;
-  --van-nav-bar-icon-color: #0071e3;
-  --van-tabs-bottom-bar-color: #0071e3;
-  --van-tab-active-text-color: #1d1d1f;
-  --van-tab-text-color: #6e6e73;
+  --van-nav-bar-background: linear-gradient(145deg, #ffedb5, #fff6dd);
+  --van-nav-bar-title-text-color: #35291c;
+  --van-nav-bar-icon-color: #35291c;
+  --van-tabs-bottom-bar-color: #ffc23d;
+  --van-tab-active-text-color: #35291c;
+  --van-tab-text-color: #796e60;
 
-  /* ── Legacy variable aliases for seamless compatibility across all views ── */
-  --jcc-green: #0071e3;
-  --jcc-green-deep: #0058b0;
-  --jcc-green-soft: rgba(0, 113, 227, 0.09);
-  --jcc-gold: #ff9500;
-  --jcc-gold-bright: #ffb340;
-  --jcc-gold-soft: rgba(255, 149, 0, 0.1);
-  --jcc-gold-line: rgba(255, 149, 0, 0.25);
-  --jcc-canvas: #f5f5f7;
+  /* ── 旧变量兼容 ── */
+  --jcc-green: #b8710b;
+  --jcc-green-deep: #884708;
+  --jcc-green-soft: rgba(255, 194, 61, 0.2);
+  --jcc-gold: #ffc23d;
+  --jcc-gold-bright: #ffdf89;
+  --jcc-gold-soft: #fff0c4;
+  --jcc-gold-line: #f0e9de;
+  --jcc-canvas: #fffaf2;
   --jcc-surface: #ffffff;
-  --jcc-line: rgba(0, 0, 0, 0.07);
-  --jcc-ink: #1d1d1f;
-  --jcc-muted: #6e6e73;
-  --jcc-subtle: #86868b;
-  --jcc-price: #1d1d1f;
+  --jcc-line: #f0e9de;
+  --jcc-ink: #35291c;
+  --jcc-muted: #796e60;
+  --jcc-subtle: #968978;
+  --jcc-price: #c04412;
 }
 
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html,
@@ -105,15 +107,15 @@ body {
   margin: 0;
   padding: 0;
   background: var(--outer-bg);
-  color: var(--text);
+  color: var(--ink);
   font-family: var(--font);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  line-height: 1.55;
+  line-height: 1.45;
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid #c87e12;
   outline-offset: 2px;
 }
 
@@ -121,47 +123,75 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Liquid Glass — ONLY on sticky nav, overlays & floating chrome */
-.glass-nav {
-  background: rgba(245, 245, 247, 0.76);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  border-bottom: 1px solid var(--hairline);
-}
-
-.glass-bar {
-  background: rgba(255, 255, 255, 0.78);
-  backdrop-filter: saturate(180%) blur(22px);
-  -webkit-backdrop-filter: saturate(180%) blur(22px);
-  border-top: 1px solid var(--hairline);
-}
-
 .mobile-viewport {
   max-width: 480px;
   min-height: 100vh;
+  min-height: 100dvh;
   margin: 0 auto;
-  background: var(--bg);
+  background: var(--paper);
   position: relative;
-  box-shadow: 0 0 48px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 0 48px rgba(70, 35, 14, 0.05);
 }
 
 .page-body {
-  padding-bottom: 88px;
+  padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
 }
 
-/* Solid White Apple Panel (never glass on plain content blocks) */
+.jcc-landing-bg {
+  background: linear-gradient(167deg, #ffedb0 0%, #fff2cd 32%, #fffaf2 75%) no-repeat top / 100% 255px,
+    var(--paper);
+}
+
 .fresh-card {
-  background: var(--surface);
-  border-radius: var(--r-card);
+  background: #ffffff;
+  border-radius: 18px;
   box-shadow: var(--sh-card);
   overflow: hidden;
 }
 
 .apple-panel {
-  background: var(--surface);
-  border-radius: var(--r-panel);
+  background: #ffffff;
+  border-radius: 18px;
   box-shadow: var(--sh-panel);
   overflow: hidden;
+}
+
+.jcc-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: none;
+  border-radius: 99px;
+  min-height: 44px;
+  padding: 0 18px;
+  background: var(--gold);
+  color: #382511;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.jcc-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: none;
+  border-radius: 99px;
+  min-height: 44px;
+  padding: 0 18px;
+  background: #fff0cd;
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.jcc-primary-btn:disabled,
+.jcc-secondary-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .brand-serif {
@@ -170,17 +200,17 @@ body {
 }
 
 .price-text {
-  color: var(--text);
+  color: var(--price);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
 }
 
 .price-yuan {
-  font-size: 0.82em;
+  font-size: 0.78em;
   margin-right: 1px;
-  font-weight: 600;
-  color: var(--text-2);
+  font-weight: 700;
+  color: var(--price);
 }
 
 .orig-price {
@@ -194,35 +224,35 @@ body {
 .stock-pill {
   display: inline-flex;
   align-items: center;
-  padding: 2px 9px;
-  border-radius: var(--r-pill);
-  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .stock-pill.in {
-  background: var(--green-bg);
-  color: #198738;
+  background: #fff0c8;
+  color: #874308;
 }
 
 .stock-pill.low {
-  background: var(--heat-bg);
-  color: #c85200;
+  background: #ffe7c2;
+  color: #c04412;
 }
 
 .stock-pill.out {
-  background: var(--red-bg);
-  color: #c9251c;
+  background: rgba(197, 71, 19, 0.12);
+  color: #c54713;
 }
 
 .next-day-badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: var(--heat-bg);
-  color: #c85200;
-  border-radius: var(--r-pill);
+  background: #fff0c8;
+  color: #884708;
+  border-radius: 99px;
   padding: 3px 10px;
   font-size: 11px;
   font-weight: 600;
@@ -234,45 +264,16 @@ body {
   border-radius: 50%;
   background: var(--live);
   display: inline-block;
-  animation: pulse-dot 2.2s infinite;
 }
 
-@keyframes pulse-dot {
-  0% {
-    box-shadow: 0 0 0 0 rgba(48, 209, 88, 0.55);
-  }
-  70% {
-    box-shadow: 0 0 0 7px rgba(48, 209, 88, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(48, 209, 88, 0);
-  }
-}
-
-/* Tactile button press physics (motion.md) */
 button:active:not(:disabled) {
-  transform: scale(0.975);
+  transform: scale(0.984);
 }
 
 .van-nav-bar {
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  background: linear-gradient(145deg, #ffedb5, #fff6dd) !important;
 }
 
-@media (prefers-reduced-transparency: reduce) {
-  .glass-nav,
-  .glass-bar {
-    background: var(--surface);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-  }
+.van-nav-bar::after {
+  border-bottom-color: #f0e9de !important;
 }
