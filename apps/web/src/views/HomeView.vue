@@ -1,38 +1,40 @@
 <template>
   <div class="page-body">
-    <!-- Apple Liquid Glass 粘性顶部导航栏 -->
-    <header class="apple-nav glass-nav">
-      <div class="nav-brand">
-        <BrandMark :size="30" />
-        <span class="nav-title">{{ home?.store.storeName || '金铲铲杂货铺' }}</span>
-      </div>
-      <div class="nav-right">
-        <span v-if="home?.store.isWithinBusinessHours" class="status-chip open">
-          <span class="live-dot" />
-          <span>营业中</span>
-        </span>
-        <span v-else class="status-chip closed">次日处理</span>
-        <button type="button" class="nav-cta" @click="router.push('/coupons')">领券</button>
-      </div>
-    </header>
+    <!-- 深绿色顶部品牌与搜索区 -->
+    <div class="home-green-top">
+      <header class="apple-nav">
+        <div class="nav-brand">
+          <BrandMark :size="30" />
+          <span class="nav-title">{{ home?.store.storeName || '金铲铲杂货铺' }}</span>
+        </div>
+        <div class="nav-right">
+          <span v-if="home?.store.isWithinBusinessHours" class="status-chip open">
+            <span class="live-dot" />
+            <span>营业中</span>
+          </span>
+          <span v-else class="status-chip closed">次日处理</span>
+          <button type="button" class="nav-cta" @click="router.push('/coupons')">领券</button>
+        </div>
+      </header>
 
-    <!-- iOS Large Title + 原生圆角搜索栏 -->
-    <section class="hero-intro">
-      <h1 class="large-title">{{ home?.store.storeName || '金铲铲杂货铺' }}</h1>
-      <p class="hero-sub tabular-num">
-        营业时间 {{ home?.store.openTime || '08:00' }}–{{ home?.store.closeTime || '20:00' }}
-        ·
-        <template v-if="home?.store.freeDeliveryEnabled">
-          满 ${{ formatYuan(home.store.freeDeliveryThresholdCents) }} 免运配送
-        </template>
-        <template v-else>社区本地配送与到店自提</template>
-      </p>
+      <!-- 门店大标题 + 营业信息 + 搜索框 -->
+      <section class="hero-intro">
+        <h1 class="large-title">{{ home?.store.storeName || '金铲铲杂货铺' }}</h1>
+        <p class="hero-sub tabular-num">
+          营业时间 {{ home?.store.openTime || '08:00' }}–{{ home?.store.closeTime || '20:00' }}
+          ·
+          <template v-if="home?.store.freeDeliveryEnabled">
+            满 ${{ formatYuan(home.store.freeDeliveryThresholdCents) }} 免运配送
+          </template>
+          <template v-else>社区本地配送与到店自提</template>
+        </p>
 
-      <button type="button" class="ios-search" @click="router.push('/search')">
-        <van-icon name="search" size="16" color="#86868b" />
-        <span>搜索新鲜蔬果、时令水果、日常食品</span>
-      </button>
-    </section>
+        <button type="button" class="ios-search" @click="router.push('/search')">
+          <van-icon name="search" size="16" color="#52665c" />
+          <span>搜索新鲜蔬果、时令水果、日常食品</span>
+        </button>
+      </section>
+    </div>
 
     <!-- 非营业时间精简提醒 -->
     <div v-if="home && !home.store.isWithinBusinessHours" class="section-pad">
@@ -196,6 +198,13 @@ onMounted(loadHome);
 </script>
 
 <style scoped>
+.home-green-top {
+  background: linear-gradient(180deg, #0f3825 0%, #165035 100%);
+  border-radius: 0 0 22px 22px;
+  padding-bottom: 18px;
+  box-shadow: 0 8px 24px rgba(15, 56, 37, 0.16);
+}
+
 .apple-nav {
   position: sticky;
   top: 0;
@@ -205,6 +214,10 @@ onMounted(loadHome);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  background: rgba(15, 56, 37, 0.9);
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .nav-brand {
@@ -217,7 +230,7 @@ onMounted(loadHome);
   font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--text);
+  color: #ffffff;
 }
 
 .nav-right {
@@ -237,21 +250,21 @@ onMounted(loadHome);
 }
 
 .status-chip.open {
-  background: var(--green-bg);
-  color: #198738;
+  background: rgba(48, 209, 88, 0.22);
+  color: #86efac;
 }
 
 .status-chip.closed {
-  background: var(--heat-bg);
-  color: #c85200;
+  background: rgba(255, 196, 86, 0.22);
+  color: #fde68a;
 }
 
 .nav-cta {
   border: none;
-  background: var(--accent);
-  color: #ffffff;
+  background: #ffffff;
+  color: #12422c;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   padding: 6px 13px;
   border-radius: var(--r-pill);
   cursor: pointer;
@@ -259,31 +272,31 @@ onMounted(loadHome);
 }
 
 .hero-intro {
-  padding: 18px 18px 4px;
+  padding: 14px 18px 0;
 }
 
 .large-title {
   margin: 0;
-  font-size: 30px;
+  font-size: 28px;
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.15;
-  color: var(--text);
+  color: #ffffff;
 }
 
 .hero-sub {
   margin: 6px 0 14px;
   font-size: 13px;
-  color: var(--text-2);
+  color: rgba(255, 255, 255, 0.82);
 }
 
 .ios-search {
   width: 100%;
-  height: 40px;
+  height: 42px;
   border: none;
   border-radius: 12px;
-  background: var(--fill-2);
-  color: var(--text-3);
+  background: #ffffff;
+  color: #64748b;
   padding: 0 14px;
   display: flex;
   align-items: center;
@@ -291,6 +304,7 @@ onMounted(loadHome);
   font-size: 14px;
   cursor: pointer;
   text-align: left;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
 }
 
 .section-pad {

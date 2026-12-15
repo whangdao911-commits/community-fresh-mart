@@ -9,9 +9,9 @@
           <template v-else>免注册即可下单，绑定手机号可跨设备同步订单与积分</template>
         </div>
       </div>
-      <van-button size="mini" round plain color="#0071e3" @click="recoverVisible = true">
+      <button type="button" class="mine-bind-btn" @click="recoverVisible = true">
         {{ guestStore.profile?.phone ? '切换手机' : '绑定找回' }}
-      </van-button>
+      </button>
     </div>
 
     <!-- 积分与优惠券概览 -->
@@ -190,13 +190,27 @@ onMounted(async () => {
 
 <style scoped>
 .mine-hero {
-  background: var(--surface);
-  color: var(--text);
-  padding: 24px 18px 22px;
+  background: linear-gradient(135deg, #0f3825 0%, #165035 100%);
+  color: #ffffff;
+  padding: 26px 18px 24px;
   display: flex;
   align-items: center;
   gap: 14px;
-  border-bottom: 1px solid var(--hairline);
+  border-radius: 0 0 22px 22px;
+  box-shadow: 0 8px 24px rgba(15, 56, 37, 0.16);
+}
+
+.mine-bind-btn {
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .avatar {
@@ -217,14 +231,15 @@ onMounted(async () => {
 }
 
 .mine-name {
-  font-size: 17px;
-  font-weight: 800;
+  font-size: 18px;
+  font-weight: 700;
+  color: #ffffff;
 }
 
 .mine-phone {
   font-size: 12px;
-  color: var(--text-2);
-  margin-top: 3px;
+  color: rgba(255, 255, 255, 0.82);
+  margin-top: 4px;
 }
 
 .section-pad {

@@ -505,6 +505,34 @@ export interface TopProductItemDto {
   totalRevenueCents: number;
 }
 
+export interface CustomerOrderStatDto {
+  customerId: number;
+  nickname: string;
+  phone: string | null;
+  latestContactName: string | null;
+  latestContactPhone: string | null;
+  pointsBalance: number;
+  totalOrders: number;
+  validOrders: number;
+  completedOrders: number;
+  cancelledOrders: number;
+  refundedOrders: number;
+  totalSpentCents: number | null;
+  avgOrderCents: number | null;
+  lastOrderAt: string | null;
+}
+
+export interface CustomerOrderStatsResponseDto {
+  summary: {
+    totalCustomers: number;
+    orderedCustomers: number;
+    repeatCustomers: number;
+    totalValidOrders: number;
+    totalSpentCents: number | null;
+  };
+  items: CustomerOrderStatDto[];
+}
+
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   PENDING_CONFIRM: '待确认',
   PREPARING: '备货中',

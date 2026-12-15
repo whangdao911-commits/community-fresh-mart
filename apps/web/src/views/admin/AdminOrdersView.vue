@@ -238,7 +238,7 @@ const adminStore = useAdminStore();
 
 const loading = ref(true);
 const orders = ref<OrderListItemDto[]>([]);
-const keyword = ref('');
+const keyword = ref((route.query.keyword as string) || '');
 const statusFilter = ref<string>((route.query.status as string) || 'ALL');
 const fulfillFilter = ref<string>('ALL');
 const onlyNextDay = ref(false);

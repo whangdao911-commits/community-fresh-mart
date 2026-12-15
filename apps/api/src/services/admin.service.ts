@@ -12,6 +12,7 @@ import {
   type BannerLinkType,
   type CategoryDto,
   type CouponType,
+  type CustomerOrderStatsResponseDto,
   type DashboardSummaryDto,
   type DeliveryStatus,
   type InventoryLogDto,
@@ -1172,5 +1173,76 @@ export class AdminService {
       totalQuantity: r.total_quantity,
       totalRevenueCents: r.total_revenue_cents,
     }));
+  }
+
+  async getCustomerOrderStats(
+    admin: AuthenticatedAdmin,
+    query: {
+      range: 'today' | '7d' | '30d' | 'all';
+      keyword?: string;
+      sort: 'spent' | 'orders' | 'recent';
+      limit?: number;
+    },
+  ): Promise<CustomerOrderStatsResponseDto> {
+    let sinceIso: string | null = null;
+    if (query.range === 'today') {
+      const timeStatus = getStoreTimeStatus('08:00', '20:00', this.timezoneOffsetMinutes);
+      const localDayStartMs =
+        Date.parse(`${timeStatus.todayLocalDate}T00:00:00.000Z`) - this.timezoneOffsetMinutes * 60_000;
+      sinceIso = new Date(localDayStartMs).toISOString();
+    } else if (query.range === '7d') {
+      sinceIso = new Date(Date.now() - 7 * 86_400_000).toISOString();
+    } else if (query.range === '30d') {
+      sinceIso = new Date(Date.now() - 30 * 86_400_000).toISOString();
+    }
+
+    const isOwner = admin.role === 'OWNER';
+    const limit = Math.min(200, Math.max(1, query.limit ?? 100));
+    const { totalCustomers, rows } = await this.adminRepo.getCustomerOrderStats({
+      sinceIso,
+      keyword: query.keyword,
+      sort: query.sort,
+      limit,
+    });
+
+    let repeatCustomers = 0;
+    let totalValidOrders = 0;
+    let totalSpentCents = 0;
+
+    const items = rows.map((r) => {
+      const validOrders = Number(r.valid_orders || 0);
+      const spent = Number(r.total_spent_cents || 0);
+      if (validOrders >= 2) repeatCustomers += 1;
+      totalValidOrders += validOrders;
+      totalSpentCents += spent;
+
+      return {
+        customerId: r.customer_id,
+        nickname: r.nickname || r.latest_contact_name || `访客 #${r.customer_id}`,
+        phone: r.phone,
+        latestContactName: r.latest_contact_name,
+        latestContactPhone: r.latest_contact_phone,
+        pointsBalance: r.points_balance,
+        totalOrders: Number(r.total_orders || 0),
+        validOrders,
+        completedOrders: Number(r.completed_orders || 0),
+        cancelledOrders: Number(r.cancelled_orders || 0),
+        refundedOrders: Number(r.refunded_orders || 0),
+        totalSpentCents: isOwner ? spent : null,
+        avgOrderCents: isOwner ? (validOrders > 0 ? Math.round(spent / validOrders) : 0) : null,
+        lastOrderAt: r.last_order_at,
+      };
+    });
+
+    return {
+      summary: {
+        totalCustomers,
+        orderedCustomers: items.length,
+        repeatCustomers,
+        totalValidOrders,
+        totalSpentCents: isOwner ? totalSpentCents : null,
+      },
+      items,
+    };
   }
 }

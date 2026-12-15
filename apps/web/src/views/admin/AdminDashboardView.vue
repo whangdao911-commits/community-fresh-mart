@@ -93,6 +93,40 @@
         </div>
       </section>
 
+      <!-- 用户订单统计速览 -->
+      <section class="apple-panel panel">
+        <div class="panel-head">
+          <div>
+            <h2>用户订单统计</h2>
+            <span class="head-note tabular-num">
+              累计下单 {{ customerStats?.summary.orderedCustomers ?? 0 }} 人 · 复购老客
+              {{ customerStats?.summary.repeatCustomers ?? 0 }} 人
+            </span>
+          </div>
+          <button type="button" class="link-pill" @click="router.push('/admin/customers')">查看全部统计 →</button>
+        </div>
+        <van-empty v-if="!customerStats || customerStats.items.length === 0" description="暂无用户下单统计" />
+        <div v-else class="top-list">
+          <div v-for="(u, idx) in customerStats.items" :key="u.customerId" class="top-row">
+            <span class="rank-num tabular-num" :class="{ top3: idx < 3 }">{{ idx + 1 }}</span>
+            <div class="top-info">
+              <div class="top-name">
+                {{ u.latestContactName || u.nickname }}
+                <span v-if="u.latestContactPhone || u.phone" class="head-note tabular-num" style="margin-left: 6px">
+                  {{ u.latestContactPhone || u.phone }}
+                </span>
+              </div>
+              <div class="top-sub tabular-num">
+                有效订单 {{ u.validOrders }} 笔 · 已完成 {{ u.completedOrders }} 笔 · 积分 {{ u.pointsBalance }}
+              </div>
+            </div>
+            <div v-if="adminStore.isOwner && u.totalSpentCents !== null" class="price-text">
+              ${{ formatYuan(u.totalSpentCents) }}
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- 双栏 Apple 面板：热销 Top 10 与退款记录 -->
       <div v-if="adminStore.isOwner" class="split-grid">
         <section class="apple-panel panel">
@@ -168,6 +202,7 @@ import { showConfirmDialog, showFailToast, showSuccessToast } from 'vant';
 import {
   formatYuan,
   type AdminRefundItemDto,
+  type CustomerOrderStatsResponseDto,
   type DashboardSummaryDto,
   type TopProductItemDto,
 } from '@fresh/shared';
@@ -181,6 +216,7 @@ const summary = ref<DashboardSummaryDto | null>(null);
 const topRange = ref<'today' | '7d' | 'all'>('all');
 const topProducts = ref<TopProductItemDto[]>([]);
 const refunds = ref<AdminRefundItemDto[]>([]);
+const customerStats = ref<CustomerOrderStatsResponseDto | null>(null);
 
 const ranges: Array<{ label: string; val: 'today' | '7d' | 'all' }> = [
   { label: '今日', val: 'today' },
@@ -198,8 +234,14 @@ async function loadTop() {
 
 async function loadAll() {
   try {
-    const { data } = await adminRequest<DashboardSummaryDto>('/api/v1/admin/dashboard/summary');
-    summary.value = data;
+    const [summaryRes, custRes] = await Promise.all([
+      adminRequest<DashboardSummaryDto>('/api/v1/admin/dashboard/summary'),
+      adminRequest<CustomerOrderStatsResponseDto>('/api/v1/admin/dashboard/customer-stats', {
+        query: { range: 'all', sort: 'spent', limit: 5 },
+      }),
+    ]);
+    summary.value = summaryRes.data;
+    customerStats.value = custRes.data;
     if (adminStore.isOwner) {
       await Promise.all([
         loadTop(),
@@ -381,6 +423,17 @@ onMounted(loadAll);
 .head-note {
   font-size: 12px;
   color: var(--text-3);
+}
+
+.link-pill {
+  border: none;
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  cursor: pointer;
 }
 
 .queue-strip {

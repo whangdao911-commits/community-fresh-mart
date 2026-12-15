@@ -1601,4 +1601,80 @@ export class AdminRepository {
       }>();
     return res.results;
   }
+
+  async getCustomerOrderStats(params: {
+    sinceIso: string | null;
+    keyword?: string;
+    sort: 'spent' | 'orders' | 'recent';
+    limit: number;
+  }) {
+    const conditions: string[] = [];
+    const bindings: unknown[] = [];
+
+    if (params.sinceIso) {
+      conditions.push('o.created_at >= ?');
+      bindings.push(params.sinceIso);
+    }
+    if (params.keyword?.trim()) {
+      const kw = `%${params.keyword.trim()}%`;
+      conditions.push('(c.nickname LIKE ? OR c.phone LIKE ? OR o.contact_name LIKE ? OR o.contact_phone LIKE ?)');
+      bindings.push(kw, kw, kw, kw);
+    }
+
+    const whereSql = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const orderBy =
+      params.sort === 'orders'
+        ? 'valid_orders DESC, total_spent_cents DESC, last_order_at DESC'
+        : params.sort === 'recent'
+          ? 'last_order_at DESC, total_spent_cents DESC'
+          : 'total_spent_cents DESC, valid_orders DESC, last_order_at DESC';
+
+    const [totalCustomersRow, rowsRes] = await Promise.all([
+      this.db.prepare('SELECT COUNT(*) as cnt FROM customers').first<{ cnt: number }>(),
+      this.db
+        .prepare(
+          `SELECT
+             c.id as customer_id,
+             c.nickname,
+             c.phone,
+             c.points_balance,
+             (SELECT o2.contact_name FROM orders o2 WHERE o2.customer_id = c.id ORDER BY o2.created_at DESC, o2.id DESC LIMIT 1) as latest_contact_name,
+             (SELECT o2.contact_phone FROM orders o2 WHERE o2.customer_id = c.id ORDER BY o2.created_at DESC, o2.id DESC LIMIT 1) as latest_contact_phone,
+             COUNT(o.id) as total_orders,
+             SUM(CASE WHEN o.status NOT IN ('CANCELLED', 'REFUNDED') THEN 1 ELSE 0 END) as valid_orders,
+             SUM(CASE WHEN o.status = 'COMPLETED' THEN 1 ELSE 0 END) as completed_orders,
+             SUM(CASE WHEN o.status = 'CANCELLED' THEN 1 ELSE 0 END) as cancelled_orders,
+             SUM(CASE WHEN o.status = 'REFUNDED' THEN 1 ELSE 0 END) as refunded_orders,
+             COALESCE(SUM(CASE WHEN o.status NOT IN ('CANCELLED', 'REFUNDED') THEN o.payable_cents ELSE 0 END), 0) as total_spent_cents,
+             MAX(o.created_at) as last_order_at
+           FROM customers c
+           INNER JOIN orders o ON o.customer_id = c.id
+           ${whereSql}
+           GROUP BY c.id
+           ORDER BY ${orderBy}
+           LIMIT ?`,
+        )
+        .bind(...bindings, params.limit)
+        .all<{
+          customer_id: number;
+          nickname: string | null;
+          phone: string | null;
+          points_balance: number;
+          latest_contact_name: string | null;
+          latest_contact_phone: string | null;
+          total_orders: number;
+          valid_orders: number;
+          completed_orders: number;
+          cancelled_orders: number;
+          refunded_orders: number;
+          total_spent_cents: number;
+          last_order_at: string | null;
+        }>(),
+    ]);
+
+    return {
+      totalCustomers: totalCustomersRow?.cnt ?? 0,
+      rows: rowsRes.results,
+    };
+  }
 }

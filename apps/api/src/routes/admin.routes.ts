@@ -559,3 +559,25 @@ adminRoutes.get('/dashboard/top-products', requireRole('OWNER'), async (c) => {
   const service = new AdminService(c.env.DB, getTzOffset(c.env));
   return ok(c, await service.getTopProducts(range));
 });
+
+adminRoutes.get('/dashboard/customer-stats', async (c) => {
+  const rangeParam = c.req.query('range');
+  const range =
+    rangeParam === 'today' || rangeParam === '7d' || rangeParam === '30d' || rangeParam === 'all'
+      ? rangeParam
+      : 'all';
+  const sortParam = c.req.query('sort');
+  const sort = sortParam === 'orders' || sortParam === 'recent' || sortParam === 'spent' ? sortParam : 'spent';
+  const keyword = c.req.query('keyword') || undefined;
+  const limit = Number(c.req.query('limit') || 100);
+  const service = new AdminService(c.env.DB, getTzOffset(c.env));
+  return ok(
+    c,
+    await service.getCustomerOrderStats(c.get('admin'), {
+      range,
+      sort,
+      keyword,
+      limit: Number.isFinite(limit) ? limit : 100,
+    }),
+  );
+});

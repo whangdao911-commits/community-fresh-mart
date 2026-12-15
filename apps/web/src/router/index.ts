@@ -17,6 +17,7 @@ import AdminOrdersView from '../views/admin/AdminOrdersView.vue';
 import AdminDeliveriesView from '../views/admin/AdminDeliveriesView.vue';
 import AdminProductsView from '../views/admin/AdminProductsView.vue';
 import AdminMarketingView from '../views/admin/AdminMarketingView.vue';
+import AdminCustomersView from '../views/admin/AdminCustomersView.vue';
 import AdminStaffView from '../views/admin/AdminStaffView.vue';
 import { useAdminStore } from '../stores/admin';
 
@@ -43,6 +44,7 @@ export const router = createRouter({
     { path: '/admin/login', name: 'admin-login', component: AdminLoginView, meta: { isAdmin: true } },
     { path: '/admin/dashboard', name: 'admin-dashboard', component: AdminDashboardView, meta: { isAdmin: true, requiresAdmin: true } },
     { path: '/admin/orders', name: 'admin-orders', component: AdminOrdersView, meta: { isAdmin: true, requiresAdmin: true } },
+    { path: '/admin/customers', name: 'admin-customers', component: AdminCustomersView, meta: { isAdmin: true, requiresAdmin: true } },
     { path: '/admin/deliveries', name: 'admin-deliveries', component: AdminDeliveriesView, meta: { isAdmin: true, requiresAdmin: true } },
     { path: '/admin/products', name: 'admin-products', component: AdminProductsView, meta: { isAdmin: true, requiresAdmin: true } },
     { path: '/admin/marketing', name: 'admin-marketing', component: AdminMarketingView, meta: { isAdmin: true, requiresAdmin: true, requiresOwner: true } },

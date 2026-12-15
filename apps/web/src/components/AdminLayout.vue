@@ -28,6 +28,10 @@
           <van-icon name="orders-o" size="17" />
           <span>订单管理</span>
         </router-link>
+        <router-link to="/admin/customers" class="nav-link" active-class="active">
+          <van-icon name="contact-o" size="17" />
+          <span>用户统计</span>
+        </router-link>
         <router-link to="/admin/deliveries" class="nav-link" active-class="active">
           <van-icon name="logistics" size="17" />
           <span>配送与自提</span>
