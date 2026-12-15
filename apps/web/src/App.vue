@@ -49,9 +49,11 @@ onMounted(() => {
 
 <style scoped>
 .buyer-tabbar {
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: 100%;
   max-width: 480px;
-  left: 50%;
-  transform: translateX(-50%);
   --van-tabbar-background: transparent;
 }
 </style>

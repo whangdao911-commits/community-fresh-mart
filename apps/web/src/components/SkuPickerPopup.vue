@@ -171,7 +171,7 @@ function handleBuyNow() {
 
 <style scoped>
 .sku-popup {
-  padding: 20px 16px 24px;
+  padding: 20px 16px calc(24px + env(safe-area-inset-bottom, 0px));
 }
 
 .sku-header {

@@ -71,7 +71,7 @@
         <div class="card-heading">商品介绍与履约说明</div>
         <p class="desc-text">{{ product.description || '本地社区精选新鲜食材，每日新鲜直达。' }}</p>
         <div class="service-notes">
-          <div><van-icon name="passed" color="#0071e3" /> 支援「到店自提（0 运费）」与「社区本地配送」</div>
+          <div><van-icon name="passed" color="#0071e3" /> 支持「到店自提（0 运费）」与「社区本地配送」</div>
           <div><van-icon name="clock-o" color="#0071e3" /> 营业时间 08:00–20:00，非营业时间下单自动标记「次日处理」</div>
           <div><van-icon name="shield-o" color="#0071e3" /> 下单即锁定库存不超卖，退款自动回补库存</div>
         </div>
@@ -148,7 +148,7 @@ onMounted(async () => {
 
 <style scoped>
 .detail-page {
-  padding-bottom: 72px;
+  padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
 }
 
 .gallery-swipe {
@@ -254,8 +254,30 @@ onMounted(async () => {
 }
 
 .detail-action-bar {
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: 100%;
   max-width: 480px;
-  left: 50%;
-  transform: translateX(-50%);
+  box-sizing: content-box;
+  border-top: 1px solid var(--hairline);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  z-index: 30;
+}
+
+.detail-action-bar :deep(.van-action-bar-icon) {
+  background: transparent;
+  flex-shrink: 0;
+}
+
+.detail-action-bar :deep(.van-action-bar-button) {
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.detail-action-bar :deep(.van-action-bar-button--last) {
+  margin-right: 10px;
 }
 </style>

@@ -502,13 +502,14 @@ onMounted(loadDetail);
 .detail-actions {
   position: fixed;
   bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  margin: 0 auto;
   width: 100%;
   max-width: 480px;
   background: #ffffff;
   border-top: 1px solid #e5ece6;
-  padding: 10px 14px;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
   display: flex;
   justify-content: flex-end;
   gap: 10px;
