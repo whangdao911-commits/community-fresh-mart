@@ -1,7 +1,7 @@
 <template>
   <div class="page-body">
-    <!-- 深绿色顶部品牌与搜索区 -->
-    <div class="home-green-top">
+    <!-- 粉红渐变顶部品牌与搜索区 -->
+    <div class="home-pink-top">
       <header class="apple-nav">
         <div class="nav-brand">
           <BrandMark :size="30" />
@@ -17,21 +17,22 @@
         </div>
       </header>
 
-      <!-- 门店大标题 + 营业信息 + 搜索框 -->
+      <!-- 门店大标题 + 营业信息 + 粉红描边搜索框 -->
       <section class="hero-intro">
         <h1 class="large-title">{{ home?.store.storeName || '金铲铲杂货铺' }}</h1>
         <p class="hero-sub tabular-num">
           营业时间 {{ home?.store.openTime || '08:00' }}–{{ home?.store.closeTime || '20:00' }}
           ·
           <template v-if="home?.store.freeDeliveryEnabled">
-            满 ${{ formatYuan(home.store.freeDeliveryThresholdCents) }} 免运配送
+            满 <span class="hero-sub-accent">${{ formatYuan(home.store.freeDeliveryThresholdCents) }}</span> 免运配送
           </template>
           <template v-else>社区本地配送与到店自提</template>
         </p>
 
         <button type="button" class="ios-search" @click="router.push('/search')">
-          <van-icon name="search" size="16" color="#52665c" />
-          <span>搜索新鲜蔬果、时令水果、日常食品</span>
+          <van-icon name="search" size="17" color="#4b3a40" />
+          <span class="search-placeholder">搜索新鲜蔬果、时令水果、日常食品</span>
+          <span class="search-go-pill">搜索</span>
         </button>
       </section>
     </div>
@@ -198,11 +199,13 @@ onMounted(loadHome);
 </script>
 
 <style scoped>
-.home-green-top {
-  background: linear-gradient(180deg, #0f3825 0%, #165035 100%);
+.home-pink-top {
+  background:
+    radial-gradient(circle at 88% 8%, rgba(255, 134, 174, 0.34) 0%, rgba(255, 134, 174, 0) 46%),
+    radial-gradient(circle at 12% 0%, rgba(255, 176, 198, 0.42) 0%, rgba(255, 176, 198, 0) 50%),
+    linear-gradient(180deg, #ffd4e3 0%, #ffe6ef 56%, #f8eff2 100%);
   border-radius: 0 0 22px 22px;
-  padding-bottom: 18px;
-  box-shadow: 0 8px 24px rgba(15, 56, 37, 0.16);
+  padding-bottom: 16px;
 }
 
 .apple-nav {
@@ -214,10 +217,10 @@ onMounted(loadHome);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: rgba(15, 56, 37, 0.9);
+  background: rgba(255, 220, 232, 0.86);
   backdrop-filter: saturate(180%) blur(18px);
   -webkit-backdrop-filter: saturate(180%) blur(18px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(255, 77, 125, 0.12);
 }
 
 .nav-brand {
@@ -227,10 +230,10 @@ onMounted(loadHome);
 }
 
 .nav-title {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 800;
   letter-spacing: -0.02em;
-  color: #ffffff;
+  color: #1f161a;
 }
 
 .nav-right {
@@ -250,61 +253,90 @@ onMounted(loadHome);
 }
 
 .status-chip.open {
-  background: rgba(48, 209, 88, 0.22);
-  color: #86efac;
+  background: rgba(255, 255, 255, 0.78);
+  color: #15803d;
 }
 
 .status-chip.closed {
-  background: rgba(255, 196, 86, 0.22);
-  color: #fde68a;
+  background: rgba(255, 255, 255, 0.78);
+  color: #d94862;
 }
 
 .nav-cta {
   border: none;
-  background: #ffffff;
-  color: #12422c;
+  background: linear-gradient(135deg, #ff5d6c 0%, #ff1e68 100%);
+  color: #ffffff;
   font-size: 12px;
   font-weight: 700;
-  padding: 6px 13px;
+  padding: 6px 14px;
   border-radius: var(--r-pill);
   cursor: pointer;
+  box-shadow: 0 4px 12px rgba(255, 30, 104, 0.24);
   transition: transform 0.15s var(--ease-out-quart), opacity 0.15s;
 }
 
 .hero-intro {
-  padding: 14px 18px 0;
+  padding: 12px 18px 0;
 }
 
 .large-title {
   margin: 0;
-  font-size: 28px;
-  font-weight: 700;
+  font-size: 26px;
+  font-weight: 800;
   letter-spacing: -0.03em;
-  line-height: 1.15;
-  color: #ffffff;
+  line-height: 1.18;
+  color: #1f161a;
 }
 
 .hero-sub {
-  margin: 6px 0 14px;
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.82);
+  margin: 5px 0 13px;
+  font-size: 12.5px;
+  color: #6b4b56;
+}
+
+.hero-sub-accent {
+  color: #e62958;
+  font-weight: 700;
 }
 
 .ios-search {
   width: 100%;
-  height: 42px;
-  border: none;
-  border-radius: 12px;
+  height: 44px;
+  border: 1.5px solid #ff4d7d;
+  border-radius: 999px;
   background: #ffffff;
-  color: #64748b;
-  padding: 0 14px;
+  color: #6b4b56;
+  padding: 3px 4px 3px 14px;
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: 13.5px;
   cursor: pointer;
   text-align: left;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 4px 14px rgba(255, 77, 125, 0.14);
+}
+
+.search-placeholder {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #5c464e;
+}
+
+.search-go-pill {
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff645a 0%, #ff1a6b 100%);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .section-pad {
