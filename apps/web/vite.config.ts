@@ -21,5 +21,26 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    target: 'es2020',
+    cssCodeSplit: true,
+    sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('vue-router') || id.includes('pinia') || id.includes('/vue/') || id.includes('@vue/')) {
+              return 'vendor-vue';
+            }
+            if (id.includes('vant')) {
+              return 'vendor-vant';
+            }
+          }
+          if (id.includes('/views/admin/') || id.includes('AdminLayout') || id.includes('ImageUploader')) {
+            return 'chunk-admin';
+          }
+          return undefined;
+        },
+      },
+    },
   },
 });

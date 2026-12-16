@@ -23,9 +23,23 @@ export const useGuestStore = defineStore('guest', () => {
 
   async function initGuest() {
     const existing = getStoredGuestToken();
+    if (existing) {
+      // 已有访客凭证时并行拉取资料与购物车，消除串行等待瀑布
+      const [initRes] = await Promise.all([
+        apiRequest<GuestProfileDto>('/api/v1/guest/init', {
+          method: 'POST',
+          body: { guestToken: existing },
+        }),
+        fetchCart().catch(() => null),
+      ]);
+      setStoredGuestToken(initRes.data.guestToken);
+      profile.value = initRes.data;
+      initialized.value = true;
+      return;
+    }
     const { data } = await apiRequest<GuestProfileDto>('/api/v1/guest/init', {
       method: 'POST',
-      body: existing ? { guestToken: existing } : {},
+      body: {},
     });
     setStoredGuestToken(data.guestToken);
     profile.value = data;

@@ -55,8 +55,17 @@
       <!-- 首页轮播 Banner（完整保留后台上传图片与 WhatsApp / Telegram / 网址跳转） -->
       <section v-if="home?.banners.length" class="banner-wrap">
         <van-swipe class="jcc-swipe" :autoplay="4500" indicator-color="#ffc23d">
-          <van-swipe-item v-for="b in home.banners" :key="b.id" @click="handleBannerClick(b)">
-            <img :src="b.imageUrl" :alt="b.title" class="banner-img" />
+          <van-swipe-item v-for="(b, idx) in home.banners" :key="b.id" @click="handleBannerClick(b)">
+            <img
+              :src="b.imageUrl"
+              :alt="b.title"
+              width="800"
+              height="340"
+              :loading="idx === 0 ? 'eager' : 'lazy'"
+              :fetchpriority="idx === 0 ? 'high' : 'auto'"
+              decoding="async"
+              class="banner-img"
+            />
           </van-swipe-item>
         </van-swipe>
       </section>
@@ -108,7 +117,7 @@
         </button>
       </div>
 
-      <van-skeleton v-if="loading" title :row="6" />
+      <van-skeleton v-if="loading && !home" title :row="6" />
       <div v-else-if="!(home?.featuredProducts?.length)" class="jcc-empty-box">
         <JccArt :id="18" :size="96" />
         <h3>暂时没有上架商品</h3>
@@ -116,9 +125,10 @@
       </div>
       <div v-else class="prod-grid">
         <ProductCard
-          v-for="prod in home?.featuredProducts || []"
+          v-for="(prod, idx) in home?.featuredProducts || []"
           :key="prod.id"
           :product="prod"
+          :eager="idx < 2"
           @quick-add="openQuickAdd"
         />
       </div>
@@ -151,11 +161,31 @@ import JccArt from '../components/JccArt.vue';
 import ProductCard from '../components/ProductCard.vue';
 import SkuPickerPopup from '../components/SkuPickerPopup.vue';
 
+const HOME_CACHE_KEY = 'jcc_home_cache_v1';
 const router = useRouter();
 const guestStore = useGuestStore();
 
-const loading = ref(true);
-const home = ref<HomePayloadDto | null>(null);
+function readHomeCache(): HomePayloadDto | null {
+  try {
+    const raw = localStorage.getItem(HOME_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { savedAt: number; data: HomePayloadDto };
+    // 24 小时内的缓存用于 0ms 首屏秒开，同时后台立即刷新最新实时数据
+    if (parsed?.data && Date.now() - parsed.savedAt < 86_400_000) {
+      return parsed.data;
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+const cachedHome = readHomeCache();
+const loading = ref(!cachedHome);
+const home = ref<HomePayloadDto | null>(cachedHome);
+if (cachedHome) {
+  guestStore.storeSettings = cachedHome.store;
+}
 const pickerVisible = ref(false);
 const activeProduct = ref<ProductListItemDto | null>(null);
 
@@ -168,13 +198,20 @@ const homeCategories = computed(() =>
 );
 
 async function loadHome() {
-  loading.value = true;
+  if (!home.value) loading.value = true;
   try {
     const { data } = await apiRequest<HomePayloadDto>('/api/v1/store/home');
     home.value = data;
     guestStore.storeSettings = data.store;
+    try {
+      localStorage.setItem(HOME_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), data }));
+    } catch {
+      // ignore quota error
+    }
   } catch (err) {
-    showFailToast(err instanceof Error ? err.message : '首页加载失败');
+    if (!home.value) {
+      showFailToast(err instanceof Error ? err.message : '首页加载失败');
+    }
   } finally {
     loading.value = false;
   }

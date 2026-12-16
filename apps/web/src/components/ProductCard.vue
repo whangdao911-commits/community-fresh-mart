@@ -1,7 +1,16 @@
 <template>
   <article class="jcc-item" @click="goDetail">
     <div class="jcc-thumb-wrap">
-      <img :src="product.coverImage" :alt="product.name" class="jcc-photo" loading="lazy" />
+      <img
+        :src="product.coverImage"
+        :alt="product.name"
+        width="360"
+        height="360"
+        :loading="eager ? 'eager' : 'lazy'"
+        :fetchpriority="eager ? 'high' : 'auto'"
+        decoding="async"
+        class="jcc-photo"
+      />
       <span v-if="product.stockBadge === 'OUT_OF_STOCK'" class="sold-out-mask">暂时缺货</span>
       <span v-else-if="product.stockBadge === 'LOW_STOCK'" class="low-tag">仅剩少量</span>
     </div>
@@ -34,6 +43,7 @@ import { formatYuan, type ProductListItemDto } from '@fresh/shared';
 
 const props = defineProps<{
   product: ProductListItemDto;
+  eager?: boolean;
 }>();
 
 const emit = defineEmits<{
