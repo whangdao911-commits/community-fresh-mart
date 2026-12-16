@@ -1,6 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import HomeView from '../views/HomeView.vue';
-import { useAdminStore } from '../stores/admin';
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -37,6 +36,7 @@ export const router = createRouter({
 
 router.beforeEach(async (to) => {
   if (!to.meta.requiresAdmin) return true;
+  const { useAdminStore } = await import('../stores/admin');
   const adminStore = useAdminStore();
   if (!adminStore.user) {
     await adminStore.fetchMe();

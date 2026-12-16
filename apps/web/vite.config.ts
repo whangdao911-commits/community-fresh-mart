@@ -35,9 +35,6 @@ export default defineConfig({
               return 'vendor-vant';
             }
           }
-          if (id.includes('/views/admin/') || id.includes('AdminLayout') || id.includes('ImageUploader')) {
-            return 'chunk-admin';
-          }
           return undefined;
         },
       },
