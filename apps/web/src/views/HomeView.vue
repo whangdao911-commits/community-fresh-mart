@@ -59,8 +59,6 @@
             <img
               :src="b.imageUrl"
               :alt="b.title"
-              width="800"
-              height="340"
               :loading="idx === 0 ? 'eager' : 'lazy'"
               :fetchpriority="idx === 0 ? 'high' : 'auto'"
               decoding="async"
@@ -419,6 +417,7 @@ onMounted(loadHome);
 
 .banner-img {
   width: 100%;
+  height: auto;
   display: block;
   aspect-ratio: 800 / 340;
   object-fit: cover;
