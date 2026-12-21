@@ -38,7 +38,29 @@ export class RiskRepository {
     const row = await this.db
       .prepare('SELECT * FROM risk_settings WHERE id = 1')
       .first<RiskSettingsRow>();
-    if (row) return row;
+    if (row) {
+      // 一次性同步线上风控下单上限至 15 单/天（保留后续后台手动修改）
+      if (row.updated_at < '2026-12-21T15:05:00.000Z' && (row.max_orders_per_day < 15 || row.max_orders_per_hour < 15)) {
+        const nextDay = Math.max(15, row.max_orders_per_day);
+        const nextHour = Math.max(15, row.max_orders_per_hour);
+        const migratedAt = '2026-12-21T15:05:00.000Z';
+        await this.db
+          .prepare(
+            `UPDATE risk_settings
+             SET max_orders_per_day = ?, max_orders_per_hour = ?, updated_at = ?
+             WHERE id = 1 AND updated_at < '2026-12-21T15:05:00.000Z'`,
+          )
+          .bind(nextDay, nextHour, migratedAt)
+          .run();
+        return {
+          ...row,
+          max_orders_per_day: nextDay,
+          max_orders_per_hour: nextHour,
+          updated_at: migratedAt,
+        };
+      }
+      return row;
+    }
     return {
       id: 1,
       enabled: 1,
@@ -46,8 +68,8 @@ export class RiskRepository {
       max_total_qty_per_order: 20,
       max_pending_orders_per_user: 2,
       order_cooldown_seconds: 20,
-      max_orders_per_hour: 5,
-      max_orders_per_day: 10,
+      max_orders_per_hour: 15,
+      max_orders_per_day: 15,
       max_cancels_per_day: 3,
       updated_at: new Date().toISOString(),
     };

@@ -270,13 +270,13 @@
           v-model.number="riskForm.maxOrdersPerHour"
           type="digit"
           label="每小时单数上限"
-          placeholder="同 IP/手机 1 小时上限，如 5"
+          placeholder="同 IP/手机 1 小时上限，如 15"
         />
         <van-field
           v-model.number="riskForm.maxOrdersPerDay"
           type="digit"
           label="每日单数上限"
-          placeholder="同 IP/手机 24 小时上限，如 10"
+          placeholder="同 IP/手机 24 小时上限，如 15"
         />
         <van-field
           v-model.number="riskForm.maxCancelsPerDay"
@@ -484,8 +484,8 @@ const riskForm = reactive({
   maxTotalQtyPerOrder: 20,
   maxPendingOrdersPerUser: 2,
   orderCooldownSeconds: 20,
-  maxOrdersPerHour: 5,
-  maxOrdersPerDay: 10,
+  maxOrdersPerHour: 15,
+  maxOrdersPerDay: 15,
   maxCancelsPerDay: 3,
 });
 const blacklistForm = reactive<{ targetType: 'IP' | 'PHONE'; targetValue: string; reason: string }>({
