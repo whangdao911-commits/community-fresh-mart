@@ -5,6 +5,7 @@ import { created, ok } from '../lib/response';
 import { adminAuthMiddleware, requireRole } from '../middleware/admin-auth';
 import type { AppEnv } from '../middleware/guest-auth';
 import { AdminService } from '../services/admin.service';
+import { AirShipmentService } from '../services/air-shipment.service';
 import { RiskService } from '../services/risk.service';
 import { UploadService } from '../services/upload.service';
 
@@ -635,5 +636,56 @@ adminRoutes.delete('/risk/blacklist/:id', requireRole('OWNER'), async (c) => {
   if (!Number.isInteger(id) || id <= 0) throw new AppError(400, 'VALIDATION_ERROR', '记录 ID 无效');
   const service = new RiskService(c.env.DB);
   await service.removeBlacklist(id);
+  return ok(c, { deleted: true });
+});
+
+// ====== 空运物流管理（老板 / 店员均可录入编辑，老板可删除） ======
+const airShipmentSchema = z.object({
+  trackingNo: z.string().trim().min(1, '请输入空运订单号').max(80),
+  phone: z.string().trim().min(4, '请输入客户手机号').max(40),
+  warehouseInAt: z.string().trim().min(1, '请输入入仓时间').max(40),
+  weightKg: z.string().trim().min(1, '请输入包裹重量').max(30),
+  freightCents: z.coerce.number().int().min(0),
+  arrivalAt: z.string().trim().max(40).nullable().optional(),
+  status: z.enum(['IN_WAREHOUSE', 'IN_TRANSIT', 'ARRIVED', 'DELIVERED']).optional(),
+  remark: z.string().trim().max(255).nullable().optional(),
+});
+
+adminRoutes.get('/air-shipments', async (c) => {
+  const service = new AirShipmentService(c.env.DB);
+  return ok(
+    c,
+    await service.listForAdmin({
+      keyword: c.req.query('keyword') || undefined,
+      status: c.req.query('status') || undefined,
+    }),
+  );
+});
+
+adminRoutes.post('/air-shipments', async (c) => {
+  const parsed = airShipmentSchema.safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) {
+    throw new AppError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? '空运信息参数无效');
+  }
+  const service = new AirShipmentService(c.env.DB);
+  return created(c, await service.create(c.get('admin'), parsed.data));
+});
+
+adminRoutes.put('/air-shipments/:id', async (c) => {
+  const id = Number(c.req.param('id'));
+  if (!Number.isInteger(id) || id <= 0) throw new AppError(400, 'VALIDATION_ERROR', '空运记录 ID 无效');
+  const parsed = airShipmentSchema.safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) {
+    throw new AppError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? '空运信息更新参数无效');
+  }
+  const service = new AirShipmentService(c.env.DB);
+  return ok(c, await service.update(id, parsed.data));
+});
+
+adminRoutes.delete('/air-shipments/:id', requireRole('OWNER'), async (c) => {
+  const id = Number(c.req.param('id'));
+  if (!Number.isInteger(id) || id <= 0) throw new AppError(400, 'VALIDATION_ERROR', '空运记录 ID 无效');
+  const service = new AirShipmentService(c.env.DB);
+  await service.delete(id);
   return ok(c, { deleted: true });
 });

@@ -36,6 +36,10 @@
           <van-icon name="logistics" size="17" />
           <span>配送与自提</span>
         </router-link>
+        <router-link to="/admin/air" class="nav-link" active-class="active">
+          <van-icon name="guide-o" size="17" />
+          <span>空运管理</span>
+        </router-link>
         <router-link to="/admin/products" class="nav-link" active-class="active">
           <van-icon name="bag-o" size="17" />
           <span>商品与库存</span>

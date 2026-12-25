@@ -122,6 +122,12 @@
 
       <!-- 门店联系方式（支持后台动态配置） -->
       <section class="fresh-card opts-card">
+        <button type="button" class="opt-item" @click="router.push('/mine/air-track')">
+          <van-icon name="guide-o" size="19" color="#9a5a10" />
+          <span class="opt-txt">空运查询</span>
+          <small class="opt-val">按手机号查包裹进度</small>
+          <van-icon name="arrow" size="14" color="#9d907f" />
+        </button>
         <button type="button" class="opt-item" @click="callStorePhone">
           <van-icon name="phone-o" size="19" color="#9a5a10" />
           <span class="opt-txt">门店联系电话</span>

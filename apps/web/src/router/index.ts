@@ -18,6 +18,7 @@ export const router = createRouter({
     { path: '/mine', name: 'mine', component: () => import('../views/MineView.vue'), meta: { showTabbar: true } },
     { path: '/mine/points', name: 'points', component: () => import('../views/PointsView.vue') },
     { path: '/mine/addresses', name: 'addresses', component: () => import('../views/AddressesView.vue') },
+    { path: '/mine/air-track', name: 'air-track', component: () => import('../views/AirTrackView.vue') },
 
     // 卖家后台（独立分包懒加载，买家端完全不加载后台代码）
     { path: '/admin', redirect: '/admin/dashboard' },
@@ -26,6 +27,7 @@ export const router = createRouter({
     { path: '/admin/orders', name: 'admin-orders', component: () => import('../views/admin/AdminOrdersView.vue'), meta: { isAdmin: true, requiresAdmin: true } },
     { path: '/admin/customers', name: 'admin-customers', component: () => import('../views/admin/AdminCustomersView.vue'), meta: { isAdmin: true, requiresAdmin: true } },
     { path: '/admin/deliveries', name: 'admin-deliveries', component: () => import('../views/admin/AdminDeliveriesView.vue'), meta: { isAdmin: true, requiresAdmin: true } },
+    { path: '/admin/air', name: 'admin-air', component: () => import('../views/admin/AdminAirShipmentsView.vue'), meta: { isAdmin: true, requiresAdmin: true } },
     { path: '/admin/products', name: 'admin-products', component: () => import('../views/admin/AdminProductsView.vue'), meta: { isAdmin: true, requiresAdmin: true } },
     { path: '/admin/marketing', name: 'admin-marketing', component: () => import('../views/admin/AdminMarketingView.vue'), meta: { isAdmin: true, requiresAdmin: true, requiresOwner: true } },
     { path: '/admin/staff', name: 'admin-staff', component: () => import('../views/admin/AdminStaffView.vue'), meta: { isAdmin: true, requiresAdmin: true, requiresOwner: true } },

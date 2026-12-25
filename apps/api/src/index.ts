@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { AppError } from './lib/errors';
 import type { AppEnv } from './middleware/guest-auth';
 import { adminRoutes } from './routes/admin.routes';
+import { airRoutes } from './routes/air.routes';
 import { cartRoutes } from './routes/cart.routes';
 import { catalogRoutes } from './routes/catalog.routes';
 import { couponRoutes } from './routes/coupon.routes';
@@ -36,6 +37,7 @@ app.get('/api/v1/health', (c) => {
 });
 
 app.route('/api/v1/store', storeRoutes);
+app.route('/api/v1/air-shipments', airRoutes);
 app.route('/api/v1', catalogRoutes);
 app.route('/api/v1/guest', guestRoutes);
 app.route('/api/v1/cart', cartRoutes);

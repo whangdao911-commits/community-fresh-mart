@@ -602,6 +602,30 @@ export interface RiskOverviewDto {
   blockedLast24h: number;
 }
 
+export type AirShipmentStatus = 'IN_WAREHOUSE' | 'IN_TRANSIT' | 'ARRIVED' | 'DELIVERED';
+
+export const AIR_SHIPMENT_STATUS_LABEL: Record<AirShipmentStatus, string> = {
+  IN_WAREHOUSE: '已入仓',
+  IN_TRANSIT: '空运中',
+  ARRIVED: '已到货',
+  DELIVERED: '已签收',
+};
+
+export interface AirShipmentDto {
+  id: number;
+  trackingNo: string;
+  phone: string;
+  warehouseInAt: string;
+  weightKg: string;
+  freightCents: number;
+  arrivalAt: string | null;
+  status: AirShipmentStatus;
+  remark: string | null;
+  createdBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   PENDING_CONFIRM: '待确认',
   PREPARING: '备货中',
