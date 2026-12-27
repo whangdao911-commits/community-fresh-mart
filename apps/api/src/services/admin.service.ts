@@ -278,6 +278,7 @@ export class AdminService {
         specName: s.spec_name,
         priceCents: s.price_cents,
         originalPriceCents: s.original_price_cents,
+        costPriceCents: s.cost_price_cents ?? null,
         stock: s.stock,
         lowStockThreshold: s.low_stock_threshold,
         stockBadge: computeStockBadge(s.stock, s.low_stock_threshold),
@@ -320,6 +321,7 @@ export class AdminService {
       specName: s.spec_name,
       priceCents: s.price_cents,
       originalPriceCents: s.original_price_cents,
+      costPriceCents: s.cost_price_cents ?? null,
       stock: s.stock,
       lowStockThreshold: s.low_stock_threshold,
       stockBadge: computeStockBadge(s.stock, s.low_stock_threshold),
@@ -358,6 +360,7 @@ export class AdminService {
       specName: string;
       priceCents: number;
       originalPriceCents?: number | null;
+      costPriceCents?: number | null;
       stock: number;
       lowStockThreshold?: number;
       isActive?: boolean;
@@ -378,6 +381,7 @@ export class AdminService {
         specName: s.specName.trim(),
         priceCents: s.priceCents,
         originalPriceCents: s.originalPriceCents ?? null,
+        costPriceCents: s.costPriceCents ?? null,
         stock: s.stock,
         lowStockThreshold: s.lowStockThreshold ?? 10,
         isActive: s.isActive ?? true,
@@ -405,6 +409,7 @@ export class AdminService {
         specName: string;
         priceCents: number;
         originalPriceCents?: number | null;
+        costPriceCents?: number | null;
         stock: number;
         lowStockThreshold?: number;
         isActive?: boolean;
@@ -430,6 +435,7 @@ export class AdminService {
         specName: s.specName.trim(),
         priceCents: s.priceCents,
         originalPriceCents: s.originalPriceCents ?? null,
+        costPriceCents: s.costPriceCents ?? null,
         stock: s.stock,
         lowStockThreshold: s.lowStockThreshold ?? 10,
         isActive: s.isActive ?? true,
@@ -1214,6 +1220,7 @@ export class AdminService {
         totalSkus: Number(skuSummary?.total_skus ?? 0),
         totalStock: Number(skuSummary?.total_stock ?? 0),
         totalValueCents: isOwner ? Number(skuSummary?.total_value_cents ?? 0) : null,
+        totalCostValueCents: isOwner ? Number(skuSummary?.total_cost_value_cents ?? 0) : null,
         onSaleStock: Number(skuSummary?.on_sale_stock ?? 0),
         onSaleValueCents: isOwner ? Number(skuSummary?.on_sale_value_cents ?? 0) : null,
         lowStockSkuCount: Number(skuSummary?.low_stock_sku_count ?? 0),

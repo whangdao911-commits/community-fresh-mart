@@ -160,6 +160,7 @@ const skuInputSchema = z.object({
   specName: z.string().trim().min(1, '请填写规格名称').max(80),
   priceCents: z.coerce.number().int().min(0),
   originalPriceCents: z.coerce.number().int().min(0).nullable().optional(),
+  costPriceCents: z.coerce.number().int().min(0).nullable().optional(),
   stock: z.coerce.number().int().min(0),
   lowStockThreshold: z.coerce.number().int().min(0).default(10),
   isActive: z.boolean().default(true),

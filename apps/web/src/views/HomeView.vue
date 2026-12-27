@@ -88,7 +88,7 @@
         </button>
       </section>
 
-      <!-- 领券与积分双栏福利卡 -->
+      <!-- 领券与空运查询双栏快捷卡 -->
       <section class="jcc-benefits">
         <button type="button" class="benefit-btn" @click="router.push('/coupons')">
           <JccArt :id="11" :size="46" />
@@ -97,11 +97,11 @@
             <small>满减券免费领</small>
           </span>
         </button>
-        <button type="button" class="benefit-btn" @click="router.push('/mine/points')">
-          <JccArt :id="14" :size="46" />
+        <button type="button" class="benefit-btn" @click="router.push('/mine/air-track')">
+          <JccArt :id="10" :size="46" />
           <span>
-            <b>我的积分</b>
-            <small class="tabular-num">{{ guestStore.profile?.pointsBalance ?? 0 }} 分可用</small>
+            <b>空运查询</b>
+            <small>手机号查包裹进度</small>
           </span>
         </button>
       </section>

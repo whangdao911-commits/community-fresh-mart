@@ -95,6 +95,7 @@ export interface ProductSkuDto {
   specName: string;
   priceCents: number;
   originalPriceCents: number | null;
+  costPriceCents?: number | null;
   stock: number;
   lowStockThreshold: number;
   stockBadge: StockBadge;
@@ -555,6 +556,7 @@ export interface InventoryStatsResponseDto {
     totalSkus: number;
     totalStock: number;
     totalValueCents: number | null;
+    totalCostValueCents?: number | null;
     onSaleStock: number;
     onSaleValueCents: number | null;
     lowStockSkuCount: number;

@@ -23,7 +23,23 @@ export interface AdminUserRow {
 }
 
 export class AdminRepository {
+  private static costPriceColumnReady = false;
+
   constructor(private readonly db: D1Database) {}
+
+  private async ensureSkuCostPriceColumn(): Promise<void> {
+    if (AdminRepository.costPriceColumnReady) return;
+    const info = await this.db.prepare('PRAGMA table_info(product_skus)').all<{ name: string }>();
+    const hasCol = info.results.some((col) => col.name === 'cost_price_cents');
+    if (!hasCol) {
+      await this.db
+        .prepare(
+          'ALTER TABLE product_skus ADD COLUMN cost_price_cents INTEGER CHECK (cost_price_cents IS NULL OR cost_price_cents >= 0)',
+        )
+        .run();
+    }
+    AdminRepository.costPriceColumnReady = true;
+  }
 
   // ====== 账号与权限 ======
   async findAdminByUsername(username: string): Promise<AdminUserRow | null> {
@@ -226,6 +242,7 @@ export class AdminRepository {
     limit: number;
     offset: number;
   }) {
+    await this.ensureSkuCostPriceColumn();
     const conditions: string[] = ['p.deleted_at IS NULL'];
     const bindings: unknown[] = [];
 
@@ -287,7 +304,7 @@ export class AdminRepository {
     const ids = products.map((p) => p.id);
     const skuRes = await this.db
       .prepare(
-        `SELECT id, product_id, sku_code, spec_name, price_cents, original_price_cents, stock, low_stock_threshold, is_active
+        `SELECT id, product_id, sku_code, spec_name, price_cents, original_price_cents, cost_price_cents, stock, low_stock_threshold, is_active
          FROM product_skus
          WHERE product_id IN (${ids.map(() => '?').join(',')})
          ORDER BY id ASC`,
@@ -300,6 +317,7 @@ export class AdminRepository {
         spec_name: string;
         price_cents: number;
         original_price_cents: number | null;
+        cost_price_cents: number | null;
         stock: number;
         low_stock_threshold: number;
         is_active: number;
@@ -309,6 +327,7 @@ export class AdminRepository {
   }
 
   async findAdminProduct(id: number) {
+    await this.ensureSkuCostPriceColumn();
     const product = await this.db
       .prepare(
         `SELECT p.id, p.category_id, c.name as category_name, p.name, p.subtitle, p.cover_image,
@@ -335,7 +354,7 @@ export class AdminRepository {
 
     const skus = await this.db
       .prepare(
-        `SELECT id, product_id, sku_code, spec_name, price_cents, original_price_cents, stock, low_stock_threshold, is_active
+        `SELECT id, product_id, sku_code, spec_name, price_cents, original_price_cents, cost_price_cents, stock, low_stock_threshold, is_active
          FROM product_skus WHERE product_id = ? ORDER BY id ASC`,
       )
       .bind(id)
@@ -346,6 +365,7 @@ export class AdminRepository {
         spec_name: string;
         price_cents: number;
         original_price_cents: number | null;
+        cost_price_cents: number | null;
         stock: number;
         low_stock_threshold: number;
         is_active: number;
@@ -368,12 +388,14 @@ export class AdminRepository {
       specName: string;
       priceCents: number;
       originalPriceCents: number | null;
+      costPriceCents: number | null;
       stock: number;
       lowStockThreshold: number;
       isActive: boolean;
     }>;
     now: string;
   }): Promise<number> {
+    await this.ensureSkuCostPriceColumn();
     const inserted = await this.db
       .prepare(
         `INSERT INTO products
@@ -400,8 +422,8 @@ export class AdminRepository {
       this.db
         .prepare(
           `INSERT INTO product_skus
-           (product_id, sku_code, spec_name, price_cents, original_price_cents, stock, low_stock_threshold, is_active, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           (product_id, sku_code, spec_name, price_cents, original_price_cents, cost_price_cents, stock, low_stock_threshold, is_active, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .bind(
           inserted.id,
@@ -409,6 +431,7 @@ export class AdminRepository {
           s.specName,
           s.priceCents,
           s.originalPriceCents,
+          s.costPriceCents,
           s.stock,
           s.lowStockThreshold,
           s.isActive ? 1 : 0,
@@ -439,6 +462,7 @@ export class AdminRepository {
         specName: string;
         priceCents: number;
         originalPriceCents: number | null;
+        costPriceCents: number | null;
         stock: number;
         lowStockThreshold: number;
         isActive: boolean;
@@ -447,6 +471,7 @@ export class AdminRepository {
       now: string;
     },
   ): Promise<void> {
+    await this.ensureSkuCostPriceColumn();
     const stmts: D1PreparedStatement[] = [
       this.db
         .prepare(
@@ -484,7 +509,7 @@ export class AdminRepository {
           this.db
             .prepare(
               `UPDATE product_skus
-               SET sku_code = ?, spec_name = ?, price_cents = ?, original_price_cents = ?,
+               SET sku_code = ?, spec_name = ?, price_cents = ?, original_price_cents = ?, cost_price_cents = ?,
                    stock = ?, low_stock_threshold = ?, is_active = ?, updated_at = ?
                WHERE id = ? AND product_id = ?`,
             )
@@ -493,6 +518,7 @@ export class AdminRepository {
               s.specName,
               s.priceCents,
               s.originalPriceCents,
+              s.costPriceCents,
               s.stock,
               s.lowStockThreshold,
               s.isActive ? 1 : 0,
@@ -517,8 +543,8 @@ export class AdminRepository {
           this.db
             .prepare(
               `INSERT INTO product_skus
-               (product_id, sku_code, spec_name, price_cents, original_price_cents, stock, low_stock_threshold, is_active, created_at, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+               (product_id, sku_code, spec_name, price_cents, original_price_cents, cost_price_cents, stock, low_stock_threshold, is_active, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             )
             .bind(
               productId,
@@ -526,6 +552,7 @@ export class AdminRepository {
               s.specName,
               s.priceCents,
               s.originalPriceCents,
+              s.costPriceCents,
               s.stock,
               s.lowStockThreshold,
               s.isActive ? 1 : 0,
@@ -1649,6 +1676,7 @@ export class AdminRepository {
   }
 
   async getInventoryStats() {
+    await this.ensureSkuCostPriceColumn();
     const [prodSummary, skuSummary, byCategory] = await Promise.all([
       this.db
         .prepare(
@@ -1666,6 +1694,7 @@ export class AdminRepository {
              COUNT(s.id) as total_skus,
              COALESCE(SUM(s.stock), 0) as total_stock,
              COALESCE(SUM(s.stock * s.price_cents), 0) as total_value_cents,
+             COALESCE(SUM(CASE WHEN s.cost_price_cents IS NOT NULL THEN s.stock * s.cost_price_cents ELSE 0 END), 0) as total_cost_value_cents,
              COALESCE(SUM(CASE WHEN p.status = 'ON_SALE' THEN s.stock ELSE 0 END), 0) as on_sale_stock,
              COALESCE(SUM(CASE WHEN p.status = 'ON_SALE' THEN s.stock * s.price_cents ELSE 0 END), 0) as on_sale_value_cents,
              COALESCE(SUM(CASE WHEN s.stock > 0 AND s.stock <= s.low_stock_threshold THEN 1 ELSE 0 END), 0) as low_stock_sku_count,
@@ -1678,6 +1707,7 @@ export class AdminRepository {
           total_skus: number;
           total_stock: number;
           total_value_cents: number;
+          total_cost_value_cents: number;
           on_sale_stock: number;
           on_sale_value_cents: number;
           low_stock_sku_count: number;

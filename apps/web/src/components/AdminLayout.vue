@@ -15,50 +15,93 @@
         </div>
         <div class="mobile-actions">
           <button type="button" class="pill-btn" @click="router.push('/')">买家端</button>
-          <button type="button" class="pill-btn danger" @click="handleLogout">退出登录</button>
+          <button type="button" class="pill-btn danger" @click="handleLogout">退出</button>
         </div>
       </div>
 
-      <nav class="aside-nav" aria-label="后台导航">
-        <router-link to="/admin/dashboard" class="nav-link" active-class="active">
-          <van-icon name="chart-trending-o" size="17" />
-          <span>数据看板</span>
-        </router-link>
-        <router-link to="/admin/orders" class="nav-link" active-class="active">
-          <van-icon name="orders-o" size="17" />
-          <span>订单管理</span>
-        </router-link>
-        <router-link to="/admin/customers" class="nav-link" active-class="active">
-          <van-icon name="contact-o" size="17" />
-          <span>用户统计</span>
-        </router-link>
-        <router-link to="/admin/deliveries" class="nav-link" active-class="active">
-          <van-icon name="logistics" size="17" />
-          <span>配送与自提</span>
-        </router-link>
-        <router-link to="/admin/air" class="nav-link" active-class="active">
-          <van-icon name="guide-o" size="17" />
-          <span>空运管理</span>
-        </router-link>
-        <router-link to="/admin/products" class="nav-link" active-class="active">
-          <van-icon name="bag-o" size="17" />
-          <span>商品与库存</span>
-        </router-link>
-        <router-link v-if="adminStore.isOwner" to="/admin/marketing" class="nav-link" active-class="active">
-          <van-icon name="coupon-o" size="17" />
-          <span>营销与运费</span>
-        </router-link>
-        <router-link v-if="adminStore.isOwner" to="/admin/staff" class="nav-link" active-class="active">
-          <van-icon name="friends-o" size="17" />
-          <span>账号与权限</span>
-        </router-link>
-      </nav>
+      <!-- 一级功能栏：H5 端左侧常驻「功能列表」按钮 + 横向快捷栏，桌面端为左侧竖向菜单 -->
+      <div class="nav-bar-shell">
+        <button
+          type="button"
+          class="mobile-list-btn"
+          :class="{ open: mobileMenuVisible }"
+          aria-label="展开一级功能列表"
+          @click="mobileMenuVisible = true"
+        >
+          <van-icon name="apps-o" size="16" />
+          <span>功能列表</span>
+        </button>
+
+        <nav class="aside-nav" aria-label="后台导航">
+          <router-link
+            v-for="item in navItems"
+            :key="item.to"
+            :to="item.to"
+            class="nav-link"
+            active-class="active"
+          >
+            <van-icon :name="item.icon" size="17" />
+            <span>{{ item.label }}</span>
+          </router-link>
+        </nav>
+      </div>
 
       <div class="aside-footer">
         <button type="button" class="footer-btn" @click="router.push('/')">前往买家商城</button>
         <button type="button" class="footer-btn danger" @click="handleLogout">退出登录后台</button>
       </div>
     </aside>
+
+    <!-- H5 手机端一级功能全列表抽屉（单手一键直达全部模块） -->
+    <van-popup
+      v-model:show="mobileMenuVisible"
+      position="bottom"
+      round
+      closeable
+      :style="{ maxHeight: '84vh' }"
+    >
+      <div class="mobile-menu-sheet">
+        <div class="sheet-head">
+          <div class="sheet-title">后台一级功能列表</div>
+          <div class="sheet-sub" v-if="activeNavItem">
+            当前页面：<strong>{{ activeNavItem.label }}</strong>
+          </div>
+        </div>
+
+        <div class="sheet-list" role="menu">
+          <button
+            v-for="item in navItems"
+            :key="item.to"
+            type="button"
+            role="menuitem"
+            class="sheet-row"
+            :class="{ active: isNavActive(item.to) }"
+            @click="navigateMobile(item.to)"
+          >
+            <span class="sheet-icon-box" :class="{ active: isNavActive(item.to) }">
+              <van-icon :name="item.icon" size="20" />
+            </span>
+            <span class="sheet-row-body">
+              <strong>{{ item.label }}</strong>
+              <small>{{ item.desc }}</small>
+            </span>
+            <span v-if="isNavActive(item.to)" class="sheet-current-tag">当前</span>
+            <van-icon v-else name="arrow" size="14" color="#aeaeb2" />
+          </button>
+        </div>
+
+        <div class="sheet-footer">
+          <button type="button" class="sheet-foot-btn" @click="navigateMobile('/')">
+            <van-icon name="shop-o" size="16" />
+            <span>前往买家商城</span>
+          </button>
+          <button type="button" class="sheet-foot-btn danger" @click="handleLogout">
+            <van-icon name="close" size="16" />
+            <span>退出后台</span>
+          </button>
+        </div>
+      </div>
+    </van-popup>
 
     <!-- 主工作区（苹果冷灰底 #f5f5f7） -->
     <main class="admin-content">
@@ -70,14 +113,54 @@
 </template>
 
 <script setup lang="ts">
-import { useRouter } from 'vue-router';
+import { computed, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useAdminStore } from '../stores/admin';
 import BrandMark from './BrandMark.vue';
 
+interface AdminNavItem {
+  to: string;
+  icon: string;
+  label: string;
+  desc: string;
+  ownerOnly?: boolean;
+}
+
+const ALL_NAV_ITEMS: AdminNavItem[] = [
+  { to: '/admin/dashboard', icon: 'chart-trending-o', label: '数据看板', desc: '营业额、订单概况与待办预警' },
+  { to: '/admin/orders', icon: 'orders-o', label: '订单管理', desc: '接单备货、退款处理与删单' },
+  { to: '/admin/customers', icon: 'contact-o', label: '用户统计', desc: '访客统计与顾客下单排行' },
+  { to: '/admin/deliveries', icon: 'logistics', label: '配送与自提', desc: '派单配送与自提码核销' },
+  { to: '/admin/air', icon: 'guide-o', label: '空运管理', desc: '空运单号、入仓、重量与运费' },
+  { to: '/admin/products', icon: 'bag-o', label: '商品与库存', desc: '商品售价/进货价、分类与库存' },
+  { to: '/admin/marketing', icon: 'coupon-o', label: '营销与运费', desc: '优惠券、Banner、运费与风控', ownerOnly: true },
+  { to: '/admin/staff', icon: 'friends-o', label: '账号与权限', desc: '老板与店员账号管理', ownerOnly: true },
+];
+
+const route = useRoute();
 const router = useRouter();
 const adminStore = useAdminStore();
+const mobileMenuVisible = ref(false);
+
+const navItems = computed(() =>
+  ALL_NAV_ITEMS.filter((item) => !item.ownerOnly || adminStore.isOwner),
+);
+
+function isNavActive(path: string): boolean {
+  return route.path === path || route.path.startsWith(`${path}/`);
+}
+
+const activeNavItem = computed(() => navItems.value.find((item) => isNavActive(item.to)) ?? null);
+
+function navigateMobile(to: string) {
+  mobileMenuVisible.value = false;
+  if (route.path !== to) {
+    router.push(to);
+  }
+}
 
 function handleLogout() {
+  mobileMenuVisible.value = false;
   adminStore.logout();
   router.replace('/admin/login');
 }
@@ -92,7 +175,7 @@ function handleLogout() {
 }
 
 .admin-aside {
-  background: rgba(245, 245, 247, 0.82);
+  background: rgba(245, 245, 247, 0.88);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 1px solid var(--hairline);
@@ -102,7 +185,7 @@ function handleLogout() {
 }
 
 .aside-brand {
-  padding: 12px 16px;
+  padding: 12px 14px 8px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -150,6 +233,7 @@ function handleLogout() {
 .mobile-actions {
   display: flex;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .pill-btn {
@@ -158,7 +242,7 @@ function handleLogout() {
   color: var(--text);
   font-size: 12px;
   font-weight: 600;
-  padding: 5px 12px;
+  padding: 5px 11px;
   border-radius: var(--r-pill);
   cursor: pointer;
 }
@@ -168,18 +252,54 @@ function handleLogout() {
   color: var(--red);
 }
 
+/* H5 一级功能栏容器：左侧常驻列表按钮 + 右侧可滑动标签 */
+.nav-bar-shell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 10px;
+}
+
+.mobile-list-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  border: 1px solid rgba(0, 113, 227, 0.22);
+  background: #ffffff;
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 6px 11px;
+  border-radius: var(--r-pill);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+}
+
+.mobile-list-btn.open {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
 .aside-nav {
+  flex: 1;
+  min-width: 0;
   display: flex;
   overflow-x: auto;
-  padding: 4px 12px 10px;
   gap: 6px;
+  scrollbar-width: none;
+}
+
+.aside-nav::-webkit-scrollbar {
+  display: none;
 }
 
 .nav-link {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 13px;
+  padding: 7px 12px;
   border-radius: var(--r-pill);
   font-size: 13px;
   font-weight: 500;
@@ -197,6 +317,131 @@ function handleLogout() {
 
 .aside-footer {
   display: none;
+}
+
+/* H5 底部功能列表抽屉 */
+.mobile-menu-sheet {
+  padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sheet-head {
+  padding-right: 28px;
+}
+
+.sheet-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.sheet-sub {
+  font-size: 12px;
+  color: var(--text-2);
+  margin-top: 3px;
+}
+
+.sheet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sheet-row {
+  width: 100%;
+  border: 1px solid var(--hairline);
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 11px 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.sheet-row.active {
+  background: rgba(0, 113, 227, 0.08);
+  border-color: rgba(0, 113, 227, 0.32);
+}
+
+.sheet-icon-box {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: #f5f5f7;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sheet-icon-box.active {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.sheet-row-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sheet-row-body strong {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.sheet-row-body small {
+  font-size: 12px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sheet-current-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.sheet-footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.sheet-foot-btn {
+  border: none;
+  border-radius: 12px;
+  padding: 11px 12px;
+  background: var(--fill-2);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.sheet-foot-btn.danger {
+  background: var(--red-bg);
+  color: var(--red);
 }
 
 .admin-content {
@@ -231,8 +476,19 @@ function handleLogout() {
     border-bottom: 1px solid var(--hairline);
   }
 
-  .mobile-actions {
+  .mobile-actions,
+  .mobile-list-btn {
     display: none;
+  }
+
+  .nav-bar-shell {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0;
+    gap: 0;
+    overflow-y: auto;
   }
 
   .aside-nav {

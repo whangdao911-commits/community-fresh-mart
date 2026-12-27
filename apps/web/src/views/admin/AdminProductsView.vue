@@ -15,6 +15,9 @@
             <div class="inv-kpi-sub tabular-num">
               <template v-if="adminStore.isOwner && invStats?.summary.onSaleValueCents !== null">
                 在售货值 ${{ formatYuan(invStats?.summary.onSaleValueCents ?? 0) }}
+                <template v-if="invStats?.summary.totalCostValueCents">
+                  · 进货成本 ${{ formatYuan(invStats.summary.totalCostValueCents) }}
+                </template>
               </template>
               <template v-else>按当前售价 × 库存实时核算</template>
             </div>
@@ -131,7 +134,17 @@
           <!-- SKU 列表与快捷调库存 -->
           <div class="sku-table">
             <div v-for="s in p.skus" :key="s.id" class="sku-line">
-              <span>{{ s.specName }} · <strong class="price-text">${{ formatYuan(s.priceCents) }}</strong></span>
+              <span class="sku-price-meta">
+                <span>{{ s.specName }}</span>
+                <span>·</span>
+                <strong class="price-text">${{ formatYuan(s.priceCents) }}</strong>
+                <span
+                  v-if="s.costPriceCents !== null && s.costPriceCents !== undefined"
+                  class="cost-pill tabular-num"
+                >
+                  进价 ${{ formatYuan(s.costPriceCents) }}
+                </span>
+              </span>
               <span class="sku-right">
                 <span
                   class="stock-pill"
@@ -222,10 +235,26 @@
           </div>
           <div v-for="(sku, idx) in prodForm.skus" :key="idx" class="sku-edit-card">
             <div class="sku-edit-grid">
-              <input v-model="sku.specName" placeholder="规格名（如 500g/份）" class="mini-input" />
-              <input v-model.number="sku.priceYuan" type="number" step="0.1" placeholder="售价($)" class="mini-input" />
-              <input v-model.number="sku.stock" type="number" placeholder="库存" class="mini-input" />
-              <input v-model.number="sku.lowStockThreshold" type="number" placeholder="预警阈值" class="mini-input" />
+              <label class="sku-field">
+                <span>规格名</span>
+                <input v-model="sku.specName" placeholder="如 500g/份" class="mini-input" />
+              </label>
+              <label class="sku-field">
+                <span>售价 ($)</span>
+                <input v-model.number="sku.priceYuan" type="number" step="0.01" min="0" placeholder="售价" class="mini-input" />
+              </label>
+              <label class="sku-field">
+                <span>进货价 ($)</span>
+                <input v-model="sku.costPriceYuan" type="number" step="0.01" min="0" placeholder="选填，如 5.50" class="mini-input" />
+              </label>
+              <label class="sku-field">
+                <span>库存</span>
+                <input v-model.number="sku.stock" type="number" min="0" placeholder="库存" class="mini-input" />
+              </label>
+              <label class="sku-field">
+                <span>预警阈值</span>
+                <input v-model.number="sku.lowStockThreshold" type="number" min="0" placeholder="预警值" class="mini-input" />
+              </label>
             </div>
             <van-button
               v-if="prodForm.skus.length > 1"
@@ -397,7 +426,14 @@ const prodForm = reactive<{
   galleryImages: string[];
   description: string;
   status: 'ON_SALE' | 'OFF_SALE';
-  skus: Array<{ id?: number; specName: string; priceYuan: number; stock: number; lowStockThreshold: number }>;
+  skus: Array<{
+    id?: number;
+    specName: string;
+    priceYuan: number;
+    costPriceYuan: string;
+    stock: number;
+    lowStockThreshold: number;
+  }>;
 }>({
   categoryId: 1,
   name: '',
@@ -406,7 +442,7 @@ const prodForm = reactive<{
   galleryImages: [],
   description: '',
   status: 'ON_SALE',
-  skus: [{ specName: '500g / 份', priceYuan: 9.9, stock: 30, lowStockThreshold: 10 }],
+  skus: [{ specName: '500g / 份', priceYuan: 9.9, costPriceYuan: '', stock: 30, lowStockThreshold: 10 }],
 });
 
 const catPopupVisible = ref(false);
@@ -525,7 +561,7 @@ function openCreateProduct() {
   prodForm.galleryImages = [];
   prodForm.description = '';
   prodForm.status = 'ON_SALE';
-  prodForm.skus = [{ specName: '500g / 份', priceYuan: 9.9, stock: 30, lowStockThreshold: 10 }];
+  prodForm.skus = [{ specName: '500g / 份', priceYuan: 9.9, costPriceYuan: '', stock: 30, lowStockThreshold: 10 }];
   formVisible.value = true;
 }
 
@@ -544,17 +580,29 @@ function openEditProduct(p: AdminProductDto) {
       id: s.id,
       specName: s.specName,
       priceYuan: Number((s.priceCents / 100).toFixed(2)),
+      costPriceYuan:
+        s.costPriceCents !== null && s.costPriceCents !== undefined
+          ? (s.costPriceCents / 100).toFixed(2)
+          : '',
       stock: s.stock,
       lowStockThreshold: s.lowStockThreshold,
     }));
   if (prodForm.skus.length === 0) {
-    prodForm.skus = [{ specName: '默认规格', priceYuan: 9.9, stock: 10, lowStockThreshold: 5 }];
+    prodForm.skus = [{ specName: '默认规格', priceYuan: 9.9, costPriceYuan: '', stock: 10, lowStockThreshold: 5 }];
   }
   formVisible.value = true;
 }
 
 function addSkuRow() {
-  prodForm.skus.push({ specName: '', priceYuan: 9.9, stock: 20, lowStockThreshold: 10 });
+  prodForm.skus.push({ specName: '', priceYuan: 9.9, costPriceYuan: '', stock: 20, lowStockThreshold: 10 });
+}
+
+function parseOptionalPriceCents(raw: string | number | null | undefined): number | null {
+  const str = String(raw ?? '').trim();
+  if (!str) return null;
+  const num = Number(str);
+  if (!Number.isFinite(num) || num < 0) return null;
+  return Math.round(num * 100);
 }
 
 async function submitProduct() {
@@ -578,6 +626,7 @@ async function submitProduct() {
         id: s.id,
         specName: s.specName || '标准份',
         priceCents: Math.round(Number(s.priceYuan || 0) * 100),
+        costPriceCents: parseOptionalPriceCents(s.costPriceYuan),
         stock: Number(s.stock || 0),
         lowStockThreshold: Number(s.lowStockThreshold || 10),
         isActive: true,
@@ -931,6 +980,22 @@ onMounted(async () => {
   font-size: 12px;
 }
 
+.sku-price-meta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.cost-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: #eef2ff;
+  color: #3b5bdb;
+}
+
 .sku-right {
   display: flex;
   align-items: center;
@@ -967,16 +1032,31 @@ onMounted(async () => {
 
 .sku-edit-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 8px;
+}
+
+.sku-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.sku-field span {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
 }
 
 .mini-input {
-  height: 32px;
+  width: 100%;
+  box-sizing: border-box;
+  height: 34px;
   border: 1px solid #dbe5dd;
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 0 8px;
-  font-size: 12px;
+  font-size: 12.5px;
   background: #ffffff;
 }
 
