@@ -45,17 +45,70 @@ app.route('/api/v1/coupons', couponRoutes);
 app.route('/api/v1', orderRoutes);
 app.route('/api/v1/admin', adminRoutes);
 
-// 公开读取已上传的商品与广告图片（含强快取标头）
+// 公开读取已上传的商品与广告图片（Cloudflare 本地边缘 Cache API + CDN 强缓存）
 app.get('/api/v1/uploads/:id', async (c) => {
+  const id = c.req.param('id');
+  const etag = `"${id}"`;
+
+  if (c.req.header('If-None-Match') === etag) {
+    return new Response(null, {
+      status: 304,
+      headers: {
+        ETag: etag,
+        'Cache-Control': 'public, max-age=31536000, s-maxage=31536000, immutable',
+        'CDN-Cache-Control': 'public, max-age=31536000, immutable',
+      },
+    });
+  }
+
+  // 使用规范化无参 URL 作为边缘缓存键，让同地区所有用户共享一份边缘缓存
+  const url = new URL(c.req.url);
+  const cacheKey = new Request(`${url.origin}/api/v1/uploads/${id}`, { method: 'GET' });
+  const edgeCache = (caches as unknown as { default?: Cache }).default;
+
+  if (edgeCache) {
+    try {
+      const cached = await edgeCache.match(cacheKey);
+      if (cached) {
+        return cached;
+      }
+    } catch {
+      // 边缘缓存读取异常时回退到 D1
+    }
+  }
+
   const uploadService = new UploadService(c.env.DB);
-  const { bytes, mimeType } = await uploadService.getImageBinary(c.req.param('id'));
+  const { bytes, mimeType } = await uploadService.getImageBinary(id);
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
+
+  const baseHeaders: Record<string, string> = {
+    'Content-Type': mimeType,
+    ETag: etag,
+    'Cache-Control': 'public, max-age=31536000, s-maxage=31536000, immutable',
+    'CDN-Cache-Control': 'public, max-age=31536000, immutable',
+  };
+
+  if (edgeCache) {
+    const toStore = new Response(copy.buffer.slice(0), {
+      status: 200,
+      headers: {
+        ...baseHeaders,
+        'X-Edge-Cache': 'HIT',
+      },
+    });
+    try {
+      c.executionCtx.waitUntil(edgeCache.put(cacheKey, toStore));
+    } catch {
+      await edgeCache.put(cacheKey, toStore).catch(() => {});
+    }
+  }
+
   return new Response(copy.buffer, {
     status: 200,
     headers: {
-      'Content-Type': mimeType,
-      'Cache-Control': 'public, max-age=31536000, immutable',
+      ...baseHeaders,
+      'X-Edge-Cache': 'MISS',
     },
   });
 });
